@@ -17,6 +17,7 @@ export function AdminLayout() {
       primary="red"
       home={CORE_WEB_PATHS.admin}
       navigation={navigation}
+      showVersion
     />
   );
 }

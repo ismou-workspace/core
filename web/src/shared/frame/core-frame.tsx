@@ -21,6 +21,8 @@ export interface CoreFrameProps {
   /** Where the brand cell leads. */
   home: string;
   navigation: readonly CoreNavigationItem[];
+  /** Names the version of Ismou at the bottom of the sidebar, instead of crediting it. */
+  showVersion?: boolean;
 }
 
 /**
@@ -49,6 +51,7 @@ export function CoreFrame({
   primary,
   home,
   navigation,
+  showVersion = false,
 }: CoreFrameProps) {
   const t = useMessages().frame;
   const { pathname } = useLocation();
@@ -70,6 +73,7 @@ export function CoreFrame({
       appName={appName}
       brandLink={<Link to={home} />}
       navigation={<CoreNavigation label={appName} items={navigation} />}
+      version={showVersion ? import.meta.env.ISMOU_VERSION : undefined}
       search={
         searchLabel && (
           <SearchBox
