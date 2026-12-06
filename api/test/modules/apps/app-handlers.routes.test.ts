@@ -84,12 +84,17 @@ describe('handling apps', () => {
     });
   });
 
-  it('stay out of the app switcher when not listed', async () => {
+  it('wait under the app switcher’s “Show more” when not listed, Admin last', async () => {
     const launcher = (await (
       await admin.request(core.api(CORE_API_PATHS.launcher))
     ).json()) as Launcher;
 
-    expect(launcher.entries.map(({ id }) => id)).toEqual(['account', 'notes', 'admin']);
+    expect(launcher.entries.map(({ id, more }) => [id, more ?? false])).toEqual([
+      ['account', false],
+      ['notes', false],
+      ['viewer', true],
+      ['admin', true],
+    ]);
   });
 
   it('are offered by type, in the apps’ order, with their kinds’ icons and their pages', async () => {

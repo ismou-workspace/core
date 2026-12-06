@@ -17,8 +17,9 @@ export interface LauncherServiceOptions {
 }
 
 /**
- * What an account can open from the app switcher: its Account, every listed app (an editor other
- * apps send people to has no page of its own to open), then Admin.
+ * What an account can open from the app switcher: its Account and the listed apps, then under
+ * "Show more" those seldom opened themselves (an editor other apps send people to, a bridge),
+ * then Admin, always last.
  */
 export function createLauncherService({ coreUrl, appService }: LauncherServiceOptions) {
   const coreEndpoint = (path: string) => new URL(path, coreUrl).toString();
@@ -36,26 +37,26 @@ export function createLauncherService({ coreUrl, appService }: LauncherServiceOp
     name: 'Admin',
     url: coreEndpoint(CORE_ADMIN_PAGE_PATH),
     iconUrl: coreEndpoint(CORE_BRAND_ICON_PATHS.admin),
+    more: true,
   };
 
   return {
     build({ permissions }: AccountWithPermissions): Launcher {
-      const appEntries = appService
-        .list()
-        .filter((app) => app.listed)
-        .map(
-          (app): LauncherEntry => ({
-            id: app.id,
-            kind: 'app',
-            name: app.name,
-            url: app.url,
-            iconUrl: appEndpoint(app.url, APP_PROTOCOL_PATHS.icon),
-          }),
-        );
+      const appEntries = appService.list().map(
+        (app): LauncherEntry => ({
+          id: app.id,
+          kind: 'app',
+          name: app.name,
+          url: app.url,
+          iconUrl: appEndpoint(app.url, APP_PROTOCOL_PATHS.icon),
+          ...(app.listed ? {} : { more: true }),
+        }),
+      );
       return {
         entries: [
           accountEntry,
-          ...appEntries,
+          ...appEntries.filter((entry) => !entry.more),
+          ...appEntries.filter((entry) => entry.more),
           // Administration comes last: it is where few people go, and rarely.
           ...(permissions.some(isAdminPermission) ? [adminEntry] : []),
         ],

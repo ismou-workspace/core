@@ -29,6 +29,7 @@ export function CoreAppSwitcher({ current }: CoreAppSwitcherProps) {
     href: entry.url,
     icon: <EntryIcon entry={entry} />,
     current: entry.kind === current,
+    more: entry.more,
   }));
 
   return <AppSwitcher apps={apps} />;
