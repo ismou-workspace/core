@@ -3,14 +3,14 @@ packages:
   - web
 
 catalog:
-  "@ismou-workspace/app-server": ^0.1.6
-  "@ismou-workspace/contracts": ^0.1.6
-  "@ismou-workspace/server-kit": ^0.1.6
-  "@ismou-workspace/test-kit": ^0.1.6
-  "@ismou-workspace/translations": ^0.1.6
-  "@ismou-workspace/tsconfig": ^0.1.6
-  "@ismou-workspace/ui": ^0.1.6
-  "@ismou-workspace/web-kit": ^0.1.6
+  "@ismou-workspace/app-server": ^0.1.8
+  "@ismou-workspace/contracts": ^0.1.8
+  "@ismou-workspace/server-kit": ^0.1.8
+  "@ismou-workspace/test-kit": ^0.1.8
+  "@ismou-workspace/translations": ^0.1.8
+  "@ismou-workspace/tsconfig": ^0.1.8
+  "@ismou-workspace/ui": ^0.1.8
+  "@ismou-workspace/web-kit": ^0.1.8
   "@biomejs/biome": 2.6.9
   "@hono/node-server": 2.1.11
   "@node-rs/argon2": 2.2.2
