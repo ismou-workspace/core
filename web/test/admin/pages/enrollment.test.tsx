@@ -47,6 +47,7 @@ const ENROLLED: EnrolledApp = {
   kinds: {},
   handles: {},
   listed: true,
+  assistant: null,
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
 };
@@ -247,5 +248,43 @@ describe('enrollment (the floating button of the applications page)', () => {
 
     expect(await screen.findByText('No applications yet')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Enroll an application' })).toBeNull();
+  });
+});
+
+describe('enrollment of an assistant', () => {
+  const ASSISTANT: AppManifest = {
+    ...MANIFEST,
+    id: 'helper',
+    name: 'Helper',
+    description: 'Answers questions.',
+    url: 'http://helper.test',
+    permissions: ['account:read', '*:read', '*:write'],
+    types: [],
+    provides: {},
+    assistant: { embed: '/embed' },
+  };
+
+  it('says it offers itself as the assistant, and warns about its permissions on every type', async () => {
+    stubFetch(
+      adminRoutes({
+        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () =>
+          Response.json({
+            manifest: ASSISTANT,
+            warnings: ['any_type_permissions'],
+          } satisfies EnrollmentReview),
+      }),
+    );
+    renderRoute(CORE_WEB_PATHS.apps);
+
+    await pasteManifest(JSON.stringify(ASSISTANT));
+
+    expect(await screen.findByText('Answers questions.')).toBeDefined();
+    expect(screen.getByText('Offers itself as the assistant in every app')).toBeDefined();
+    expect(screen.getByText('/embed')).toBeDefined();
+    expect(screen.getByText('Permissions on every type')).toBeDefined();
+    const permissions = screen.getByRole('region', { name: 'It will be able to' });
+    expect(within(permissions).getByRole('heading', { name: 'Every type' })).toBeDefined();
+    expect(within(permissions).getByText('See entities of every type')).toBeDefined();
+    expect(within(permissions).getByText('Change entities of every type')).toBeDefined();
   });
 });

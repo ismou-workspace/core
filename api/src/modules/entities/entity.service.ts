@@ -6,6 +6,7 @@ import {
   type EntityAccess,
   type EntityList,
   type EntityPointer,
+  type EntityProviderList,
   type EntityRef,
   type EntityResult,
   type EntityTypeDefinition,
@@ -156,6 +157,28 @@ export function createEntityService({
   });
 
   return {
+    /**
+     * Who provides each type the caller may list, in the apps' order, without asking them
+     * anything: whether the account allowed each (`consented`). An assistant offers the types one
+     * of whose providers is consented.
+     */
+    providers(caller: EntityCaller): EntityProviderList['providers'] {
+      refuseEntityGrant(caller);
+      return [...entityTypes.byId().values()].flatMap((type) => {
+        const scope = typePermission(type.id, access.permissionFor(type, 'list'));
+        if (!caller.scope.includes(scope)) return [];
+        return access.providersOf(type).map((provider) => {
+          const { available: _available, ...summary } = access.summaryOf(
+            provider,
+            caller,
+            type,
+            true,
+          );
+          return { type: type.id, provider: summary };
+        });
+      });
+    },
+
     /**
      * Every entity of the type the caller reaches, in parallel: its own, at every provider it
      * allowed, then those shared with it (on the entity or an ancestor), at their providers, as

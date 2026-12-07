@@ -36,7 +36,7 @@ import { useMessages } from '../../../translations';
 import { matchesSearch } from '../search/matches-search';
 import { NoSearchResults } from '../search/no-search-results';
 import { useListSearch } from '../search/use-list-search';
-import { AppCapabilityBadges } from './app-capabilities';
+import { AppCapabilityBadges, AssistantBadge } from './app-capabilities';
 import { AppDetailsSheet } from './app-details-sheet';
 import { AppUpdateDialog } from './app-update-dialog';
 import { EnrolledAppIcon } from './enrolled-app-icon';
@@ -54,6 +54,8 @@ interface AppRowProps {
   canRevoke: boolean;
   /** Formats the day the app was enrolled, in the language spoken. */
   enrolledOn: Intl.DateTimeFormat;
+  /** It is the assistant every app shows. */
+  assistantInUse: boolean;
   /** Its details are open (the address names it). */
   viewingDetails: boolean;
   onViewingDetailsChange: (open: boolean) => void;
@@ -63,6 +65,7 @@ function AppRow({
   app,
   canRevoke,
   enrolledOn,
+  assistantInUse,
   viewingDetails,
   onViewingDetailsChange,
 }: AppRowProps) {
@@ -141,6 +144,11 @@ function AppRow({
             )}
             <AppCapabilityBadges app={app} />
           </RowCell>
+          {app.assistant && (
+            <RowCell>
+              <AssistantBadge inUse={assistantInUse} />
+            </RowCell>
+          )}
           {!app.listed && (
             <RowCell>
               <Badge variant="subtle">{messages.admin.capabilities.unlisted}</Badge>
@@ -166,7 +174,12 @@ function AppRow({
           </Button>
           <EntityMenuButton />
         </RowAction>
-        <AppDetailsSheet app={app} open={viewingDetails} onOpenChange={onViewingDetailsChange} />
+        <AppDetailsSheet
+          app={app}
+          assistantInUse={assistantInUse}
+          open={viewingDetails}
+          onOpenChange={onViewingDetailsChange}
+        />
         {canRevoke && <RevokeAppDialog app={app} open={revoking} onOpenChange={setRevoking} />}
         {canRevoke && pendingUpdate && (
           <AppUpdateDialog
@@ -220,6 +233,7 @@ export function AppList() {
 
   const filtered = shown.length !== all.length;
   const labels = Object.fromEntries(all.map((app) => [app.id, app.name]));
+  const assistantId = all.find((app) => app.assistant)?.id;
 
   return (
     <Stack asChild gap="sm">
@@ -242,6 +256,7 @@ export function AppList() {
               app={app}
               canRevoke={canManage}
               enrolledOn={enrolledOn}
+              assistantInUse={app.id === assistantId}
               viewingDetails={details.appId === app.id}
               onViewingDetailsChange={(open) => details.show(open ? app.id : undefined)}
             />

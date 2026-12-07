@@ -1,10 +1,10 @@
 import {
+  type AppAssistant,
   type AppCapabilities,
   actionLabel,
   appEndpoint,
   type EntityTypeDefinition,
   entityTypeMessages,
-  type Permission,
   type ProvidedType,
   type SupportedKind,
 } from '@ismou-workspace/contracts';
@@ -27,6 +27,7 @@ import { DatabaseIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import {
   findTypeMessages,
+  type ReadablePermission,
   usePermissionGroups,
   usePermissionText,
 } from '../../../shared/permissions/use-permission-groups';
@@ -75,7 +76,7 @@ function CapabilityGroup({ heading, items }: CapabilityGroupProps) {
 export interface PermissionListProps {
   title: string;
   id: string;
-  permissions: readonly Permission[];
+  permissions: readonly ReadablePermission[];
   /** The types the type permissions belong to: their labels. */
   types: readonly EntityTypeDefinition[];
 }
@@ -332,5 +333,39 @@ export function AppCapabilityBadges({ app }: AppCapabilityBadgesProps) {
         </Badge>
       ))}
     </BadgeList>
+  );
+}
+
+export interface AssistantBadgeProps {
+  /** It is the assistant every app shows: the first, in the apps' order, offering itself. */
+  inUse: boolean;
+}
+
+/** Marks an app offering itself as the platform's assistant. */
+export function AssistantBadge({ inUse }: AssistantBadgeProps) {
+  const t = useMessages().admin.capabilities;
+  return (
+    <Badge variant={inUse ? 'info' : 'subtle'} title={t.offersAssistant}>
+      {inUse ? t.assistantInUse : t.assistant}
+    </Badge>
+  );
+}
+
+export interface AssistantOfferProps {
+  assistant: AppAssistant;
+}
+
+/** What an app offering itself as the assistant asks: every app frames its page. */
+export function AssistantOffer({ assistant }: AssistantOfferProps) {
+  const t = useMessages().admin.capabilities;
+  return (
+    <DescriptionList>
+      <DescriptionItem label={t.assistant}>
+        <Stack gap="xs">
+          <Text>{t.offersAssistant}</Text>
+          <Code>{assistant.embed}</Code>
+        </Stack>
+      </DescriptionItem>
+    </DescriptionList>
   );
 }

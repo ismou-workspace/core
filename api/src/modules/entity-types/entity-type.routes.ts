@@ -3,18 +3,22 @@ import {
   CORE_API_PATHS,
   type EntityHandlerList,
   type EntityKindList,
+  type EntityProviderList,
   EntityTypeIdSchema,
   type EntityTypeList,
   LocaleSchema,
 } from '@ismou-workspace/contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import type { EntityService } from '../entities/entity.service';
 import type { RequireAccount } from '../sessions/require-account.middleware';
 import type { EntityTypeService } from './entity-type.service';
 
 export interface EntityTypeRoutesOptions {
   entityTypeService: EntityTypeService;
+  entityService: Pick<EntityService, 'providers'>;
   requireAccount: RequireAccount;
 }
 
@@ -39,12 +43,26 @@ const TEMPLATE_CACHE_CONTROL = 'private, max-age=300';
  */
 export function createEntityTypeRoutes({
   entityTypeService,
+  entityService,
   requireAccount,
 }: EntityTypeRoutesOptions) {
   return new Hono()
     .get(CORE_API_PATHS.entityTypes, requireAccount(), (context) => {
       context.header('Cache-Control', 'no-store');
       return context.json({ types: entityTypeService.list() } satisfies EntityTypeList);
+    })
+    .get(CORE_API_PATHS.entityProviders, requireAccount(), (context) => {
+      const { appId, permissions } = context.get('caller');
+      if (appId === null) {
+        throw new HTTPException(403, { message: 'Entities are reached through an app.' });
+      }
+      context.header('Cache-Control', 'no-store');
+      const providers = entityService.providers({
+        accountId: context.get('current').account.id,
+        appId,
+        scope: permissions,
+      });
+      return context.json({ providers } satisfies EntityProviderList);
     })
     .get(
       CORE_API_PATHS.entityHandlers,

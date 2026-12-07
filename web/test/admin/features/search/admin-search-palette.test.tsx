@@ -46,6 +46,7 @@ const ENROLLED_CALENDAR: EnrolledApp = {
   kinds: {},
   handles: {},
   listed: true,
+  assistant: null,
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
 };

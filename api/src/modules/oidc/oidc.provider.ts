@@ -8,8 +8,10 @@ import {
   CORE_INTERACTION_PATHS,
   CORE_SIGN_IN_PAGE_PATH,
   ENTITY_GRANT,
+  expandPermissions,
   fillPath,
   formatScope,
+  isAnyTypePermission,
   type NativeClientManifest,
   OFFLINE_ACCESS_SCOPE,
   OPENID_SCOPE,
@@ -21,6 +23,7 @@ import Provider, { type AdapterPayload, errors, type KoaContextWithOIDC } from '
 import type { AccountService } from '../accounts/account.service';
 import type { RegisteredApp } from '../apps/app.repository';
 import type { AppService } from '../apps/app.service';
+import type { EntityTypeService } from '../entity-types/entity-type.service';
 import type { NativeClientService } from '../native-clients/native-client.service';
 import type { BrowserSessionService } from '../sessions/browser-session.service';
 import type { CoreCookies } from '../sessions/core.cookies';
@@ -57,6 +60,8 @@ export interface OidcProviderOptions {
   accountService: AccountService;
   appService: Pick<AppService, 'find'>;
   nativeClients: Pick<NativeClientService, 'find'>;
+  /** The enrolled types: what a permission on every type (`*:read`) expands to. */
+  entityTypes: Pick<EntityTypeService, 'list'>;
   browserSessions: BrowserSessionService;
   cookies: CoreCookies;
   /** Outbound HTTP to apps (back-channel logout). */
@@ -146,16 +151,23 @@ export function createOidcProvider({
   accountService,
   appService,
   nativeClients,
+  entityTypes,
   browserSessions,
   cookies,
   fetch,
 }: OidcProviderOptions) {
   const apiResource = coreApiResource(coreUrl);
-  /** What a client may ever be granted: its manifest's permissions (in force). */
+  /**
+   * What a client may ever be granted: its manifest's permissions (in force), a permission on
+   * every type expanded against the types enrolled now.
+   */
   const permissionsOf = (clientId: string) =>
-    appService.find(clientId)?.manifest.permissions ??
-    nativeClients.find(clientId)?.manifest.permissions ??
-    [];
+    expandPermissions(
+      appService.find(clientId)?.manifest.permissions ??
+        nativeClients.find(clientId)?.manifest.permissions ??
+        [],
+      entityTypes.list(),
+    );
   const provider = new Provider(issuer, {
     adapter: createOidcAdapterFactory({
       records,
@@ -187,6 +199,24 @@ export function createOidcProvider({
     scopes: [OPENID_SCOPE, OFFLINE_ACCESS_SCOPE],
     claims: { [OPENID_SCOPE]: ['sub', ...ACCOUNT_CLAIM_NAMES] },
     conformIdTokenClaims: false,
+    extraParams: {
+      /*
+       * A permission on every type requested (`*:read`) becomes that permission of each type
+       * enrolled now, before a pushed request is stored: the consent and the token hold concrete
+       * permissions only (see docs/architecture/identity-and-permissions.md). Other scopes stay.
+       */
+      scope(context: KoaContextWithOIDC, value: string | undefined) {
+        const requested = value?.split(' ') ?? [];
+        const { params } = context.oidc;
+        if (!params || !requested.some(isAnyTypePermission)) return;
+        const types = entityTypes.list();
+        params.scope = formatScope(
+          requested.flatMap((scope) =>
+            isAnyTypePermission(scope) ? expandPermissions([scope], types) : [scope],
+          ),
+        );
+      },
+    },
     responseTypes: ['code'],
     // Apps authenticate with their key; native clients are public (PKCE binds their codes).
     clientAuthMethods: ['private_key_jwt', 'none'],

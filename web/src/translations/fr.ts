@@ -149,6 +149,9 @@ export const fr: Translation<CoreMessages> = {
       version: (version: number) => `version ${version}`,
       provided: 'Fourni par cette application',
       unlisted: 'Absente du sélecteur d’applications',
+      assistant: 'Assistant',
+      assistantInUse: 'Assistant utilisé',
+      offersAssistant: 'Se propose comme assistant dans chaque application',
       template: 'modèle',
     },
     accounts: {
@@ -313,6 +316,11 @@ export const fr: Translation<CoreMessages> = {
           title: 'Permissions sensibles',
           description:
             'Cette application demande des permissions qui lui permettent d’agir au nom des personnes qui l’utilisent. N’enrôlez que des applications de confiance.',
+        },
+        any_type_permissions: {
+          title: 'Permissions sur tous les types',
+          description:
+            'Cette application demande des permissions sur tous les types d’entités, y compris ceux des applications enrôlées plus tard. Chacun autorise chaque type en s’y connectant.',
         },
       },
     },

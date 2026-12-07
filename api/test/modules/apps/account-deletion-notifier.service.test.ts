@@ -33,6 +33,7 @@ const registered = (id: string, url: string): RegisteredApp => {
       kinds: {},
       handles: {},
       listed: true,
+      assistant: null,
       pendingUpdate: null,
     },
     manifest,

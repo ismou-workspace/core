@@ -30,6 +30,7 @@ export const capabilitiesOf = (manifest: AppManifest): AppCapabilities => ({
   kinds: manifest.kinds ?? {},
   handles: manifest.handles ?? {},
   listed: manifest.listed ?? true,
+  assistant: manifest.assistant ?? null,
 });
 
 const toRegisteredApp = (row: AppRow): RegisteredApp => ({

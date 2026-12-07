@@ -19,6 +19,7 @@ import {
 } from '@ismou-workspace/ui';
 import { useMessages } from '../../../translations';
 import {
+  AssistantOffer,
   EntityTypeList,
   HandlerList,
   KindList,
@@ -29,7 +30,8 @@ import { useDecideAppUpdate } from './use-enrolled-apps';
 
 /**
  * What an update adds: permissions, new or newer entity types, provided operations, kinds of
- * entities supported (or given a template), kinds of entities handled.
+ * entities supported (or given a template), kinds of entities handled, the assistant's page
+ * offered (or another one).
  */
 function addedCapabilities(current: AppCapabilities, update: AppCapabilities) {
   const permissions = update.permissions.filter(
@@ -62,7 +64,11 @@ function addedCapabilities(current: AppCapabilities, update: AppCapabilities) {
       if (added.length > 0) handles[typeId] = { ...handles[typeId], [action]: added };
     }
   }
-  return { permissions, types, provides, kinds, handles };
+  const assistant =
+    update.assistant && update.assistant.embed !== current.assistant?.embed
+      ? update.assistant
+      : null;
+  return { permissions, types, provides, kinds, handles, assistant };
 }
 
 export interface AppUpdateDialogProps {
@@ -105,6 +111,7 @@ export function AppUpdateDialog({ app, open, onOpenChange }: AppUpdateDialogProp
               <DescriptionItem label={t.address}>{t.moved(app.url, update.url)}</DescriptionItem>
             </DescriptionList>
           )}
+          {added.assistant && <AssistantOffer assistant={added.assistant} />}
           {added.permissions.length > 0 && (
             <PermissionList
               id="update-permissions"

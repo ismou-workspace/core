@@ -7,6 +7,7 @@ import {
   CORE_BRAND_ICON_PATHS,
   isAdminPermission,
   type Launcher,
+  type LauncherAssistant,
   type LauncherEntry,
 } from '@ismou-workspace/contracts';
 import type { AppService } from '../apps/app.service';
@@ -19,7 +20,8 @@ export interface LauncherServiceOptions {
 /**
  * What an account can open from the app switcher: its Account and the listed apps, then under
  * "Show more" those seldom opened themselves (an editor other apps send people to, a bridge),
- * then Admin, always last.
+ * then Admin, always last. And the platform's assistant, shown in every app: the first app, in
+ * the apps' order, that offers itself as one (see docs/architecture/assistant.md in the SDK).
  */
 export function createLauncherService({ coreUrl, appService }: LauncherServiceOptions) {
   const coreEndpoint = (path: string) => new URL(path, coreUrl).toString();
@@ -42,7 +44,17 @@ export function createLauncherService({ coreUrl, appService }: LauncherServiceOp
 
   return {
     build({ permissions }: AccountWithPermissions): Launcher {
-      const appEntries = appService.list().map(
+      const apps = appService.list();
+      const assistantApp = apps.find((app) => app.assistant !== null);
+      const assistant: LauncherAssistant | null = assistantApp?.assistant
+        ? {
+            appId: assistantApp.id,
+            name: assistantApp.name,
+            iconUrl: appEndpoint(assistantApp.url, APP_PROTOCOL_PATHS.icon),
+            embedUrl: appEndpoint(assistantApp.url, assistantApp.assistant.embed),
+          }
+        : null;
+      const appEntries = apps.map(
         (app): LauncherEntry => ({
           id: app.id,
           kind: 'app',
@@ -60,6 +72,7 @@ export function createLauncherService({ coreUrl, appService }: LauncherServiceOp
           // Administration comes last: it is where few people go, and rarely.
           ...(permissions.some(isAdminPermission) ? [adminEntry] : []),
         ],
+        assistant,
       };
     },
   };

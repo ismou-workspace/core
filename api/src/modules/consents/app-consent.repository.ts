@@ -1,4 +1,4 @@
-import type { DelegablePermission } from '@ismou-workspace/contracts';
+import { coveredPermissions, type DelegablePermission } from '@ismou-workspace/contracts';
 import { and, eq } from 'drizzle-orm';
 import type { CoreDatabase } from '../../database/core-database';
 import { appConsents } from './app-consent.entity';
@@ -37,11 +37,14 @@ export function createAppConsentRepository(database: CoreDatabase) {
       database.delete(appConsents).where(eq(appConsents.appId, appId)).run();
     },
 
-    /** What the app may no longer ask for leaves every consent given to it. */
+    /**
+     * What the app may no longer ask for leaves every consent given to it: what `kept` (its
+     * manifest's permissions, `*:read` covering every type) doesn't cover.
+     */
     deletePermissionsOutside(appId: string, kept: readonly string[]) {
       const rows = database.select().from(appConsents).where(eq(appConsents.appId, appId)).all();
       for (const { accountId, permissions } of rows) {
-        const remaining = permissions.filter((permission) => kept.includes(permission));
+        const remaining = coveredPermissions(permissions, kept);
         if (remaining.length === permissions.length) continue;
         database
           .update(appConsents)

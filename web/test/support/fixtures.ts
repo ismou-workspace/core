@@ -152,6 +152,7 @@ export const LAUNCHER: Launcher = {
       iconUrl: 'http://core.test/brand/admin.svg',
     },
   ],
+  assistant: null,
 };
 
 /** What every signed-in page fetches: the session and the app switcher's launcher. */

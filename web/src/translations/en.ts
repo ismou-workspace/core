@@ -153,6 +153,10 @@ export const en = {
       version: (version: number) => `version ${version}`,
       provided: 'Provided by this application',
       unlisted: 'Not in the app switcher',
+      assistant: 'Assistant',
+      /** The assistant every app shows: the first, in the apps' order, offering itself. */
+      assistantInUse: 'Assistant in use',
+      offersAssistant: 'Offers itself as the assistant in every app',
       /** After a kind's name: new entities of the kind start from the app's template. */
       template: 'template',
     },
@@ -315,6 +319,11 @@ export const en = {
           title: 'Sensitive permissions',
           description:
             'This application asks for permissions that let it act on behalf of the people who use it. Only enroll applications you trust.',
+        },
+        any_type_permissions: {
+          title: 'Permissions on every type',
+          description:
+            'This application asks for permissions on every type of entity, those of applications enrolled later included. People allow each type when they sign in to it.',
         },
       } satisfies Record<EnrollmentWarningCode, { title: string; description: string }>,
     },

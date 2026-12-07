@@ -1,8 +1,9 @@
 import {
   type ConsentRequest,
+  coveredPermissions,
+  type DeclarablePermission,
   type DelegablePermission,
   formatScope,
-  intersectPermissions,
   isDelegablePermission,
   isTypePermission,
   OFFLINE_ACCESS_SCOPE,
@@ -42,8 +43,8 @@ export type InteractionOutcome =
 interface AskingClient {
   /** What the consent screen shows of it. */
   summary: ConsentRequest['app'];
-  /** The most it may ever ask for: its manifest's permissions. */
-  permissions: readonly DelegablePermission[];
+  /** The most it may ever ask for: its manifest's permissions (`*:read` covers each type's). */
+  permissions: readonly DeclarablePermission[];
   /** The types it provides (an app only): its permissions also let it store entities. */
   provides: string[];
 }
@@ -121,7 +122,8 @@ export function createInteractionService({
     accountId: string,
   ): DelegablePermission[] {
     const current = accountService.getWithPermissions(accountId);
-    return intersectPermissions(
+    // A pushed request holds concrete permissions only: `*:read` was expanded (`oidc.provider.ts`).
+    return coveredPermissions(
       requestedScope(interaction).filter(isDelegablePermission),
       client.permissions,
     ).filter((permission) => holdsPermission(current, permission));

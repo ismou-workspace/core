@@ -7,6 +7,7 @@ import {
   type EnrollmentWarningCode,
   INSTALLED_APPS_PATH,
   InvalidAppUrlError,
+  isAnyTypePermission,
   isLoopbackUrl,
   isTypePermission,
   isWithinAppUrl,
@@ -79,6 +80,14 @@ const handlesMore = (current: AppManifest, next: AppManifest) =>
     ),
   );
 
+/**
+ * Whether `next` offers itself as the assistant, or another page of it, where `current` didn't:
+ * every app would start framing that page, telling it what people see. Ceasing to offer it
+ * narrows trust.
+ */
+const assistsMore = (current: AppManifest, next: AppManifest) =>
+  next.assistant !== undefined && !isDeepStrictEqual(next.assistant, current.assistant);
+
 /** Whether moving from `current` to `next` asks for more trust: an administrator decides then. */
 function widensTrust(current: AppManifest, next: AppManifest): boolean {
   return (
@@ -87,7 +96,8 @@ function widensTrust(current: AppManifest, next: AppManifest): boolean {
     bringsNewTypes(current.types, next.types) ||
     providesMore(current, next) ||
     supportsMore(current, next) ||
-    handlesMore(current, next)
+    handlesMore(current, next) ||
+    assistsMore(current, next)
   );
 }
 
@@ -115,6 +125,7 @@ function warningsFor(
   }
   if (replaced) warnings.push('replaces_enrolled_app');
   if (manifest.permissions.some(isSensitive)) warnings.push('sensitive_permissions');
+  if (manifest.permissions.some(isAnyTypePermission)) warnings.push('any_type_permissions');
   return warnings;
 }
 
@@ -126,6 +137,7 @@ const activityDetails = (manifest: AppManifest) => ({
   provides: Object.keys(manifest.provides),
   kinds: Object.keys(manifest.kinds ?? {}),
   handles: Object.keys(manifest.handles ?? {}),
+  assistant: manifest.assistant !== undefined,
 });
 
 /**
@@ -294,6 +306,15 @@ export function createAppService({
 
     find(appId: string): RegisteredApp | undefined {
       return apps.find(appId);
+    },
+
+    /**
+     * The origins of the core and of the enrolled apps, once each: the pages that may frame an
+     * app's embeddable pages (the assistant's, see docs/architecture/assistant.md in the SDK).
+     */
+    origins(): string[] {
+      const urls = [coreUrl, ...apps.list().map(({ app }) => app.url)];
+      return [...new Set(urls.map((url) => new URL(url).origin))];
     },
 
     review,

@@ -23,6 +23,7 @@ const CALENDAR: EnrolledApp = {
   kinds: {},
   handles: {},
   listed: true,
+  assistant: null,
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
 };
@@ -39,6 +40,7 @@ const NOTES: EnrolledApp = {
   kinds: {},
   handles: {},
   listed: true,
+  assistant: null,
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
 };
@@ -60,6 +62,7 @@ const OFFICE: EnrolledApp = {
   },
   handles: { 'drive.item': { open: ['document', 'spreadsheet'] } },
   listed: false,
+  assistant: null,
   iconUrl: 'https://office.example.com/.well-known/ismou/icon.svg',
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
@@ -239,6 +242,7 @@ describe('AppsPage', () => {
         kinds: {},
         handles: {},
         listed: true,
+        assistant: null,
         receivedAt: '2026-12-03T10:00:00.000Z',
       },
     };
@@ -299,5 +303,56 @@ describe('AppsPage', () => {
 
     expect(await screen.findByText('Only an administrator can view applications.')).toBeDefined();
     expect(fetchMock.mock.calls.some(([url]) => String(url) === CORE_API_PATHS.apps)).toBe(false);
+  });
+});
+
+describe('AppsPage, assistants', () => {
+  /** An assistant: it reads entities of every type, and every app frames its embed. */
+  const HELPER: EnrolledApp = {
+    ...NOTES,
+    id: 'helper',
+    url: 'https://helper.example.com',
+    name: 'Helper',
+    permissions: ['account:read', '*:read'],
+    assistant: { embed: '/embed' },
+  };
+  const OTHER_HELPER: EnrolledApp = {
+    ...HELPER,
+    id: 'other-helper',
+    url: 'https://other-helper.example.com',
+    name: 'Other helper',
+  };
+
+  it('marks each app offering itself as the assistant, and the one in use', async () => {
+    stubFetch({
+      ...signedIn(READER),
+      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES, HELPER, OTHER_HELPER] }),
+    });
+    renderRoute(CORE_WEB_PATHS.apps);
+
+    await screen.findByRole('link', { name: 'Helper' });
+    expect(screen.getAllByTitle('Offers itself as the assistant in every app')).toHaveLength(2);
+    expect(screen.getByText('Assistant in use')).toBeDefined();
+    expect(screen.getByText('Assistant')).toBeDefined();
+    // A permission on every type reads as one.
+    expect(screen.getAllByText('See entities of every type')).toHaveLength(2);
+  });
+
+  it('says in its details that it offers itself, and which page', async () => {
+    stubFetch({
+      ...signedIn(READER),
+      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [HELPER] }),
+    });
+    renderRoute(CORE_WEB_PATHS.apps);
+
+    fireEvent.contextMenu(await screen.findByRole('link', { name: 'Helper' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'View details' }));
+
+    const details = await screen.findByRole('dialog', { name: 'Application details' });
+    expect(within(details).getByText('Offers itself as the assistant in every app')).toBeDefined();
+    expect(within(details).getByText('/embed')).toBeDefined();
+    const can = within(details).getByRole('region', { name: 'It can' });
+    expect(within(can).getByRole('heading', { name: 'Every type' })).toBeDefined();
+    expect(within(can).getByText('See entities of every type')).toBeDefined();
   });
 });

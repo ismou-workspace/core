@@ -18,6 +18,7 @@ import type { ReactNode } from 'react';
 import { appAddress } from '../../../shared/apps/app-address';
 import { useMessages } from '../../../translations';
 import {
+  AssistantOffer,
   EntityTypeList,
   HandlerList,
   KindList,
@@ -93,6 +94,7 @@ export function EnrollmentReview({ review, onBack, onEnrolled }: EnrollmentRevie
         )}
       </EntityHeader>
       {manifest.description && <Text>{manifest.description}</Text>}
+      {manifest.assistant && <AssistantOffer assistant={manifest.assistant} />}
       <Stack asChild gap="sm">
         <section aria-labelledby="enroll-checks">
           <SectionLabel asChild>

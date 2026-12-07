@@ -235,6 +235,7 @@ export function createCoreApp({
   });
   if (runBackgroundJobs) marketplaceService.startInstalled();
   const requirePermissions = createRequirePermissions({ cookies, browserSessions, accountService });
+  const entityTypeService = createEntityTypeService({ appService, appGateway });
   const provider = createOidcProvider({
     issuer,
     coreUrl: publicUrl,
@@ -244,6 +245,7 @@ export function createCoreApp({
     accountService,
     appService,
     nativeClients: nativeClientService,
+    entityTypes: entityTypeService,
     browserSessions,
     cookies,
     fetch,
@@ -256,7 +258,6 @@ export function createCoreApp({
     accessTokens,
     accountService,
   });
-  const entityTypeService = createEntityTypeService({ appService, appGateway });
   const apiResource = coreApiResource(publicUrl);
   const interactionService = createInteractionService({
     provider,
@@ -346,7 +347,7 @@ export function createCoreApp({
       createMarketplaceRoutes({ marketplaceService, requirePermissions }),
       createLauncherRoutes({ launcherService, requireAccount }),
       createDirectoryRoutes({ accountService, requireAccount }),
-      createEntityTypeRoutes({ entityTypeService, requireAccount }),
+      createEntityTypeRoutes({ entityTypeService, entityService, requireAccount }),
       createEntityRoutes({
         entityService,
         entitySharingService,

@@ -1,6 +1,7 @@
 import {
   AppManifestSchema,
   AppOrderSchema,
+  type AppOrigins,
   AppRevocationQuerySchema,
   CORE_API_PATHS,
   type EnrolledApp,
@@ -86,6 +87,9 @@ export function createAppRoutes({ appService, requirePermissions, requireApp }: 
         },
       )
       // The app itself, with its `client_credentials` token.
+      .get(CORE_API_PATHS.appOrigins, requireApp, (context) =>
+        context.json({ origins: appService.origins() } satisfies AppOrigins),
+      )
       .put(
         CORE_API_PATHS.appManifest,
         requireApp,

@@ -38,6 +38,7 @@ const NOTES: EnrolledApp = {
   kinds: {},
   handles: {},
   listed: true,
+  assistant: null,
   pendingUpdate: null,
 };
 
