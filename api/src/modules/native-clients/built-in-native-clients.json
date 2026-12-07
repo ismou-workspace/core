@@ -3,7 +3,7 @@
     "kind": "native",
     "id": "ismou-mobile",
     "name": "Ismou mobile",
-    "description": "Drive, Calendar and Contacts on Android: your files in the file manager, your calendars and contacts in the phone's own apps.",
+    "description": "Drive, Calendar, Contacts and Artemis on Android: your files in the file manager, your calendars and contacts in the phone's own apps, the assistant in an app of its own.",
     "permissions": [
       "account:read",
       "directory:read",
@@ -17,10 +17,12 @@
       "contacts.contact:read",
       "contacts.contact:write"
     ],
+    "apps": ["artemis"],
     "redirectUris": [
       "net.ismou.drive:/oauth",
       "net.ismou.calendar:/oauth",
-      "net.ismou.contacts:/oauth"
+      "net.ismou.contacts:/oauth",
+      "net.ismou.artemis:/oauth"
     ]
   }
 ]

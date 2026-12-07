@@ -1,9 +1,8 @@
 import {
   ACCOUNT_CLAIM_NAMES,
-  type AccountClaims,
-  APP_ADMINISTRATOR_CLAIM,
   APP_KEY_ALGORITHM,
   APP_PROTOCOL_PATHS,
+  APP_TOKEN,
   appEndpoint,
   appRedirectUri,
   CORE_INTERACTION_PATHS,
@@ -25,6 +24,7 @@ import type { AppService } from '../apps/app.service';
 import type { NativeClientService } from '../native-clients/native-client.service';
 import type { BrowserSessionService } from '../sessions/browser-session.service';
 import type { CoreCookies } from '../sessions/core.cookies';
+import { accountClaimsOf } from './account-claims';
 import { createOidcAdapterFactory } from './oidc.adapter';
 import type { OidcRecordRepository } from './oidc-record.repository';
 import type { OidcSecretRepository } from './oidc-secret.repository';
@@ -93,7 +93,8 @@ export function clientMetadataOf({ app, manifest }: RegisteredApp): AdapterPaylo
  * A native client (an app installed on a device), described as OAuth client metadata: a public
  * client (RFC 8252) sent back to private-use URIs, keeping a refresh token past the browser
  * session (`offline_access`). No client credentials, no entity grant, no back-channel logout:
- * removing the account from the device revokes its tokens (RFC 7009).
+ * removing the account from the device revokes its tokens (RFC 7009). Token exchange only when
+ * its manifest lists apps, for their app tokens (see `createAppTokenService`).
  */
 export function nativeClientMetadataOf(manifest: NativeClientManifest): AdapterPayload {
   return {
@@ -101,7 +102,11 @@ export function nativeClientMetadataOf(manifest: NativeClientManifest): AdapterP
     client_name: manifest.name,
     application_type: 'native',
     redirect_uris: manifest.redirectUris,
-    grant_types: ['authorization_code', 'refresh_token'],
+    grant_types: [
+      'authorization_code',
+      'refresh_token',
+      ...(manifest.apps?.length ? [APP_TOKEN.grantType] : []),
+    ],
     response_types: ['code'],
     token_endpoint_auth_method: 'none',
     require_pushed_authorization_requests: true,
@@ -173,21 +178,9 @@ export function createOidcProvider({
     async findAccount(_context, accountId) {
       const found = accountService.findWithPermissions(accountId);
       if (!found) return undefined;
-      const { account, permissions } = found;
       return {
         accountId,
-        claims: () =>
-          ({
-            sub: account.id,
-            email: account.email,
-            name: account.name,
-            ...(account.avatar.kind === 'file'
-              ? { picture: account.avatar.url }
-              : { avatar_seed: account.avatar.seed }),
-            locale: accountService.findPreferences(accountId)?.locale,
-            // Apps let administrators of the platform's apps configure them (their settings).
-            [APP_ADMINISTRATOR_CLAIM]: permissions.includes('admin:apps:write'),
-          }) satisfies AccountClaims,
+        claims: () => accountClaimsOf(found, accountService.findPreferences(accountId)),
       };
     },
     // `offline_access` is granted to native clients only (their client `scope`).

@@ -1,20 +1,31 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
+  APP_TOKEN,
+  AppTokenClaimsSchema,
   CORE_API_PATHS,
   CORE_INTERACTION_PATHS,
   CORE_PROTOCOL_PATHS,
   type ConsentDecisionResult,
   type ConsentRequest,
   type CurrentAccountResponse,
+  coreIssuerUrl,
+  ENTITY_GRANT,
   type EnrolledNativeClientList,
   fillPath,
   type NativeClientManifest,
 } from '@ismou-workspace/contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type ProviderApp, startProviderApp } from '../../support/entity-consumer';
-import { startTestApp } from '../../support/test-app';
-import { enrollApp, register, startTestCore, type TestCore } from '../../support/test-core';
+import { PROTECTED_PATH, startTestApp } from '../../support/test-app';
+import {
+  enrollApp,
+  register,
+  signInToApp,
+  startTestCore,
+  type TestCore,
+} from '../../support/test-core';
 
 const REDIRECT_URI = 'net.ismou.test:/oauth';
 
@@ -232,5 +243,123 @@ describe('native clients', () => {
     await enroll(admin);
     const { consent } = await signInNatively(admin, { inspect: true });
     expect(consent?.newPermissions).toEqual(['directory:read', 'notes.note:read']);
+  });
+});
+
+describe('app tokens', () => {
+  /** The native client, calling the notes app's own API. */
+  const CALLING: NativeClientManifest = { ...MANIFEST, apps: ['notes'] };
+
+  const exchange = (subjectToken: string, fields: Record<string, string> = {}) =>
+    postForm(oidc('/token'), {
+      grant_type: APP_TOKEN.grantType,
+      client_id: MANIFEST.id,
+      subject_token: subjectToken,
+      subject_token_type: APP_TOKEN.subjectTokenType,
+      [APP_TOKEN.audienceParam]: 'notes',
+      ...fields,
+    });
+
+  const errorOf = async (response: Response) => {
+    expect(response.status).toBe(400);
+    return ((await response.json()) as { error: string }).error;
+  };
+
+  it("are the core's JWTs for one app, which its server accepts", async () => {
+    await enroll(admin, CALLING);
+    await signInToApp(admin, notes.app);
+    const { tokens } = await signInNatively(admin);
+
+    const response = await exchange(tokens.access_token, {
+      requested_token_type: APP_TOKEN.issuedTokenType,
+    });
+    expect(response.status).toBe(200);
+    const issued = (await response.json()) as Record<string, unknown>;
+    expect(issued).toEqual({
+      access_token: expect.any(String),
+      issued_token_type: APP_TOKEN.issuedTokenType,
+      token_type: 'Bearer',
+      expires_in: APP_TOKEN.ttlSeconds,
+      scope: expect.any(String),
+    });
+    // What the account allowed the notes app, not what it allowed the native client.
+    expect(String(issued.scope).split(' ')).toEqual(
+      expect.arrayContaining(['account:read', 'notes.note:read', 'notes.note:write']),
+    );
+
+    const { payload, protectedHeader } = await jwtVerify(
+      String(issued.access_token),
+      createRemoteJWKSet(new URL(oidc('/jwks'))),
+      { issuer: coreIssuerUrl(core.url), audience: 'notes', typ: APP_TOKEN.type },
+    );
+    expect(protectedHeader.typ).toBe(APP_TOKEN.type);
+    const claims = AppTokenClaimsSchema.parse(payload);
+    expect(claims).toMatchObject({
+      email: 'ada@example.com',
+      name: 'Ada Lovelace',
+      scope: issued.scope,
+      client_id: MANIFEST.id,
+      ismou_app_administrator: true,
+    });
+    expect((payload.exp ?? 0) - (payload.iat ?? 0)).toBe(APP_TOKEN.ttlSeconds);
+
+    const guarded = await fetch(notes.app.endpoint(PROTECTED_PATH), {
+      headers: { authorization: `Bearer ${issued.access_token}` },
+    });
+    expect(guarded.status).toBe(200);
+    expect(await guarded.json()).toEqual({ accountId: claims.sub });
+    // The core takes it for none of its own.
+    expect((await directoryWith(String(issued.access_token))).status).toBe(401);
+  });
+
+  it('are refused for an app the manifest does not list, or to a client listing none', async () => {
+    await enroll(admin, CALLING);
+    await signInToApp(admin, notes.app);
+    const { tokens } = await signInNatively(admin);
+    const unlisted = await exchange(tokens.access_token, { [APP_TOKEN.audienceParam]: 'calendar' });
+    expect(await errorOf(unlisted)).toBe('invalid_target');
+
+    await enroll(admin, MANIFEST);
+    const { tokens: plain } = await signInNatively(admin);
+    expect(await errorOf(await exchange(plain.access_token))).toBe('unauthorized_client');
+  });
+
+  it('need the account to have allowed the app itself', async () => {
+    await enroll(admin, CALLING);
+    const { tokens } = await signInNatively(admin);
+    const refused = await exchange(tokens.access_token);
+    expect(await errorOf(refused)).toBe('consent_required');
+  });
+
+  it('are refused for a subject token of another client, or a wrong token type', async () => {
+    await enroll(admin, CALLING);
+    await signInToApp(admin, notes.app);
+    const { tokens } = await signInNatively(admin);
+    const [appsToken = ''] = notes.app.accessTokens();
+    expect(await errorOf(await exchange(appsToken))).toBe('invalid_request');
+    expect(await errorOf(await exchange(tokens.access_token, { requested_token_type: 'x' }))).toBe(
+      'invalid_request',
+    );
+  });
+
+  it('leave native clients without entity grants', async () => {
+    await enroll(admin, CALLING);
+    await signInToApp(admin, notes.app);
+    const { tokens } = await signInNatively(admin);
+    const response = await postForm(oidc('/token'), {
+      grant_type: ENTITY_GRANT.grantType,
+      client_id: MANIFEST.id,
+      subject_token: tokens.access_token,
+      subject_token_type: ENTITY_GRANT.tokenType,
+      scope: 'notes.note:read',
+      [ENTITY_GRANT.entityParam]: JSON.stringify({
+        type: 'notes.note',
+        providerId: 'notes',
+        ownerId: 'someone',
+        id: 'n1',
+        via: null,
+      }),
+    });
+    expect(await errorOf(response)).toBe('unauthorized_client');
   });
 });

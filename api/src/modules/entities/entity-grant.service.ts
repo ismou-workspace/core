@@ -48,6 +48,8 @@ export interface EntityGrantServiceOptions {
   apiResource: string;
   entityTypes: Pick<EntityTypeService, 'byId'>;
   access: Pick<EntityAccessService, 'reach' | 'providersOf'>;
+  /** Native clients get no entity grant: they hold no entity work of their own. */
+  isNativeClient: (clientId: string) => boolean;
 }
 
 /**
@@ -62,6 +64,7 @@ export function createEntityGrantService({
   apiResource,
   entityTypes,
   access,
+  isNativeClient,
 }: EntityGrantServiceOptions) {
   /**
    * The account must reach the entity with every permission now (as its owner, or through the
@@ -148,6 +151,9 @@ export function createEntityGrantService({
      */
     async exchange(context: TokenEndpointGrantContext) {
       const { client } = context.oidc;
+      if (isNativeClient(client.clientId)) {
+        throw new errors.UnauthorizedClient('Native clients get no entity grant.');
+      }
       if (parameter(context, 'subject_token_type') !== ENTITY_GRANT.tokenType) {
         throw new errors.InvalidRequest('`subject_token_type` must be an access token.');
       }

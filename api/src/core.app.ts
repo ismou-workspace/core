@@ -1,5 +1,6 @@
 import type { HttpBindings } from '@hono/node-server';
 import {
+  APP_TOKEN,
   CORE_ACTIVITY_PATHS,
   CORE_API_PATHS,
   CORE_PROTOCOL_PATHS,
@@ -61,6 +62,10 @@ import { createInstalledAppProxy } from './modules/marketplace/installed-app.pro
 import { createMarketplaceRoutes } from './modules/marketplace/marketplace.routes';
 import { createMarketplaceService } from './modules/marketplace/marketplace.service';
 import { createMarketplaceSettingRepository } from './modules/marketplace/marketplace-setting.repository';
+import {
+  APP_TOKEN_PARAMETERS,
+  createAppTokenService,
+} from './modules/native-clients/app-token.service';
 import { createNativeClientRepository } from './modules/native-clients/native-client.repository';
 import { createNativeClientRoutes } from './modules/native-clients/native-client.routes';
 import { createNativeClientService } from './modules/native-clients/native-client.service';
@@ -285,11 +290,25 @@ export function createCoreApp({
     apiResource,
     entityTypes: entityTypeService,
     access: entityAccess,
+    isNativeClient: (clientId) => nativeClientService.find(clientId) !== undefined,
   });
+  const appTokens = createAppTokenService({
+    provider,
+    nativeClients: nativeClientService,
+    appService,
+    accountService,
+    consents,
+    signer,
+  });
+  // One grant type, two exchanges (RFC 8693): an `audience` (an app's id) asks for an app token,
+  // a native client's; otherwise an app asks for an entity grant.
   provider.registerGrantType(
     ENTITY_GRANT.grantType,
-    entityGrants.exchange,
-    ENTITY_GRANT_PARAMETERS,
+    (context) =>
+      context.oidc.params[APP_TOKEN.audienceParam] === undefined
+        ? entityGrants.exchange(context)
+        : appTokens.exchange(context),
+    new Set([...ENTITY_GRANT_PARAMETERS, ...APP_TOKEN_PARAMETERS]),
   );
   const entityActionService = createEntityActionService({
     entityTypes: entityTypeService,

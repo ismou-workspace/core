@@ -18,6 +18,7 @@ import {
 import { handleError } from '@ismou-workspace/server-kit';
 import { createTestDatabase, startTestServer } from '@ismou-workspace/test-kit';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { importJWK, SignJWT } from 'jose';
 import { NOTE_TYPES } from './test-types';
 
@@ -96,8 +97,11 @@ export async function startTestApp(
           target: unknown;
           permissions: TypePermission[];
         };
+        // A native client's request (an app token) has no session to exchange.
+        const session = context.get('appSession');
+        if (!session) throw new HTTPException(403, { message: 'No session to exchange.' });
         const grant = await platform.entityGrants.exchange(
-          context.get('appSession'),
+          session,
           EntityGrantTargetSchema.parse(target),
           permissions,
         );
