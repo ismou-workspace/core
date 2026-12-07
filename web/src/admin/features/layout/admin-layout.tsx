@@ -15,7 +15,7 @@ export function AdminLayout() {
       interface="admin"
       appIcon={<AdminAppIcon />}
       appName={t.name}
-      primary="red"
+      primary="blue"
       home={CORE_WEB_PATHS.admin}
       navigation={navigation}
       search={<AdminSearchPalette />}

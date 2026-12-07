@@ -26,13 +26,13 @@ describe('CoreFrame', () => {
     expect(router.state.location.pathname).toBe(CORE_WEB_PATHS.profile);
   });
 
-  it('brands the Account interface: name, orange, its own sidebar', async () => {
+  it('brands the Account interface: name, blue, its own sidebar', async () => {
     stubFetch(signedIn(ADMINISTRATOR));
     renderRoute(CORE_WEB_PATHS.security);
 
     expect(await screen.findByRole('heading', { name: 'Security' })).toBeDefined();
     expect(brandCell().textContent).toBe('Account');
-    expect(document.documentElement.dataset.primary).toBe('orange');
+    expect(document.documentElement.dataset.primary).toBe('blue');
     expect(screen.getByRole('link', { name: 'Security' }).getAttribute('aria-current')).toBe(
       'page',
     );
@@ -57,7 +57,7 @@ describe('CoreFrame', () => {
     );
   });
 
-  it('brands the Admin interface: name, red, administration pages', async () => {
+  it('brands the Admin interface: name, blue, administration pages', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
       [`GET ${CORE_API_PATHS.accounts}`]: () =>
@@ -67,7 +67,7 @@ describe('CoreFrame', () => {
 
     expect(await screen.findByText('Alan Turing')).toBeDefined();
     expect(brandCell().textContent).toBe('Admin');
-    expect(document.documentElement.dataset.primary).toBe('red');
+    expect(document.documentElement.dataset.primary).toBe('blue');
     expect(screen.getByRole('link', { name: 'Users' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Applications' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Profile' })).toBeNull();

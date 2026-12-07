@@ -4,8 +4,8 @@ The core web client (`web/`) hosts **two interfaces** sharing the core server an
 
 | Interface | Path                        | Look                       | For                                                                                                                                            |
 | --------- | --------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account   | `/account`                  | `AccountAppIcon`, orange   | Every signed-in account: profile, password, deletion of the account. `/` leads here.                                                           |
-| Admin     | `/admin`                    | `AdminAppIcon`, red        | Holders of `admin:*` permissions: users and their permissions, applications (enroll, approve updates, revoke), the marketplace, activity logs. |
+| Account   | `/account`                  | `AccountAppIcon`, blue     | Every signed-in account: profile, password, deletion of the account. `/` leads here.                                                           |
+| Admin     | `/admin`                    | `AdminAppIcon`, blue       | Holders of `admin:*` permissions: users and their permissions, applications (enroll, approve updates, revoke), the marketplace, activity logs. |
 | Sign-in   | `/sign-in`, `/consent/:uid` | split screen, blue, mascot | Signed-out browsers (sign-in, registration), and the consent an app asks for.                                                                  |
 
 The source mirrors this: `src/account/`, `src/admin/` and `src/sign-in/` each hold their pages, features and API calls, and `src/shared/` only what they truly share (session gate, the frame wiring). `account/` and `admin/` never import each other. Each interface is a lazy route (route-level code splitting), so opening Account never downloads Admin.

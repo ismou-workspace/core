@@ -24,7 +24,7 @@ export function AccountLayout() {
       interface="account"
       appIcon={<AccountAppIcon />}
       appName={messages.account.name}
-      primary="orange"
+      primary="blue"
       home={CORE_WEB_PATHS.profile}
       navigation={navigation}
     />
