@@ -1,7 +1,9 @@
 import {
   CORE_API_PATHS,
   CurrentAccountResponseSchema,
+  INVITATION_PARAM,
   type RegistrationInput,
+  RegistrationPolicySchema,
   type SignInInput,
 } from '@ismou-workspace/contracts';
 import { fetchJson } from '@ismou-workspace/web-kit';
@@ -17,5 +19,13 @@ export function register(input: RegistrationInput) {
   return fetchJson(CORE_API_PATHS.registrations, CurrentAccountResponseSchema, {
     method: 'POST',
     body: input,
+  });
+}
+
+/** Whether accounts are created now (setting up, open, by invitation), and `invitation`'s state. */
+export function fetchRegistrationPolicy(invitation: string | undefined, signal?: AbortSignal) {
+  const query = invitation ? `?${new URLSearchParams({ [INVITATION_PARAM]: invitation })}` : '';
+  return fetchJson(`${CORE_API_PATHS.registrationPolicy}${query}`, RegistrationPolicySchema, {
+    signal,
   });
 }

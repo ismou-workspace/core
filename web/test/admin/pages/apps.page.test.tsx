@@ -24,6 +24,7 @@ const CALENDAR: EnrolledApp = {
   handles: {},
   listed: true,
   assistant: null,
+  providers: {},
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
 };
@@ -41,6 +42,7 @@ const NOTES: EnrolledApp = {
   handles: {},
   listed: true,
   assistant: null,
+  providers: {},
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
 };
@@ -63,6 +65,7 @@ const OFFICE: EnrolledApp = {
   handles: { 'drive.item': { open: ['document', 'spreadsheet'] } },
   listed: false,
   assistant: null,
+  providers: {},
   iconUrl: 'https://office.example.com/.well-known/ismou/icon.svg',
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
@@ -243,6 +246,7 @@ describe('AppsPage', () => {
         handles: {},
         listed: true,
         assistant: null,
+        providers: {},
         receivedAt: '2026-12-03T10:00:00.000Z',
       },
     };

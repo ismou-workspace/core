@@ -7,6 +7,7 @@ import { AppUpdateDialog } from '../features/apps/app-update-dialog';
 import { EnrollmentSheet } from '../features/enrollment/enrollment-sheet';
 import { AddRepositoryDialog } from '../features/marketplace/add-repository-dialog';
 import { AppAddressingSettings } from '../features/marketplace/app-addressing-settings';
+import { AutomaticUpdateSettings } from '../features/marketplace/automatic-update-settings';
 import { MarketplaceList } from '../features/marketplace/marketplace-list';
 import { useInstallations } from '../features/marketplace/use-marketplace';
 import { useUpdateReview } from '../features/marketplace/use-update-review';
@@ -40,6 +41,7 @@ export function MarketplacePage() {
             onEnroll={(installation) => setEnrolling(installation.url)}
             onUpdated={review.awaitUpdate}
           />
+          <AutomaticUpdateSettings canWrite={canWrite} />
           <AppAddressingSettings canWrite={canWrite} />
         </>
       ) : (

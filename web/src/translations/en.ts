@@ -51,6 +51,26 @@ export const en = {
       submit: 'Create account',
       hasAccount: 'Already have an account?',
       signIn: 'Sign in',
+      loading: 'Loading the sign-up page',
+      loadFailed: 'Unable to load the sign-up page',
+      invited: 'You were invited to join this workspace.',
+      invitedEmail: 'The address this invitation is for.',
+      setup: {
+        slogan: 'Let’s set up your workspace.',
+        heading: 'Welcome to Ismou Workspace',
+        description:
+          'This workspace has no account yet: the one you create now is its administrator. You will then choose who else may sign up, from Admin.',
+        submit: 'Create the administrator account',
+      },
+      closed: {
+        title: 'Sign-up is by invitation only',
+        description: 'Ask an administrator of this workspace for an invitation link.',
+      },
+      invalidInvitation: {
+        title: 'This invitation no longer works',
+        description:
+          'It was used, revoked or has expired. Ask an administrator of this workspace for a new one.',
+      },
     },
   },
   frame: {
@@ -130,9 +150,67 @@ export const en = {
     },
     navigation: {
       logs: 'Logs',
+      general: 'General',
       marketplace: 'Marketplace',
     },
     restricted: 'Restricted',
+    /** The workspace's own settings: sign-up and invitations. */
+    general: {
+      title: 'General',
+      description: 'Who may join this workspace: anyone, or only those you invite.',
+      restricted: 'Only an administrator can view these settings.',
+      signUp: {
+        title: 'Sign-up',
+        description:
+          'Whether anyone who reaches this workspace may create an account. Invitation links work either way.',
+        label: 'Anyone may sign up',
+        openHint: 'Anyone who reaches this workspace can create an account.',
+        closedHint: 'Only people with an invitation link can create an account.',
+        loadFailed: 'Unable to load the sign-up setting',
+        failed: 'Sign-up did not change',
+      },
+      invitations: {
+        title: 'Invitations',
+        description:
+          'Links that each create one account, even while sign-up is closed. Each works once, until it expires.',
+        createButton: 'Create an invitation',
+        loading: 'Loading the invitations',
+        loadFailed: 'Unable to load the invitations',
+        empty: 'No invitation yet.',
+        anyone: 'Anyone with the link',
+        deletedAccount: 'Deleted account',
+        states: { pending: 'Pending', used: 'Used', expired: 'Expired' },
+        createdBy: (name: string, date: string) => `Created by ${name}, ${date}`,
+        expires: (date: string) => `Expires ${date}`,
+        expired: (date: string) => `Expired ${date}`,
+        usedBy: (name: string, date: string) => `Used by ${name}, ${date}`,
+        revoke: 'Revoke',
+        actionsFor: (name: string) => `Actions for ${name}`,
+        revocation: {
+          title: 'Revoke this invitation?',
+          description: 'Its link stops working at once.',
+          descriptionFor: (email: string) => `The link sent to ${email} stops working at once.`,
+          confirm: 'Revoke',
+          failed: 'The invitation was not revoked',
+        },
+        create: {
+          title: 'Create an invitation',
+          description: 'A link that creates one account. Send it yourself, by any means.',
+          email: 'Email (optional)',
+          emailHint: 'Only this address can then sign up with the link.',
+          lifetime: 'Valid for',
+          days: (days: number) => (days === 1 ? '1 day' : `${days} days`),
+          failed: 'The invitation was not created',
+          submit: 'Create the link',
+          createdTitle: 'Invitation created',
+          createdFor: (email: string) => `Send this link to ${email}: it signs up that address.`,
+          createdForAnyone: 'Send this link to the person you invite: it creates one account.',
+          shownOnce:
+            'Copy it now: it is shown only this once. If it is lost, revoke it and create another.',
+          done: 'Done',
+        },
+      },
+    },
     /** The search across Admin, and the boxes filtering its lists. */
     search: {
       placeholder: 'Search in Admin',
@@ -328,6 +406,15 @@ export const en = {
       } satisfies Record<EnrollmentWarningCode, { title: string; description: string }>,
     },
     marketplace: {
+      updates: {
+        title: 'Automatic updates',
+        description:
+          'Patch releases only fix things: Ismou can install them by itself, within the hour. Minor and major releases always wait for you.',
+        label: 'Install apps’ patch releases by themselves',
+        hint: 'An update that asks for more permissions still waits for your review.',
+        loadFailed: 'Unable to load the update policy',
+        failed: 'Automatic updates did not change',
+      },
       addressing: {
         title: 'Where installed apps live',
         description:

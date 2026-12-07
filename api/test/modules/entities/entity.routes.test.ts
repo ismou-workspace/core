@@ -137,6 +137,34 @@ describe('lists', () => {
     ]);
   });
 
+  it('names a provider as it shows for the type, and tells when it offers the account nothing', async () => {
+    const bridge = await startProviderApp(core, ada, 'bridge', 'Bridge', {
+      providers: { [FOLDER_TYPE.id]: { name: 'Bridge Folders', icon: '/icons/folders.svg' } },
+    });
+    apps.push(bridge.app);
+    await signInToApp(ada, bridge.app);
+    const folders = bridge.store.providers[FOLDER_TYPE.id];
+    if (!folders) throw new Error('No folders provider.');
+    folders.active = (call) => call.ownerId !== adaId;
+
+    const list = (await (
+      await consumerOf(core, notes.app, adaId).list(FOLDER_TYPE.id)
+    ).json()) as EntityList;
+    const notesList = (await (
+      await consumerOf(core, notes.app, adaId).list(NOTE_TYPE.id)
+    ).json()) as EntityList;
+
+    expect(list.providers.find(({ id }) => id === 'bridge')).toEqual({
+      ...summaryOf(bridge.app, 'Bridge Folders', true),
+      iconUrl: bridge.app.endpoint('/icons/folders.svg'),
+      active: false,
+    });
+    // Its own name and icon, and active, where it shows no other.
+    expect(notesList.providers.find(({ id }) => id === 'bridge')).toEqual(
+      summaryOf(bridge.app, 'Bridge', true, { operations: [...STANDARD, 'attachment', 'summary'] }),
+    );
+  });
+
   it('asks only the providers the filter selects', async () => {
     const jotter = await startJotter();
     folder(notes.store, adaId, 'Here');

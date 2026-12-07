@@ -13,11 +13,23 @@ export interface RegisterFormProps {
   onSubmit: (input: RegistrationInput) => void;
   pending: boolean;
   error: Error | null;
+  /** The button's label: "Create account" by default. */
+  submitLabel?: string;
+  /** The invitation the account is created with: its token goes along. */
+  invitation?: { token: string; email: string | null };
 }
 
-export function RegisterForm({ onSubmit, pending, error }: RegisterFormProps) {
+export function RegisterForm({
+  onSubmit,
+  pending,
+  error,
+  submitLabel,
+  invitation,
+}: RegisterFormProps) {
   const t = useMessages();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<typeof RegistrationInputSchema>>({});
+  /** An invitation for one address: only that address may use it. */
+  const invitedEmail = invitation?.email ?? undefined;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,7 +44,7 @@ export function RegisterForm({ onSubmit, pending, error }: RegisterFormProps) {
       return;
     }
     setFieldErrors({});
-    onSubmit(result.data);
+    onSubmit(invitation ? { ...result.data, invitation: invitation.token } : result.data);
   }
 
   return (
@@ -42,8 +54,20 @@ export function RegisterForm({ onSubmit, pending, error }: RegisterFormProps) {
         <FormField label={t.fields.name} htmlFor="name" error={fieldErrors.name}>
           <Input name="name" autoComplete="name" autoFocus size="lg" />
         </FormField>
-        <FormField label={t.fields.email} htmlFor="email" error={fieldErrors.email}>
-          <Input name="email" type="email" autoComplete="email" size="lg" />
+        <FormField
+          label={t.fields.email}
+          htmlFor="email"
+          hint={invitedEmail && t.signIn.register.invitedEmail}
+          error={fieldErrors.email}
+        >
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            size="lg"
+            defaultValue={invitedEmail}
+            readOnly={invitedEmail !== undefined}
+          />
         </FormField>
         <FormField
           label={t.fields.password}
@@ -54,7 +78,7 @@ export function RegisterForm({ onSubmit, pending, error }: RegisterFormProps) {
           <Input name="password" type="password" autoComplete="new-password" size="lg" />
         </FormField>
         <Button type="submit" size="lg" loading={pending}>
-          {t.signIn.register.submit}
+          {submitLabel ?? t.signIn.register.submit}
         </Button>
       </form>
     </Stack>

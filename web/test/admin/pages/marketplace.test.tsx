@@ -92,6 +92,7 @@ const NOTES_APP: EnrolledApp = {
   handles: {},
   listed: true,
   assistant: null,
+  providers: {},
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
 };
@@ -112,6 +113,7 @@ const routes = (installations: Installation[], extra: StubbedRoutes = {}): Stubb
     Response.json({ repositories: [REPOSITORY] }),
   [`GET ${MARKETPLACE_API_PATHS.installations}`]: () => Response.json({ installations }),
   [`GET ${MARKETPLACE_API_PATHS.addressing}`]: () => Response.json(ADDRESSING),
+  [`GET ${MARKETPLACE_API_PATHS.updatePolicy}`]: () => Response.json({ automatic: false }),
   ...extra,
 });
 
@@ -272,5 +274,53 @@ describe('the marketplace page', () => {
         )?.[1]?.body,
       ).toBe(JSON.stringify({ mode: 'subdomain' })),
     );
+  });
+
+  it('turns automatic patch updates on', async () => {
+    let automatic = false;
+    const fetchMock = stubFetch(
+      routes([INSTALLATION], {
+        [`GET ${MARKETPLACE_API_PATHS.updatePolicy}`]: () => Response.json({ automatic }),
+        [`PUT ${MARKETPLACE_API_PATHS.updatePolicy}`]: () => {
+          automatic = true;
+          return Response.json({ automatic });
+        },
+      }),
+    );
+    renderRoute(CORE_WEB_PATHS.marketplace);
+
+    const toggle = await screen.findByRole('switch', {
+      name: 'Install apps’ patch releases by themselves',
+    });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(toggle);
+
+    await vi.waitFor(() =>
+      expect(
+        fetchMock.mock.calls.find(
+          ([url, init]) =>
+            init?.method === 'PUT' && String(url).endsWith(MARKETPLACE_API_PATHS.updatePolicy),
+        )?.[1]?.body,
+      ).toBe(JSON.stringify({ automatic: true })),
+    );
+    await vi.waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
+  });
+
+  it('shows automatic updates read-only without the right to change them', async () => {
+    stubFetch({
+      ...routes([INSTALLATION]),
+      ...signedIn({
+        ...ADMINISTRATOR,
+        permissions: ADMINISTRATOR.permissions.filter((p) => p !== 'admin:apps:write'),
+      }),
+      [`GET ${MARKETPLACE_API_PATHS.updatePolicy}`]: () => Response.json({ automatic: true }),
+    });
+    renderRoute(CORE_WEB_PATHS.marketplace);
+
+    const toggle = await screen.findByRole('switch', {
+      name: 'Install apps’ patch releases by themselves',
+    });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(toggle.hasAttribute('disabled')).toBe(true);
   });
 });

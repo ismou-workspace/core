@@ -102,6 +102,12 @@ export const appRoutes: RouteObject[] = [
                 }),
               },
               {
+                path: CORE_WEB_PATHS.general,
+                lazy: async () => ({
+                  Component: (await import('./admin/pages/general.page')).GeneralPage,
+                }),
+              },
+              {
                 path: CORE_WEB_PATHS.accounts,
                 lazy: async () => ({
                   Component: (await import('./admin/pages/accounts.page')).AccountsPage,

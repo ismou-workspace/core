@@ -13,4 +13,6 @@ export { nativeClients } from '../modules/native-clients/native-client.entity';
 export { oidcRecords } from '../modules/oidc/oidc-record.entity';
 export { oidcSecrets } from '../modules/oidc/oidc-secret.entity';
 export { browserSessions } from '../modules/sessions/browser-session.entity';
+export { instanceSettings } from '../modules/settings/instance-setting.entity';
+export { accountInvitations } from '../modules/sign-up/invitation.entity';
 export { storedFiles } from '../modules/storage/stored-file.entity';

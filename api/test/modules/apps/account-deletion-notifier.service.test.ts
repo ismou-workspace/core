@@ -34,6 +34,7 @@ const registered = (id: string, url: string): RegisteredApp => {
       handles: {},
       listed: true,
       assistant: null,
+      providers: {},
       pendingUpdate: null,
     },
     manifest,

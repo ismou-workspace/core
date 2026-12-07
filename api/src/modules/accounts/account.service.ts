@@ -20,6 +20,7 @@ import {
 import { hash, verify } from '@node-rs/argon2';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';
+import type { Admission } from '../sign-up/sign-up.service';
 import type { AccountRepository } from './account.repository';
 
 /**
@@ -58,10 +59,16 @@ export interface AccountServiceOptions {
   notifyAppsOfDeletion: (accountId: string) => void;
   /** Writes to the activity log (never throws). */
   recordActivity: RecordActivity;
+  /**
+   * Whether an account of this address may be created now (throws a 403 saying why otherwise),
+   * and what to use up once it is (an invitation). Called with no await before the creation.
+   */
+  admitRegistration: (request: { email: string; invitation: string | undefined }) => Admission;
 }
 
 export function createAccountService({
   accounts,
+  admitRegistration,
   revokeGrants,
   revokeOtherBrowserSessions,
   avatarFiles,
@@ -121,15 +128,32 @@ export function createAccountService({
     },
 
     /** The very first account administers the platform; every account holds the base permissions. */
-    async register({ email, name, password }: RegistrationInput): Promise<AccountWithPermissions> {
+    async register({
+      email,
+      name,
+      password,
+      invitation,
+    }: RegistrationInput): Promise<AccountWithPermissions> {
       const passwordHash = await hash(password);
-      // No await below: the checks and the insert run atomically on the single JS thread.
+      // No await below: the checks, the insert and using the invitation up run atomically on
+      // the single JS thread.
+      const admission = admitRegistration({ email, invitation });
       assertEmailAvailable(email);
       const permissions = accounts.count() === 0 ? ADMIN_PERMISSIONS : [];
-      const registered = getWithPermissions(
-        accounts.create({ email, name, passwordHash, avatar: newGeneratedAvatar(), permissions }),
-      );
-      recordActivity({ action: 'account:registered', accountId: registered.account.id });
+      const accountId = accounts.create({
+        email,
+        name,
+        passwordHash,
+        avatar: newGeneratedAvatar(),
+        permissions,
+      });
+      admission.commit(accountId);
+      const registered = getWithPermissions(accountId);
+      recordActivity({
+        action: 'account:registered',
+        accountId,
+        ...(admission.invitationId && { details: { invitationId: admission.invitationId } }),
+      });
       return registered;
     },
 

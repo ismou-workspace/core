@@ -1,6 +1,7 @@
 import type {
   AppAddressingMode,
   AppRepositoryInput,
+  AppUpdatePolicy,
   Installation,
 } from '@ismou-workspace/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,9 +12,11 @@ import {
   fetchAppAddressing,
   fetchInstallations,
   fetchRepositories,
+  fetchUpdatePolicy,
   installApp,
   removeRepository,
   setAppAddressing,
+  setUpdatePolicy,
   uninstallApp,
   updateInstallation,
 } from '../../api/marketplace.api';
@@ -23,6 +26,7 @@ const MARKETPLACE_QUERY_KEY = ['marketplace'] as const;
 const REPOSITORIES_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'repositories'] as const;
 const INSTALLATIONS_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'installations'] as const;
 const ADDRESSING_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'addressing'] as const;
+const UPDATE_POLICY_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'update-policy'] as const;
 /** While an app is being installed or starts, how often its state is asked again. */
 const INSTALLING_REFRESH_MS = 2_000;
 
@@ -142,5 +146,31 @@ export function useSetAppAddressing() {
   return useMutation({
     mutationFn: (mode: AppAddressingMode) => setAppAddressing(mode),
     onSuccess: refresh,
+  });
+}
+
+/** Whether Ismou installs the apps' patch releases by itself. */
+export function useUpdatePolicy() {
+  return useQuery({
+    queryKey: UPDATE_POLICY_QUERY_KEY,
+    queryFn: ({ signal }) => fetchUpdatePolicy(signal),
+  });
+}
+
+/** Turns automatic updates on or off: shown switched at once, back as it was if that fails. */
+export function useSetUpdatePolicy() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setUpdatePolicy,
+    onMutate: async (automatic) => {
+      await queryClient.cancelQueries({ queryKey: UPDATE_POLICY_QUERY_KEY });
+      const previous = queryClient.getQueryData<AppUpdatePolicy>(UPDATE_POLICY_QUERY_KEY);
+      queryClient.setQueryData<AppUpdatePolicy>(UPDATE_POLICY_QUERY_KEY, { automatic });
+      return { previous };
+    },
+    onError: (_error, _automatic, context) => {
+      if (context?.previous) queryClient.setQueryData(UPDATE_POLICY_QUERY_KEY, context.previous);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: UPDATE_POLICY_QUERY_KEY }),
   });
 }

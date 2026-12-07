@@ -8,11 +8,13 @@ import {
   type AppPackage,
   type AppRepository,
   type AppRepositoryInput,
+  type AppUpdatePolicy,
   INSTALLED_APPS_PATH,
   type Installation,
   type InstallationState,
   InvalidRepositoryUrlError,
   installedAppUrl,
+  isPatchRelease,
   MARKETPLACE_API_PATHS,
   repositoryFilesUrl,
   repositoryFileUrl,
@@ -38,6 +40,8 @@ const RESERVED_APP_IDS = new Set(['core', 'oidc']);
 const INSTALLED_APP_PATH = new RegExp(`^${INSTALLED_APPS_PATH}/([a-z][a-z0-9-]{1,31})(?:/|$)`);
 /** How long the check of subdomains waits for the core to answer itself. */
 const PROBE_TIMEOUT_MS = 10_000;
+/** How often the core looks for apps' patch releases, while automatic updates are on. */
+const AUTOMATIC_UPDATE_INTERVAL_MS = 15 * 60 * 1000;
 /** Repositories change rarely: what they offer is read again after this long. */
 const LISTING_TTL_MS = 5 * 60 * 1000;
 
@@ -366,6 +370,43 @@ export function createMarketplaceService({
     jobs.delete(appId);
   }
 
+  /**
+   * While automatic updates are on, runs the patch release (`0.7.0` → `0.7.1`) each installed
+   * app's repository offers, if any: as an administrator's update does, its manifest widening
+   * its trust waiting for approval. Other releases wait for an administrator. One app failing
+   * stops none of the others.
+   */
+  async function applyPatchReleases() {
+    if (!runtime || !settings.automaticUpdates()) return;
+    for (const record of installations.list()) {
+      const { appId } = record;
+      const state = jobs.get(appId)?.state;
+      if (state === 'installing' || state === 'starting' || !record.repositoryId) continue;
+      const repository = repositories.find(record.repositoryId);
+      if (!repository) continue;
+      try {
+        const listing = await readListing(repository, true);
+        if (listing.status !== 'available') continue;
+        const appPackage = listing.package;
+        if (appPackage.id !== appId) continue;
+        if (!isPatchRelease(record.package.version, appPackage.version)) continue;
+        recordActivity({
+          action: 'app:installed',
+          appId,
+          details: {
+            name: appPackage.name,
+            version: appPackage.version,
+            url: appUrlOf(appId),
+            automatic: true,
+          },
+        });
+        await deploy(record, appPackage, repository.url, undefined);
+      } catch (error) {
+        logger.warn({ err: error, appId }, 'Could not apply a patch release');
+      }
+    }
+  }
+
   return {
     async listRepositories(): Promise<AppRepository[]> {
       return Promise.all(repositories.list().map((repository) => toRepository(repository)));
@@ -515,6 +556,33 @@ export function createMarketplaceService({
         const repository = record.repositoryId ? repositories.find(record.repositoryId) : undefined;
         void deploy(record, record.package, repository?.url, undefined);
       }
+    },
+
+    /** Whether the core installs the apps' patch releases by itself. */
+    updatePolicy(): AppUpdatePolicy {
+      return { automatic: settings.automaticUpdates() };
+    },
+
+    setUpdatePolicy(automatic: boolean, changedBy: string): AppUpdatePolicy {
+      if (automatic !== settings.automaticUpdates()) {
+        settings.setAutomaticUpdates(automatic, changedBy);
+        recordActivity({
+          action: 'admin:marketplace-updated',
+          accountId: changedBy,
+          details: { automaticUpdates: automatic },
+        });
+      }
+      return { automatic };
+    },
+
+    applyPatchReleases,
+
+    /** Looks for patch releases every so often, while the server runs. */
+    scheduleAutomaticUpdates(): () => void {
+      const check = () => void applyPatchReleases();
+      const timer = setInterval(check, AUTOMATIC_UPDATE_INTERVAL_MS);
+      timer.unref();
+      return () => clearInterval(timer);
     },
 
     /** How the core addresses the apps it runs. */

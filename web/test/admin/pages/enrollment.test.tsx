@@ -48,6 +48,7 @@ const ENROLLED: EnrolledApp = {
   handles: {},
   listed: true,
   assistant: null,
+  providers: {},
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
 };

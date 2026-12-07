@@ -1,5 +1,11 @@
 import { useTranslator } from '@ismou-workspace/web-kit';
-import { ScrollIcon, SquaresFourIcon, StorefrontIcon, UsersIcon } from '@phosphor-icons/react';
+import {
+  GearSixIcon,
+  ScrollIcon,
+  SquaresFourIcon,
+  StorefrontIcon,
+  UsersIcon,
+} from '@phosphor-icons/react';
 import { CORE_WEB_PATHS } from '../../../app.paths';
 import type { CoreNavigationItem } from '../../../shared/frame/core-navigation';
 import { useHasPermission } from '../../../shared/session/use-current-account';
@@ -15,6 +21,7 @@ export function useAdminNavigation(): CoreNavigationItem[] {
 
   const items: CoreNavigationItem[] = [];
   if (canReadAccounts) {
+    items.push({ to: CORE_WEB_PATHS.general, label: t.general, icon: GearSixIcon });
     items.push({
       to: CORE_WEB_PATHS.accounts,
       label: translator.entity('account', 2),

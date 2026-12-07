@@ -233,7 +233,7 @@ export function createEntityService({
       const answers = await Promise.all(
         calls.map(async (call) => {
           try {
-            const { entities } = await gateway.json(
+            const { entities, active } = await gateway.json(
               {
                 appUrl: call.provider.app.url,
                 path,
@@ -249,18 +249,18 @@ export function createEntityService({
               },
               ProviderEntityListSchema,
             );
-            return { call, entities, failed: false };
+            return { call, entities, failed: false, inactive: active === false };
           } catch (error) {
             if (call.within && isGone(error)) {
               // The shared entity is gone, not the provider.
               access.forgetIfGone(error, { ...call.within, ...ownedBy(call) });
-              return { call, entities: [], failed: false };
+              return { call, entities: [], failed: false, inactive: false };
             }
             logger.warn(
               { err: error, providerId: call.provider.app.id },
               'A provider could not list',
             );
-            return { call, entities: [], failed: true };
+            return { call, entities: [], failed: true, inactive: false };
           }
         }),
       );
@@ -289,10 +289,17 @@ export function createEntityService({
       const failed = new Set(
         answers.filter((answer) => answer.failed).map(({ call }) => call.provider.app.id),
       );
+      // What the caller's own list there said (shares hold nothing about the caller's places).
+      const inactive = new Set(
+        answers
+          .filter((answer) => answer.inactive && answer.call.ownerId === caller.accountId)
+          .map(({ call }) => call.provider.app.id),
+      );
       return {
-        providers: providers.map((provider) =>
-          access.summaryOf(provider, caller, type, !failed.has(provider.app.id)),
-        ),
+        providers: providers.map((provider) => ({
+          ...access.summaryOf(provider, caller, type, !failed.has(provider.app.id)),
+          ...(inactive.has(provider.app.id) && { active: false }),
+        })),
         entities: [...merged.values()],
       };
     },

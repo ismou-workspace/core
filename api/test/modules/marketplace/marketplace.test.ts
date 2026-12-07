@@ -12,6 +12,7 @@ import {
   type AppPackageInput,
   type AppRepository,
   type AppRepositoryList,
+  type AppUpdatePolicy,
   CORE_API_PATHS,
   type EnrolledAppList,
   fillPath,
@@ -109,7 +110,7 @@ let published: { package?: AppPackageInput; files: Map<string, Uint8Array> };
 /** The subdomains of the core that don't reach it (no DNS record, certificate or route). */
 const unreachable = new Set<string>();
 
-async function start({ runsApps = true, localhost = false } = {}) {
+async function start({ runsApps = true, localhost = false, backgroundJobs = false } = {}) {
   unreachable.clear();
   fake = createFakeSupervisor();
   appsFolder = await mkdtemp(join(tmpdir(), 'ismou-workspace-'));
@@ -130,6 +131,7 @@ async function start({ runsApps = true, localhost = false } = {}) {
       : {},
     supervisor: fake.supervisor,
     localhost,
+    backgroundJobs,
     repositoryFetch: async (input) => {
       const { url } = new Request(input);
       if (new URL(url).hostname.endsWith('.localhost')) {
@@ -456,5 +458,64 @@ describe('where installed apps live', { timeout: 30_000 }, () => {
       body: JSON.stringify({ mode: 'subdomain' }),
     });
     expect(response.status).toBe(403);
+  });
+});
+
+describe('automatic updates', { timeout: 30_000 }, () => {
+  const CHECK_INTERVAL_MS = 15 * 60 * 1000;
+  const realTimeout = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await start({ backgroundJobs: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const publish = async (version: string) => {
+    const bundle = await createBundle(version);
+    published.package = notesPackage(version, bundle.sha256);
+    published.files.set(`${FILES_URL}/notes-${version}.tar.gz`, bundle.bytes);
+  };
+
+  /** Lets the core look for patch releases, and gives it time to be done. */
+  const check = async () => {
+    await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS);
+    await realTimeout(300);
+  };
+
+  const policy = () =>
+    json<AppUpdatePolicy>(admin.request(core.api(MARKETPLACE_API_PATHS.updatePolicy)));
+
+  it('installs patch releases by themselves, never another release', async () => {
+    expect(await policy()).toEqual({ automatic: true });
+    await install((await addRepository()).id);
+    await settled({ state: 'running', version: '1.0.0' });
+
+    await publish('1.1.0');
+    await check();
+    expect((await listInstallations())[0]?.version).toBe('1.0.0');
+
+    await publish('1.0.1');
+    await check();
+    await settled({ state: 'running', version: '1.0.1' });
+    expect(await readFile(fake.started.at(-1)?.server ?? '', 'utf8')).toBe('// Notes 1.0.1\n');
+  });
+
+  it('leaves every update to administrators once switched off, by them only', async () => {
+    const member = createTestBrowser();
+    await register(core, member, 'grace@example.com');
+    const url = core.api(MARKETPLACE_API_PATHS.updatePolicy);
+    expect((await member.sendJson(url, { automatic: false }, 'PUT')).status).toBe(403);
+    expect(await json<AppUpdatePolicy>(admin.sendJson(url, { automatic: false }, 'PUT'))).toEqual({
+      automatic: false,
+    });
+    await install((await addRepository()).id);
+    await settled({ state: 'running', version: '1.0.0' });
+
+    await publish('1.0.1');
+    await check();
+    expect((await listInstallations())[0]?.version).toBe('1.0.0');
   });
 });

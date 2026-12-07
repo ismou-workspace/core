@@ -4,6 +4,7 @@ import {
   type AppRepositoryInput,
   AppRepositoryListSchema,
   AppRepositorySchema,
+  AppUpdatePolicySchema,
   fillPath,
   InstallationListSchema,
   InstallationSchema,
@@ -60,5 +61,16 @@ export function setAppAddressing(mode: AppAddressingMode) {
   return fetchJson(MARKETPLACE_API_PATHS.addressing, AppAddressingSchema, {
     method: 'PUT',
     body: { mode },
+  });
+}
+
+export function fetchUpdatePolicy(signal?: AbortSignal) {
+  return fetchJson(MARKETPLACE_API_PATHS.updatePolicy, AppUpdatePolicySchema, { signal });
+}
+
+export function setUpdatePolicy(automatic: boolean) {
+  return fetchJson(MARKETPLACE_API_PATHS.updatePolicy, AppUpdatePolicySchema, {
+    method: 'PUT',
+    body: { automatic },
   });
 }

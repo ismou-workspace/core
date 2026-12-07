@@ -5,6 +5,8 @@ import {
   type AppRepository,
   AppRepositoryInputSchema,
   type AppRepositoryList,
+  type AppUpdatePolicy,
+  AppUpdatePolicySchema,
   type Installation,
   type InstallationList,
   InstallationRequestSchema,
@@ -48,6 +50,21 @@ export function createMarketplaceRoutes({
         );
         return context.json(addressing satisfies AppAddressing);
       },
+    )
+    .get(MARKETPLACE_API_PATHS.updatePolicy, read, (context) =>
+      context.json(marketplaceService.updatePolicy() satisfies AppUpdatePolicy),
+    )
+    .put(
+      MARKETPLACE_API_PATHS.updatePolicy,
+      write,
+      validate('json', AppUpdatePolicySchema),
+      (context) =>
+        context.json(
+          marketplaceService.setUpdatePolicy(
+            context.req.valid('json').automatic,
+            context.get('current').account.id,
+          ) satisfies AppUpdatePolicy,
+        ),
     )
     .get(MARKETPLACE_API_PATHS.repositories, read, async (context) =>
       context.json({

@@ -33,10 +33,11 @@ export async function startProviderApp(
   admin: TestBrowser,
   id: string,
   name: string,
+  more: Partial<AppManifestDeclaration> = {},
 ): Promise<ProviderApp> {
   const store = createMemoryProviders();
   const app = await startTestApp(core.url, {
-    manifest: providerManifest(id, name),
+    manifest: { ...providerManifest(id, name), ...more },
     providers: store.providers,
   });
   await enrollApp(core, admin, app);

@@ -17,6 +17,7 @@ import { createCoreApp } from '../../src/core.app';
 import type { CoreConfig } from '../../src/core.config';
 import { type CoreDatabase, openCoreDatabase } from '../../src/database/core-database';
 import type { AppSupervisor } from '../../src/modules/marketplace/app-process.supervisor';
+import { createInstanceSettingRepository } from '../../src/modules/settings/instance-setting.repository';
 import type { TestApp } from './test-app';
 
 export const TEST_PASSWORD = 'correct horse battery';
@@ -39,6 +40,13 @@ export interface TestCoreOptions {
   supervisor?: Pick<AppSupervisor, 'start' | 'stop' | 'status'>;
   /** Ismou's own apps it offers: none by default. */
   builtIns?: BuiltIns;
+  /**
+   * Whether anyone may sign up (`open`, the default: suites register several accounts), or only
+   * with an invitation, as a new platform starts (`closed`).
+   */
+  signUp?: 'open' | 'closed';
+  /** Runs the server's background jobs (timers: fake them to drive them). */
+  backgroundJobs?: boolean;
   /** The database of an earlier core (an upgrade); it stays open when this one closes. */
   database?: CoreDatabase;
 }
@@ -52,10 +60,14 @@ export async function startTestCore({
   supervisor,
   builtIns = { repositories: [], nativeClients: [] },
   database: earlierDatabase,
+  signUp = 'open',
+  backgroundJobs = false,
 }: TestCoreOptions = {}) {
   const { database, close: closeDatabase } = earlierDatabase
     ? { database: earlierDatabase, close: () => {} }
     : openCoreDatabase(TEST_DATABASE_CONFIG);
+  if (!earlierDatabase)
+    createInstanceSettingRepository(database).setSignUpOpen(signUp === 'open', null);
   const named = (url: string) => (localhost ? url.replace('127.0.0.1', 'localhost') : url);
   const server = await startTestServer((url) => {
     const config: CoreConfig = {
@@ -64,7 +76,15 @@ export async function startTestCore({
       publicUrl: named(url),
       ...extra,
     };
-    return createCoreApp({ database, config, fetch, repositoryFetch, supervisor, builtIns }).fetch;
+    return createCoreApp({
+      database,
+      config,
+      fetch,
+      repositoryFetch,
+      supervisor,
+      builtIns,
+      runBackgroundJobs: backgroundJobs,
+    }).fetch;
   });
   const url = named(server.url);
   return {

@@ -29,6 +29,13 @@
       "when": 1796511494177,
       "tag": "0003_blushing_devos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796672063058,
+      "tag": "0004_peaceful_ma_gnuci",
+      "breakpoints": true
     }
   ]
 }

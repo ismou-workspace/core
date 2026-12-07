@@ -45,6 +45,26 @@ export const fr: Translation<CoreMessages> = {
       submit: 'Créer le compte',
       hasAccount: 'Vous avez déjà un compte ?',
       signIn: 'Connectez-vous',
+      loading: 'Chargement de l’inscription',
+      loadFailed: 'Impossible de charger l’inscription',
+      invited: 'Vous êtes invité à rejoindre cet espace de travail.',
+      invitedEmail: 'L’adresse à laquelle cette invitation est destinée.',
+      setup: {
+        slogan: 'Préparons votre espace de travail.',
+        heading: 'Bienvenue dans Ismou Workspace',
+        description:
+          'Cet espace de travail n’a encore aucun compte : celui que vous créez maintenant en est l’administrateur. Vous choisirez ensuite, depuis l’administration, qui d’autre peut s’inscrire.',
+        submit: 'Créer le compte administrateur',
+      },
+      closed: {
+        title: 'Inscription sur invitation uniquement',
+        description: 'Demandez un lien d’invitation à un administrateur de cet espace de travail.',
+      },
+      invalidInvitation: {
+        title: 'Cette invitation ne fonctionne plus',
+        description:
+          'Elle a été utilisée, révoquée ou a expiré. Demandez-en une nouvelle à un administrateur de cet espace de travail.',
+      },
     },
   },
   frame: {
@@ -128,9 +148,69 @@ export const fr: Translation<CoreMessages> = {
     },
     navigation: {
       logs: 'Journaux',
+      general: 'Général',
       marketplace: 'Boutique',
     },
     restricted: 'Accès restreint',
+    general: {
+      title: 'Général',
+      description:
+        'Qui peut rejoindre cet espace de travail : tout le monde, ou seulement les personnes que vous invitez.',
+      restricted: 'Seul un administrateur peut voir ces réglages.',
+      signUp: {
+        title: 'Inscription',
+        description:
+          'Si toute personne qui accède à cet espace de travail peut y créer un compte. Les liens d’invitation fonctionnent dans tous les cas.',
+        label: 'Tout le monde peut s’inscrire',
+        openHint: 'Toute personne qui accède à cet espace de travail peut créer un compte.',
+        closedHint: 'Seules les personnes ayant un lien d’invitation peuvent créer un compte.',
+        loadFailed: 'Impossible de charger le réglage d’inscription',
+        failed: 'L’inscription n’a pas changé',
+      },
+      invitations: {
+        title: 'Invitations',
+        description:
+          'Des liens qui créent chacun un compte, même quand l’inscription est fermée. Chacun sert une fois, jusqu’à son expiration.',
+        createButton: 'Créer une invitation',
+        loading: 'Chargement des invitations',
+        loadFailed: 'Impossible de charger les invitations',
+        empty: 'Aucune invitation pour l’instant.',
+        anyone: 'Toute personne ayant le lien',
+        deletedAccount: 'Compte supprimé',
+        states: { pending: 'En attente', used: 'Utilisée', expired: 'Expirée' },
+        createdBy: (name: string, date: string) => `Créée par ${name}, le ${date}`,
+        expires: (date: string) => `Expire le ${date}`,
+        expired: (date: string) => `Expirée le ${date}`,
+        usedBy: (name: string, date: string) => `Utilisée par ${name}, le ${date}`,
+        revoke: 'Révoquer',
+        actionsFor: (name: string) => `Actions pour ${name}`,
+        revocation: {
+          title: 'Révoquer cette invitation ?',
+          description: 'Son lien cesse aussitôt de fonctionner.',
+          descriptionFor: (email: string) =>
+            `Le lien envoyé à ${email} cesse aussitôt de fonctionner.`,
+          confirm: 'Révoquer',
+          failed: 'L’invitation n’a pas été révoquée',
+        },
+        create: {
+          title: 'Créer une invitation',
+          description:
+            'Un lien qui crée un compte. Envoyez-le vous-même, par le moyen de votre choix.',
+          email: 'E-mail (facultatif)',
+          emailHint: 'Seule cette adresse pourra alors s’inscrire avec le lien.',
+          lifetime: 'Valable',
+          days: (days: number) => (days === 1 ? '1 jour' : `${days} jours`),
+          failed: 'L’invitation n’a pas été créée',
+          submit: 'Créer le lien',
+          createdTitle: 'Invitation créée',
+          createdFor: (email: string) => `Envoyez ce lien à ${email} : il inscrit cette adresse.`,
+          createdForAnyone: 'Envoyez ce lien à la personne que vous invitez : il crée un compte.',
+          shownOnce:
+            'Copiez-le maintenant : il n’est affiché que cette fois. S’il est perdu, révoquez-le et créez-en un autre.',
+          done: 'Terminé',
+        },
+      },
+    },
     search: {
       placeholder: 'Rechercher dans Admin',
       recentAccounts: 'Utilisateurs récents',
@@ -325,6 +405,15 @@ export const fr: Translation<CoreMessages> = {
       },
     },
     marketplace: {
+      updates: {
+        title: 'Mises à jour automatiques',
+        description:
+          'Les versions correctives ne font que corriger : Ismou peut les installer de lui-même, dans l’heure. Les versions mineures et majeures vous attendent toujours.',
+        label: 'Installer d’elles-mêmes les versions correctives des applications',
+        hint: 'Une mise à jour qui demande plus de permissions attend toujours votre examen.',
+        loadFailed: 'Impossible de charger la politique de mise à jour',
+        failed: 'Les mises à jour automatiques n’ont pas changé',
+      },
       addressing: {
         title: 'Adresse des applications installées',
         description:

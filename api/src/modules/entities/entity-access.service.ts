@@ -1,5 +1,6 @@
 import {
   allPermissions,
+  appEndpoint,
   type EnrolledApp,
   type Entity,
   type EntityAccess,
@@ -325,11 +326,13 @@ export function createEntityAccessService({
       type: EntityTypeDefinition,
       available: boolean,
     ): ProviderSummary {
+      // How the app shows as this type's provider ("Google Drive"); the app itself otherwise.
+      const presentation = app.providers[type.id];
       return {
         id: app.id,
-        name: app.name,
+        name: presentation?.name ?? app.name,
         url: app.url,
-        iconUrl: app.iconUrl,
+        iconUrl: presentation?.icon ? appEndpoint(app.url, presentation.icon) : app.iconUrl,
         operations: provided.operations,
         available,
         // It stores the caller's own entities: the caller allowed it to list them.

@@ -84,6 +84,10 @@ import { createBrowserSessionService } from './modules/sessions/browser-session.
 import { createCoreCookies } from './modules/sessions/core.cookies';
 import { createRequireAccount } from './modules/sessions/require-account.middleware';
 import { createRequirePermissions } from './modules/sessions/require-permissions.middleware';
+import { createInstanceSettingRepository } from './modules/settings/instance-setting.repository';
+import { createInvitationRepository } from './modules/sign-up/invitation.repository';
+import { createSignUpRoutes } from './modules/sign-up/sign-up.routes';
+import { createSignUpService } from './modules/sign-up/sign-up.service';
 import { createStorageRoutes, PUBLIC_FILES_PREFIX } from './modules/storage/storage.routes';
 import { CORE_FILE_OWNER, createStorageService } from './modules/storage/storage.service';
 import { createStoredFileRepository } from './modules/storage/stored-file.repository';
@@ -173,8 +177,16 @@ export function createCoreApp({
     coreUrl: publicUrl,
     recordActivity,
   });
+  const signUpService = createSignUpService({
+    settings: createInstanceSettingRepository(database),
+    invitations: createInvitationRepository(database),
+    countAccounts: accounts.count,
+    coreUrl: publicUrl,
+    recordActivity,
+  });
   const accountService = createAccountService({
     accounts,
+    admitRegistration: signUpService.admit,
     recordActivity,
     revokeGrants: oidcRecords.deleteByAccountId,
     revokeOtherBrowserSessions: browserSessions.revokeOthers,
@@ -233,7 +245,10 @@ export function createCoreApp({
     recordActivity,
     logger: failureLogger,
   });
-  if (runBackgroundJobs) marketplaceService.startInstalled();
+  if (runBackgroundJobs) {
+    marketplaceService.startInstalled();
+    marketplaceService.scheduleAutomaticUpdates();
+  }
   const requirePermissions = createRequirePermissions({ cookies, browserSessions, accountService });
   const entityTypeService = createEntityTypeService({ appService, appGateway });
   const provider = createOidcProvider({
@@ -333,6 +348,7 @@ export function createCoreApp({
     routes: [
       createBrandRoutes(),
       createBrowserSessionRoutes({ accountService, browserSessions, cookies }),
+      createSignUpRoutes({ signUpService, requirePermissions }),
       createCurrentAccountRoutes({ accountService, requirePermissions, cookies }),
       createAccountRoutes({
         accountService,
