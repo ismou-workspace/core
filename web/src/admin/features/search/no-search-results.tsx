@@ -1,17 +1,17 @@
 import { Button, EmptyState } from '@ismou-workspace/ui';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
-import { usePageSearch } from '../../../shared/search/use-page-search';
 import { useMessages } from '../../../translations';
+import { useListSearch } from './use-list-search';
 
 export interface NoSearchResultsProps {
   /** Says that nothing matches the query, e.g. `No applications match “…”`. */
   title: (query: string) => string;
 }
 
-/** Shown in place of a list when the topbar search leaves nothing in it. */
+/** Shown in place of a list when the page's search leaves nothing in it. */
 export function NoSearchResults({ title }: NoSearchResultsProps) {
   const t = useMessages().admin.search;
-  const { query, setQuery } = usePageSearch();
+  const { query, setQuery } = useListSearch();
 
   return (
     <EmptyState

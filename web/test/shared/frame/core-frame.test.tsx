@@ -32,15 +32,29 @@ describe('CoreFrame', () => {
 
     expect(await screen.findByRole('heading', { name: 'Security' })).toBeDefined();
     expect(brandCell().textContent).toBe('Account');
-    expect(within(brandCell()).getByRole('link').getAttribute('href')).toBe(CORE_WEB_PATHS.profile);
     expect(document.documentElement.dataset.primary).toBe('orange');
     expect(screen.getByRole('link', { name: 'Security' }).getAttribute('aria-current')).toBe(
       'page',
     );
     expect(screen.getByRole('link', { name: 'Delete account' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Users' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Apps' })).toBeDefined();
+    // Account searches nothing.
+    expect(document.querySelector('[data-slot="search-palette-trigger"]')).toBeNull();
     expect(screen.queryByRole('searchbox')).toBeNull();
+  });
+
+  it('opens the app switcher from the interface’s name, and holds the account', async () => {
+    stubFetch(signedIn(ADMINISTRATOR));
+    renderRoute(CORE_WEB_PATHS.profile);
+    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeDefined();
+
+    const switcher = await within(brandCell()).findByRole('button', {
+      name: 'Account, switch app',
+    });
+    expect(switcher.textContent).toBe('Account');
+    expect(document.querySelector('[data-slot="app-frame-account"]')?.textContent).toContain(
+      'ada@example.com',
+    );
   });
 
   it('brands the Admin interface: name, red, administration pages', async () => {
@@ -80,21 +94,24 @@ describe('CoreFrame', () => {
     ).toBeDefined();
   });
 
-  it('filters the users with the topbar search', async () => {
+  it('filters the users with the search of the page', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
       [`GET ${CORE_API_PATHS.accounts}`]: () =>
         Response.json({ accounts: [ADMINISTRATOR, MEMBER] }),
     });
-    renderRoute(CORE_WEB_PATHS.accounts);
+    const router = renderRoute(CORE_WEB_PATHS.accounts);
     expect(await screen.findByText('Alan Turing')).toBeDefined();
 
     const search = screen.getByRole('searchbox', { name: 'Search users' });
     fireEvent.change(search, { target: { value: 'alan@' } });
 
-    expect(screen.queryByText('Ada Lovelace')).toBeNull();
+    // The list, not the account at the bottom of the sidebar.
+    const list = () => within(screen.getByRole('main'));
+    expect(list().queryByText('Ada Lovelace')).toBeNull();
     expect(screen.getByText('Alan Turing')).toBeDefined();
     expect(screen.getByText('1 of 2 users')).toBeDefined();
+    expect(router.state.location.search).toBe('?q=alan%40');
 
     fireEvent.change(search, { target: { value: 'grace' } });
     const noResults = screen
@@ -103,7 +120,7 @@ describe('CoreFrame', () => {
     if (!(noResults instanceof HTMLElement)) throw new Error('No empty state.');
 
     fireEvent.click(within(noResults).getByRole('button', { name: 'Clear search' }));
-    await waitFor(() => expect(screen.getByText('Ada Lovelace')).toBeDefined());
+    await waitFor(() => expect(list().getByText('Ada Lovelace')).toBeDefined());
     expect((search as HTMLInputElement).value).toBe('');
   });
 });

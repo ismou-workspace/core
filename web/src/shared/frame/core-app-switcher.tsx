@@ -1,10 +1,5 @@
 import type { LauncherEntry } from '@ismou-workspace/contracts';
-import {
-  AccountAppIcon,
-  AdminAppIcon,
-  AppSwitcher,
-  type AppSwitcherEntry,
-} from '@ismou-workspace/ui';
+import { AccountAppIcon, AdminAppIcon, type AppSwitcherEntry } from '@ismou-workspace/ui';
 import type { CoreInterface } from './core-frame';
 import { useLauncher } from './use-launcher';
 
@@ -15,15 +10,13 @@ function EntryIcon({ entry }: { entry: LauncherEntry }) {
   return <img src={entry.iconUrl} alt="" className="size-12" />;
 }
 
-export interface CoreAppSwitcherProps {
-  /** The interface being used, marked as current. */
-  current: CoreInterface;
-}
-
-/** The topbar's app switcher, filled by the launcher (Account, Admin, enrolled apps). */
-export function CoreAppSwitcher({ current }: CoreAppSwitcherProps) {
+/**
+ * What the app switcher lists, filled by the launcher (Account, Admin, enrolled apps), the
+ * interface being used (`current`) marked. The frame opens it from the interface's name.
+ */
+export function useAppSwitcherEntries(current: CoreInterface): AppSwitcherEntry[] {
   const launcher = useLauncher();
-  const apps: AppSwitcherEntry[] = (launcher.data?.entries ?? []).map((entry) => ({
+  return (launcher.data?.entries ?? []).map((entry) => ({
     id: entry.id,
     name: entry.name,
     href: entry.url,
@@ -31,6 +24,4 @@ export function CoreAppSwitcher({ current }: CoreAppSwitcherProps) {
     current: entry.kind === current,
     more: entry.more,
   }));
-
-  return <AppSwitcher apps={apps} />;
 }

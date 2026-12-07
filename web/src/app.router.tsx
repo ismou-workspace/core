@@ -1,7 +1,6 @@
 import { FullPageMessage } from '@ismou-workspace/ui';
 import { Navigate, type RouteObject } from 'react-router';
 import { CORE_WEB_PATHS } from './app.paths';
-import type { CoreRouteHandle } from './shared/frame/use-route-search';
 import { ErrorPage } from './shared/pages/error.page';
 import { CoreLocale, CoreLocaleRoute } from './shared/session/core-locale-route';
 import { SessionGate } from './shared/session/session-gate';
@@ -104,14 +103,12 @@ export const appRoutes: RouteObject[] = [
               },
               {
                 path: CORE_WEB_PATHS.accounts,
-                handle: { searches: 'account' } satisfies CoreRouteHandle,
                 lazy: async () => ({
                   Component: (await import('./admin/pages/accounts.page')).AccountsPage,
                 }),
               },
               {
                 path: CORE_WEB_PATHS.apps,
-                handle: { searches: 'app' } satisfies CoreRouteHandle,
                 lazy: async () => ({
                   Component: (await import('./admin/pages/apps.page')).AppsPage,
                 }),

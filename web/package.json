@@ -18,7 +18,9 @@
     "@tanstack/react-query": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "catalog:"
+    "react-router": "catalog:",
+    "use-debounce": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@ismou-workspace/tsconfig": "catalog:",

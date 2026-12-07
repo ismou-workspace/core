@@ -71,6 +71,8 @@ import { createOidcRoutes } from './modules/oidc/oidc.routes';
 import { createOidcRecordRepository } from './modules/oidc/oidc-record.repository';
 import { createOidcSecretRepository } from './modules/oidc/oidc-secret.repository';
 import { createTokenSigner } from './modules/oidc/token-signer.service';
+import { createSearchRoutes } from './modules/search/search.routes';
+import { createSearchService } from './modules/search/search.service';
 import { createBrowserSessionRepository } from './modules/sessions/browser-session.repository';
 import { createBrowserSessionRoutes } from './modules/sessions/browser-session.routes';
 import { createBrowserSessionService } from './modules/sessions/browser-session.service';
@@ -202,11 +204,12 @@ export function createCoreApp({
     recordActivity,
     logger: failureLogger,
   });
+  const installations = createInstallationRepository(database);
   const marketplaceService = createMarketplaceService({
     coreUrl: publicUrl,
     coreInternalUrl: `http://127.0.0.1:${config.port}`,
     repositories: createAppRepositoryRepository(database),
-    installations: createInstallationRepository(database),
+    installations,
     packages: createAppPackageGateway({ fetch: repositoryFetch }),
     runtime:
       config.apps && supervisor
@@ -341,6 +344,10 @@ export function createCoreApp({
       }),
       createStorageRoutes({ storageService, requireApp }),
       createActivityRoutes({ activityLog, requirePermissions, requireApp }),
+      createSearchRoutes({
+        searchService: createSearchService({ apps: appService, accounts, installations }),
+        requirePermissions,
+      }),
     ],
     webClient: webRoot
       ? {

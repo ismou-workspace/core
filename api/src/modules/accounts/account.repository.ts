@@ -10,7 +10,7 @@ import {
   type Permission,
   parseAvatarReference,
 } from '@ismou-workspace/contracts';
-import { asc, count, eq, inArray, or, sql } from 'drizzle-orm';
+import { asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import type { CoreDatabase } from '../../database/core-database';
 import { publicFileUrl } from '../storage/public-file-url';
 import { accounts } from './account.entity';
@@ -190,6 +190,17 @@ export function createAccountRepository(
         .select(accountColumns)
         .from(accounts)
         .orderBy(asc(accounts.name), asc(accounts.email))
+        .all()
+        .map((row) => ({ account: toAccount(row), permissions: listPermissions(row.id) }));
+    },
+
+    /** The accounts created last, the latest first. */
+    listRecentWithPermissions(limit: number): AccountWithPermissions[] {
+      return database
+        .select(accountColumns)
+        .from(accounts)
+        .orderBy(desc(accounts.createdAt), asc(accounts.name))
+        .limit(limit)
         .all()
         .map((row) => ({ account: toAccount(row), permissions: listPermissions(row.id) }));
     },

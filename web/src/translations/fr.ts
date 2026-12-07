@@ -48,10 +48,6 @@ export const fr: Translation<CoreMessages> = {
     },
   },
   frame: {
-    search: {
-      account: 'Rechercher des utilisateurs',
-      app: 'Rechercher des applications',
-    },
     backHome: 'Retour à votre compte',
   },
   account: {
@@ -136,6 +132,11 @@ export const fr: Translation<CoreMessages> = {
     },
     restricted: 'Accès restreint',
     search: {
+      placeholder: 'Rechercher dans Admin',
+      recentAccounts: 'Utilisateurs récents',
+      administrator: 'Administrateur',
+      accounts: 'Rechercher des utilisateurs',
+      apps: 'Rechercher des applications',
       noMatchDescription: 'Vérifiez l’orthographe, ou essayez un autre mot.',
       clear: 'Effacer la recherche',
     },

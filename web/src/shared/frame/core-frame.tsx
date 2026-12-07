@@ -1,13 +1,10 @@
 import { CORE_BRAND_ICON_PATHS, type LauncherEntry } from '@ismou-workspace/contracts';
-import { AppFrame, type PaletteColor, SearchBox, useFavicon } from '@ismou-workspace/ui';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
-import { useMessages } from '../../translations';
-import { PageSearchContext } from '../search/use-page-search';
+import { AppFrame, type PaletteColor, useFavicon } from '@ismou-workspace/ui';
+import { type ReactNode, useEffect } from 'react';
+import { Link, Outlet } from 'react-router';
 import { CoreAccountMenu } from './core-account-menu';
-import { CoreAppSwitcher } from './core-app-switcher';
+import { useAppSwitcherEntries } from './core-app-switcher';
 import { CoreNavigation, type CoreNavigationItem } from './core-navigation';
-import { useRouteSearch } from './use-route-search';
 
 /** The interfaces the core web client hosts, each looking like an app of its own. */
 export type CoreInterface = Exclude<LauncherEntry['kind'], 'app'>;
@@ -18,9 +15,11 @@ export interface CoreFrameProps {
   appName: string;
   /** The primary colour of the interface, applied to the whole document while it is shown. */
   primary: PaletteColor;
-  /** Where the brand cell leads. */
+  /** Where the brand leads while the app switcher has nothing to list. */
   home: string;
   navigation: readonly CoreNavigationItem[];
+  /** The search across the interface, under its name: a `SearchPalette`. None for Account. */
+  search?: ReactNode;
   /** Names the version of Ismou at the bottom of the sidebar, instead of crediting it. */
   showVersion?: boolean;
 }
@@ -41,8 +40,8 @@ function useInterfaceBranding(coreInterface: CoreInterface, primary: PaletteColo
 }
 
 /**
- * Frame of every signed-in page of an interface: its brand and sidebar, the topbar search of
- * the page listing something, the app switcher and the account menu.
+ * Frame of every signed-in page of an interface: its name (opening the app switcher), its
+ * search, its sidebar and the account.
  */
 export function CoreFrame({
   interface: coreInterface,
@@ -51,46 +50,24 @@ export function CoreFrame({
   primary,
   home,
   navigation,
+  search,
   showVersion = false,
 }: CoreFrameProps) {
-  const t = useMessages().frame;
-  const { pathname } = useLocation();
-  const searches = useRouteSearch();
+  const apps = useAppSwitcherEntries(coreInterface);
   useInterfaceBranding(coreInterface, primary);
-
-  // The query belongs to the page it was typed on: moving to another page starts afresh.
-  const [search, setSearch] = useState({ pathname, query: '' });
-  const query = search.pathname === pathname ? search.query : '';
-  const pageSearch = useMemo(
-    () => ({ query, setQuery: (next: string) => setSearch({ pathname, query: next }) }),
-    [pathname, query],
-  );
-  const searchLabel = searches && t.search[searches];
 
   return (
     <AppFrame
       appIcon={appIcon}
       appName={appName}
+      apps={apps}
       brandLink={<Link to={home} />}
       navigation={<CoreNavigation label={appName} items={navigation} />}
       version={showVersion ? import.meta.env.ISMOU_VERSION : undefined}
-      search={
-        searchLabel && (
-          <SearchBox
-            value={query}
-            onValueChange={pageSearch.setQuery}
-            placeholder={searchLabel}
-            label={searchLabel}
-            className="max-w-md"
-          />
-        )
-      }
-      actions={<CoreAppSwitcher current={coreInterface} />}
+      search={search}
       account={<CoreAccountMenu />}
     >
-      <PageSearchContext.Provider value={pageSearch}>
-        <Outlet />
-      </PageSearchContext.Provider>
+      <Outlet />
     </AppFrame>
   );
 }

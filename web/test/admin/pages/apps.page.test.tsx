@@ -194,12 +194,12 @@ describe('AppsPage', () => {
     );
   });
 
-  it('filters the apps with the topbar search', async () => {
+  it('filters the apps with the search of the page, kept in the address', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
       [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
     });
-    renderRoute(CORE_WEB_PATHS.apps);
+    const router = renderRoute(CORE_WEB_PATHS.apps);
     expect(await screen.findByRole('link', { name: 'Notes' })).toBeDefined();
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search applications' }), {
@@ -209,6 +209,21 @@ describe('AppsPage', () => {
     expect(screen.getByRole('link', { name: 'Calendar' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Notes' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Open Calendar' })).toBeDefined();
+    expect(router.state.location.search).toBe('?q=agenda');
+  });
+
+  it('opens the details of the app the address names', async () => {
+    stubFetch({
+      ...signedIn(ADMINISTRATOR),
+      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
+    });
+    const router = renderRoute(`${CORE_WEB_PATHS.apps}?app=notes`);
+
+    const details = await screen.findByRole('dialog', { name: 'Application details' });
+    expect(within(details).getByText(NOTES.url)).toBeDefined();
+
+    fireEvent.keyDown(details, { key: 'Escape' });
+    await waitFor(() => expect(router.state.location.search).toBe(''));
   });
 
   it('shows a pending update, for an administrator to approve', async () => {

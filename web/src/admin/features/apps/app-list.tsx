@@ -31,19 +31,20 @@ import {
 } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
 import { appAddress } from '../../../shared/apps/app-address';
-import { usePageSearch } from '../../../shared/search/use-page-search';
 import { useHasPermission } from '../../../shared/session/use-current-account';
 import { useMessages } from '../../../translations';
 import { matchesSearch } from '../search/matches-search';
 import { NoSearchResults } from '../search/no-search-results';
+import { useListSearch } from '../search/use-list-search';
 import { AppCapabilityBadges } from './app-capabilities';
 import { AppDetailsSheet } from './app-details-sheet';
 import { AppUpdateDialog } from './app-update-dialog';
 import { EnrolledAppIcon } from './enrolled-app-icon';
 import { RevokeAppDialog } from './revoke-app-dialog';
+import { useAppDetails } from './use-app-details';
 import { useEnrolledApps, useReorderApps } from './use-enrolled-apps';
 
-/** What the topbar search looks into. */
+/** What the page's search looks into. */
 function appSearchFields(app: EnrolledApp): string[] {
   return [app.name, app.description ?? '', appAddress(app.url)];
 }
@@ -53,14 +54,22 @@ interface AppRowProps {
   canRevoke: boolean;
   /** Formats the day the app was enrolled, in the language spoken. */
   enrolledOn: Intl.DateTimeFormat;
+  /** Its details are open (the address names it). */
+  viewingDetails: boolean;
+  onViewingDetailsChange: (open: boolean) => void;
 }
 
-function AppRow({ app, canRevoke, enrolledOn }: AppRowProps) {
+function AppRow({
+  app,
+  canRevoke,
+  enrolledOn,
+  viewingDetails,
+  onViewingDetailsChange,
+}: AppRowProps) {
   const messages = useMessages();
   const t = messages.admin.apps;
   const [revoking, setRevoking] = useState(false);
   const [reviewingUpdate, setReviewingUpdate] = useState(false);
-  const [viewingDetails, setViewingDetails] = useState(false);
   const host = appAddress(app.url);
   const { pendingUpdate } = app;
   const actions: EntityMenuAction[] = [
@@ -78,7 +87,7 @@ function AppRow({ app, canRevoke, enrolledOn }: AppRowProps) {
       id: 'details',
       label: t.details.open,
       icon: <InfoIcon />,
-      onSelect: () => setViewingDetails(true),
+      onSelect: () => onViewingDetailsChange(true),
     },
     {
       id: 'open',
@@ -157,7 +166,7 @@ function AppRow({ app, canRevoke, enrolledOn }: AppRowProps) {
           </Button>
           <EntityMenuButton />
         </RowAction>
-        <AppDetailsSheet app={app} open={viewingDetails} onOpenChange={setViewingDetails} />
+        <AppDetailsSheet app={app} open={viewingDetails} onOpenChange={onViewingDetailsChange} />
         {canRevoke && <RevokeAppDialog app={app} open={revoking} onOpenChange={setRevoking} />}
         {canRevoke && pendingUpdate && (
           <AppUpdateDialog
@@ -172,7 +181,7 @@ function AppRow({ app, canRevoke, enrolledOn }: AppRowProps) {
 }
 
 /**
- * Every enrolled app with what it may do, filtered by the topbar search. Administrators put them
+ * Every enrolled app with what it may do, filtered by the page's search. Administrators put them
  * in order by their handles: the app switcher lists them the same way.
  */
 export function AppList() {
@@ -184,9 +193,10 @@ export function AppList() {
     [locale],
   );
   const apps = useEnrolledApps();
-  const { query } = usePageSearch();
+  const { query } = useListSearch();
   const canManage = useHasPermission('admin:apps:write');
   const reorder = useReorderApps();
+  const details = useAppDetails();
 
   if (apps.isPending) {
     return <RowListSkeleton label={t.loading} rows={3} media="square" badges={2} />;
@@ -227,7 +237,14 @@ export function AppList() {
           }
         >
           {shown.map((app) => (
-            <AppRow key={app.id} app={app} canRevoke={canManage} enrolledOn={enrolledOn} />
+            <AppRow
+              key={app.id}
+              app={app}
+              canRevoke={canManage}
+              enrolledOn={enrolledOn}
+              viewingDetails={details.appId === app.id}
+              onViewingDetailsChange={(open) => details.show(open ? app.id : undefined)}
+            />
           ))}
         </SortableRowList>
       </section>

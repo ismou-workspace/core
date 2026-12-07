@@ -11,6 +11,7 @@ import { EnrollmentSheet } from '../features/enrollment/enrollment-sheet';
 import { NativeClientEnrollmentSheet } from '../features/native-clients/native-client-enrollment-sheet';
 import { NativeClientList } from '../features/native-clients/native-client-list';
 import { RestrictedNotice } from '../features/restricted-notice';
+import { ListSearchBox } from '../features/search/list-search-box';
 
 /**
  * The enrolled apps. An administrator enrolls one from its address (the floating button), or
@@ -42,7 +43,11 @@ export function AppsPage() {
 
   return (
     <Stack gap="xl">
-      <PageHeader title={translator.entity('app', 2)} description={t.apps.description} />
+      <PageHeader
+        title={translator.entity('app', 2)}
+        description={t.apps.description}
+        actions={canRead && <ListSearchBox label={t.search.apps} />}
+      />
       {canRead ? <AppList /> : <RestrictedNotice description={t.apps.restricted} />}
       {canRead && (
         <Stack asChild gap="sm">

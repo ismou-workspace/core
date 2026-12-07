@@ -1,4 +1,4 @@
-import type { EnrollmentWarningCode, EntityName } from '@ismou-workspace/contracts';
+import type { EnrollmentWarningCode } from '@ismou-workspace/contracts';
 
 /**
  * The core web client's own texts, in English: the source of every other language. Shared
@@ -54,11 +54,6 @@ export const en = {
     },
   },
   frame: {
-    /** The topbar search of a page listing an entity. */
-    search: {
-      account: 'Search users',
-      app: 'Search applications',
-    } satisfies Record<EntityName, string>,
     backHome: 'Back to your account',
   },
   account: {
@@ -138,7 +133,13 @@ export const en = {
       marketplace: 'Marketplace',
     },
     restricted: 'Restricted',
+    /** The search across Admin, and the boxes filtering its lists. */
     search: {
+      placeholder: 'Search in Admin',
+      recentAccounts: 'Recent users',
+      administrator: 'Administrator',
+      accounts: 'Search users',
+      apps: 'Search applications',
       noMatchDescription: 'Check the spelling, or search by another word.',
       clear: 'Clear search',
     },

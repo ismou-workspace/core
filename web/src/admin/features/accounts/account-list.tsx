@@ -21,12 +21,12 @@ import { useTranslator } from '@ismou-workspace/web-kit';
 import { CopyIcon, SlidersHorizontalIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { accountAvatarProps } from '../../../shared/avatar/account-avatar';
-import { usePageSearch } from '../../../shared/search/use-page-search';
 import { useCurrentAccount, useHasPermission } from '../../../shared/session/use-current-account';
 import { useMessages } from '../../../translations';
 import { AccountRightsBadges } from '../permissions/account-rights-badges';
 import { matchesSearch } from '../search/matches-search';
 import { NoSearchResults } from '../search/no-search-results';
+import { useListSearch } from '../search/use-list-search';
 import { EditPermissionsDialog } from './edit-permissions-dialog';
 import { useAccounts } from './use-accounts';
 
@@ -104,14 +104,14 @@ function AccountRow({ accountWithPermissions, isCurrent, canEdit }: AccountRowPr
   );
 }
 
-/** Every account of the platform with its permissions, filtered by the topbar search. */
+/** Every account of the platform with its permissions, filtered by the page's search. */
 export function AccountList() {
   const translator = useTranslator();
   const t = useMessages().admin.accounts;
   const accounts = useAccounts();
   const current = useCurrentAccount();
   const canEdit = useHasPermission('admin:accounts:write');
-  const { query } = usePageSearch();
+  const { query } = useListSearch();
 
   if (accounts.isPending) return <RowListSkeleton label={t.loading} badges={3} />;
 
