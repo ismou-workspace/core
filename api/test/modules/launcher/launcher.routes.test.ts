@@ -61,7 +61,9 @@ describe('brand icons', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toMatch(/^image\/svg\+xml/);
     expect(response.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
-    expect(response.headers.get('cache-control')).toMatch(/^public, max-age=/);
+    // Revalidated on each use: a release's redrawn mark shows at once.
+    expect(response.headers.get('cache-control')).toBe('public, no-cache');
+    expect(response.headers.get('etag')).toBeTruthy();
     expect(await response.text()).toMatch(/^<svg /);
   });
 
