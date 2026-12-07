@@ -29,8 +29,8 @@ export default defineConfig({
       '/oidc': toCoreApi,
       '/interaction': toCoreApi,
       '/brand': toCoreApi,
-      // The apps the core runs, from the marketplace.
-      '/apps': toCoreApi,
+      // The apps the core runs, from the marketplace, their WebSockets too.
+      '/apps': { ...toCoreApi, ws: true },
     },
   },
 });

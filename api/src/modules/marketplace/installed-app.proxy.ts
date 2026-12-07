@@ -16,11 +16,11 @@ const errorResponse = (message: string, status: number, retry = true) =>
  * Whether a cookie name is the app's own: the platform names cookies `ismou_<owner>_<purpose>`
  * (`createHttpOnlyCookie`), `__Host-` first over https.
  */
-const ownsCookie = (appId: string, name: string) =>
+export const ownsCookie = (appId: string, name: string) =>
   name.replace(/^__Host-/, '').startsWith(`ismou_${appId}_`);
 
 /** The request's cookies the app owns: never the core's session, nor another app's. */
-function ownCookies(appId: string, header: string | null): string | undefined {
+export function ownCookies(appId: string, header: string | null): string | undefined {
   const kept = (header ?? '')
     .split(';')
     .map((cookie) => cookie.trim())

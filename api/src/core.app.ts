@@ -59,6 +59,7 @@ import type { AppSupervisor } from './modules/marketplace/app-process.supervisor
 import { createAppRepositoryRepository } from './modules/marketplace/app-repository.repository';
 import { createInstallationRepository } from './modules/marketplace/installation.repository';
 import { createInstalledAppProxy } from './modules/marketplace/installed-app.proxy';
+import { createInstalledAppUpgrade } from './modules/marketplace/installed-app.upgrade';
 import { createMarketplaceRoutes } from './modules/marketplace/marketplace.routes';
 import { createMarketplaceService } from './modules/marketplace/marketplace.service';
 import { createMarketplaceSettingRepository } from './modules/marketplace/marketplace-setting.repository';
@@ -410,11 +411,16 @@ export function createCoreApp({
   });
   // The apps the core runs answer at `/apps/<id>` with their own stack; the core's stays out.
   const installedApps = createInstalledAppProxy({ marketplaceService });
-  return new Hono<{ Bindings: HttpBindings }>().all('*', async (context) => {
+  const app = new Hono<{ Bindings: HttpBindings }>().all('*', async (context) => {
     const response = await installedApps(
       context.req.raw,
       context.env?.incoming?.socket.remoteAddress,
     );
     return response ?? api.fetch(context.req.raw, context.env);
   });
+  /**
+   * The WebSocket upgrades of the apps the core runs, passed on to them (the HTTP server's
+   * `upgrade` event, which Hono never sees): `false` for any other, which the core refuses.
+   */
+  return Object.assign(app, { upgrade: createInstalledAppUpgrade({ marketplaceService }) });
 }
