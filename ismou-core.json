@@ -1,0 +1,9 @@
+{
+  "version": "0.11.0",
+  "runtime": 1,
+  "notes": "https://github.com/ismou-workspace/core/releases/tag/v0.11.0",
+  "bundle": {
+    "url": "https://github.com/ismou-workspace/core/releases/download/v0.11.0/ismou-core-0.11.0.tar.gz",
+    "sha256": "7e49289aa1d57a7cc15cd208e9aa0aa6e8d25aa08e0262f138eef209a014536a"
+  }
+}
