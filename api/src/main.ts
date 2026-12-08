@@ -16,6 +16,7 @@ const server = startHttpServer({
   port: config.port,
   name: 'core',
   logger,
+  onClosing: app.closeStreams,
   onShutdown: () => {
     // The installed apps stop with the core: they finish their requests and exit.
     supervisor.stopAll();

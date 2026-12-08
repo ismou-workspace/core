@@ -18,6 +18,8 @@ export interface AccountTokenGrant {
   permissions: Permission[];
   /** For an entity grant: the one entity the token reaches (see `ENTITY_GRANT`). */
   entity?: EntityGrantTarget;
+  /** When the token expires. */
+  expiresAt: Date;
 }
 
 /**
@@ -63,7 +65,12 @@ export function createAccessTokenService({ provider, consents }: AccessTokenServ
         return undefined;
       }
       const permissions = parseScope(accessToken.scope);
-      const grant = { accountId: accessToken.accountId, appId: accessToken.clientId, permissions };
+      const grant = {
+        accountId: accessToken.accountId,
+        appId: accessToken.clientId,
+        permissions,
+        expiresAt: new Date((accessToken.exp ?? 0) * 1000),
+      };
       const entityGrant = entityGrantOf(accessToken);
       if (!entityGrant) return grant;
       const allowed: string[] = consents.findPermissions(entityGrant.consentOf, grant.appId);

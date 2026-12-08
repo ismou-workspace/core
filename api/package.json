@@ -37,6 +37,7 @@
     "@types/node": "catalog:",
     "@types/oidc-provider": "catalog:",
     "drizzle-kit": "catalog:",
+    "eventsource-parser": "catalog:",
     "pino-pretty": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",

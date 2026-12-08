@@ -35,6 +35,8 @@ export interface AppServiceOptions {
   securityEvents: Pick<SecurityEventService, 'deliver'>;
   /** Drops every grant and token issued to an app (its client id), so it signs in again. */
   revokeClient: (appId: string) => void;
+  /** The apps changed (enrolled, updated, revoked, reordered): pages read them again. */
+  appsChanged: () => void;
   /** Native clients share the namespace of client ids: no app takes one of their ids. */
   isNativeClient: (clientId: string) => boolean;
   /** The consents accounts gave apps: they never outlast the app, nor exceed its manifest. */
@@ -157,6 +159,7 @@ export function createAppService({
   appGateway,
   securityEvents,
   revokeClient,
+  appsChanged,
   isNativeClient,
   consents,
   deleteAppFiles,
@@ -273,6 +276,7 @@ export function createAppService({
       revokeClient(registered.app.id);
       consents.deletePermissionsOutside(registered.app.id, manifest.permissions);
     }
+    appsChanged();
     return updated.app;
   }
 
@@ -347,6 +351,7 @@ export function createAppService({
         revokeClient(app.id);
         consents.deleteByApp(app.id);
       }
+      appsChanged();
       recordActivity({
         action: 'app:enrolled',
         accountId: enrolledBy,
@@ -435,6 +440,7 @@ export function createAppService({
         });
       }
       apps.reorder(appIds);
+      appsChanged();
       recordActivity({ action: 'app:reordered', accountId: reorderedBy });
     },
 
@@ -448,6 +454,7 @@ export function createAppService({
       revokeClient(appId);
       consents.deleteByApp(appId);
       if (deleteFiles) deleteAppFiles(appId);
+      appsChanged();
       securityEvents.deliver(app, SECURITY_EVENTS.appRevoked, appId).catch((error: unknown) => {
         // It finds out at its next request to the core (`invalid_client`).
         logger.warn({ err: error, appId }, 'A revoked app could not be told');

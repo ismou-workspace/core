@@ -518,7 +518,7 @@ describe('one entity', () => {
       words: '3',
       via: null,
     });
-    expect(notes.store.calls.at(-1)).toMatchObject({
+    expect(notes.store.calls.findLast((call) => call.operation === 'summary')).toMatchObject({
       operation: 'summary',
       ownerId: adaId,
       actorId: graceId,

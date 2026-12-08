@@ -4,9 +4,9 @@ packages:
   - web
 
 catalog:
-  "@ismou-workspace/app-server": ^0.6.1
-  "@ismou-workspace/contracts": ^0.8.0
-  "@ismou-workspace/server-kit": ^0.6.2
+  "@ismou-workspace/app-server": ^0.6.2
+  "@ismou-workspace/contracts": ^0.8.1
+  "@ismou-workspace/server-kit": ^0.6.3
   "@ismou-workspace/test-kit": ^0.5.0
   "@ismou-workspace/translations": ^0.5.9
   "@ismou-workspace/tsconfig": ^0.5.0
@@ -27,6 +27,7 @@ catalog:
   better-sqlite3: 13.2.0
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
+  eventsource-parser: 4.1.3
   hono: 4.13.23
   jose: 6.2.19
   jsdom: 31.0.1

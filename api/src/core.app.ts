@@ -2,6 +2,7 @@ import type { HttpBindings } from '@hono/node-server';
 import {
   CORE_ACTIVITY_PATHS,
   CORE_API_PATHS,
+  CORE_CHANGE_PATHS,
   CORE_PROTOCOL_PATHS,
   CORE_STORAGE_PATHS,
   coreIssuerUrl,
@@ -40,6 +41,9 @@ import { createAppIconRoutes } from './modules/apps/app-icon.routes';
 import { createAppIconService } from './modules/apps/app-icon.service';
 import { createRequireApp } from './modules/apps/require-app.middleware';
 import { createSecurityEventService } from './modules/apps/security-event.service';
+import { createChangeRoutes } from './modules/changes/change.routes';
+import { createChangeHub } from './modules/changes/change-hub.service';
+import { createChangeReportService } from './modules/changes/change-report.service';
 import { createAppConsentRepository } from './modules/consents/app-consent.repository';
 import { createCoreUpdateRoutes } from './modules/core-update/core-update.routes';
 import { createCoreUpdateService } from './modules/core-update/core-update.service';
@@ -197,6 +201,11 @@ export function createCoreApp({
     accountDeletionNotifier.scheduleRetries();
   }
   const recordActivity = activityLog.record;
+  // Live updates: the pages' streams, each checked against its token while open.
+  const changeHub = createChangeHub({
+    isTokenValid: async (token) => (await accessTokens.findAccountToken(token)) !== undefined,
+    logger: failureLogger,
+  });
   /**
    * Ends the native sessions bound to the grants the core revokes, once the authorization server
    * exists: the built-in native clients enroll before it. A session whose native grant went then
@@ -228,6 +237,7 @@ export function createCoreApp({
     revokeGrants: (accountId) => {
       nativeSessions?.endOfAccount(accountId);
       oidcRecords.deleteByAccountId(accountId);
+      changeHub.closeAccount(accountId);
     },
     revokeOtherBrowserSessions: browserSessions.revokeOthers,
     // Account avatars are public files owned by the core itself.
@@ -237,7 +247,10 @@ export function createCoreApp({
       discard: (fileId) => storageService.discard(CORE_FILE_OWNER, fileId),
     },
     notifyAppsOfDeletion: accountDeletionNotifier.notify,
-    notifyAppsOfUpdate: accountUpdateNotifier.notify,
+    notifyAppsOfUpdate: (accountId) => {
+      accountUpdateNotifier.notify(accountId);
+      changeReports.accountChanged(accountId);
+    },
   });
   const consents = createAppConsentRepository(database);
   const nativeClientRecords = createNativeClientRepository(database);
@@ -263,7 +276,9 @@ export function createCoreApp({
     revokeClient: (appId) => {
       nativeSessions?.forgetApp(appId);
       oidcRecords.deleteByClientId(appId);
+      changeHub.closeApp(appId);
     },
+    appsChanged: () => changeReports.appsChanged(),
     isNativeClient: (clientId) => nativeClientRecords.find(clientId) !== undefined,
     consents,
     deleteAppFiles: storageService.deleteAllOf,
@@ -352,6 +367,12 @@ export function createCoreApp({
   });
   const launcherService = createLauncherService({ coreUrl: publicUrl, appService });
   const entityShares = createEntityShareRepository(database);
+  const changeReports = createChangeReportService({
+    hub: changeHub,
+    entityTypes: entityTypeService,
+    consents,
+    shares: entityShares,
+  });
   const entityAccess = createEntityAccessService({
     appService,
     consents,
@@ -417,6 +438,7 @@ export function createCoreApp({
     gateway: providerGateway,
     findAccounts: accounts.listByIds,
     recordActivity,
+    shareChanged: changeReports.shareChanged,
   });
 
   const api = createApiApp<{ Bindings: HttpBindings }>({
@@ -460,6 +482,13 @@ export function createCoreApp({
       }),
       createStorageRoutes({ storageService, requireApp }),
       createActivityRoutes({ activityLog, requirePermissions, requireApp }),
+      createChangeRoutes({
+        hub: changeHub,
+        changeReports,
+        accessTokens,
+        accountService,
+        requireApp,
+      }),
       createSearchRoutes({
         searchService: createSearchService({ apps: appService, accounts, installations }),
         requirePermissions,
@@ -483,6 +512,7 @@ export function createCoreApp({
     csrfExemptPrefixes: [
       CORE_STORAGE_PATHS.files,
       CORE_ACTIVITY_PATHS.reports,
+      CORE_CHANGE_PATHS.reports,
       CORE_API_PATHS.appManifest,
       ENTITIES_PREFIX,
     ],
@@ -507,5 +537,9 @@ export function createCoreApp({
    * The WebSocket upgrades of the apps the core runs, passed on to them (the HTTP server's
    * `upgrade` event, which Hono never sees): `false` for any other, which the core refuses.
    */
-  return Object.assign(app, { upgrade: createInstalledAppUpgrade({ marketplaceService }) });
+  return Object.assign(app, {
+    upgrade: createInstalledAppUpgrade({ marketplaceService }),
+    /** Ends the pages' streams of changes: the server is shutting down. */
+    closeStreams: changeHub.closeAll,
+  });
 }

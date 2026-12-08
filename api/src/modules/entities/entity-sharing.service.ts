@@ -38,6 +38,8 @@ export interface EntitySharingServiceOptions {
   findAccounts: (ids: readonly string[]) => Account[];
   /** Writes to the activity log (never throws). */
   recordActivity: RecordActivity;
+  /** A share was given, changed or taken: its account and the owner hear of it (live updates). */
+  shareChanged: (entity: EntityRef, accountId: string) => void;
   now?: () => Date;
 }
 
@@ -52,6 +54,7 @@ export function createEntitySharingService({
   gateway,
   findAccounts,
   recordActivity,
+  shareChanged,
   now = () => new Date(),
 }: EntitySharingServiceOptions) {
   /** The type, the entity and what the caller reaches of it, for a call needing `permission`. */
@@ -240,6 +243,7 @@ export function createEntitySharingService({
         grantedBy: caller.accountId,
         grantedAt: now(),
       });
+      shareChanged(entity, accountId);
       recordActivity({
         action: 'entity:shared',
         accountId: caller.accountId,
@@ -290,6 +294,7 @@ export function createEntitySharingService({
         }
       }
       shares.delete(entity, accountId);
+      shareChanged(entity, accountId);
       recordActivity({
         action: 'entity:unshared',
         accountId: caller.accountId,

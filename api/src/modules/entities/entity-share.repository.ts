@@ -1,5 +1,5 @@
-import type { EntityRef } from '@ismou-workspace/contracts';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { EntityPointer, EntityRef } from '@ismou-workspace/contracts';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import type { CoreDatabase } from '../../database/core-database';
 import { entityShares } from './entity-share.entity';
 
@@ -50,6 +50,31 @@ export function createEntityShareRepository(database: CoreDatabase) {
         .from(entityShares)
         .where(onEntity(entity))
         .orderBy(asc(entityShares.grantedAt), asc(entityShares.accountId))
+        .all()
+        .map(toRecord);
+    },
+
+    /** The shares of these entities of one provider and owner (an entity and its ancestors). */
+    listForEntities(
+      providerId: string,
+      ownerId: string,
+      pointers: readonly EntityPointer[],
+    ): EntityShareRecord[] {
+      if (!pointers.length) return [];
+      return database
+        .select()
+        .from(entityShares)
+        .where(
+          and(
+            eq(entityShares.providerId, providerId),
+            eq(entityShares.ownerId, ownerId),
+            or(
+              ...pointers.map((pointer) =>
+                and(eq(entityShares.type, pointer.type), eq(entityShares.entityId, pointer.id)),
+              ),
+            ),
+          ),
+        )
         .all()
         .map(toRecord);
     },
