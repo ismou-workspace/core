@@ -228,6 +228,8 @@ export const fr: Translation<CoreMessages> = {
     capabilities: {
       version: (version: number) => `version ${version}`,
       provided: 'Fourni par cette application',
+      permissions: (count: number) => (count === 1 ? '1 permission' : `${count} permissions`),
+      provides: (count: number) => (count === 1 ? 'Fournit 1 type' : `Fournit ${count} types`),
       unlisted: 'Absente du sélecteur d’applications',
       assistant: 'Assistant',
       assistantInUse: 'Assistant utilisé',

@@ -299,8 +299,9 @@ export interface AppCapabilityBadgesProps {
 }
 
 /**
- * What an app may do, as quiet chips: each permission, then each type it provides, outlined with
- * a database.
+ * What an app may do, in two quiet chips, so a row stays one line however much it asks: how many
+ * permissions, then how many types it provides (outlined with a database), each naming them on
+ * hover. Its details list them in full.
  */
 export function AppCapabilityBadges({ app }: AppCapabilityBadgesProps) {
   const t = useMessages().admin;
@@ -316,22 +317,28 @@ export function AppCapabilityBadges({ app }: AppCapabilityBadgesProps) {
     );
   }
 
+  const list = new Intl.ListFormat(locale);
   return (
     <BadgeList>
-      {app.permissions.map((permission) => {
-        const { label, description } = permissionText(permission);
-        return (
-          <Badge key={permission} variant="tag" title={description}>
-            {label}
-          </Badge>
-        );
-      })}
-      {provided.map((typeId) => (
-        <Badge key={typeId} variant="tag-outline" title={t.capabilities.provided}>
-          <DatabaseIcon aria-hidden className="text-muted-foreground" />
-          {findTypeMessages(app.types, typeId, locale)?.plural ?? typeId}
+      {app.permissions.length > 0 && (
+        <Badge
+          variant="tag"
+          title={list.format(app.permissions.map((permission) => permissionText(permission).label))}
+        >
+          {t.capabilities.permissions(app.permissions.length)}
         </Badge>
-      ))}
+      )}
+      {provided.length > 0 && (
+        <Badge
+          variant="tag-outline"
+          title={list.format(
+            provided.map((typeId) => findTypeMessages(app.types, typeId, locale)?.plural ?? typeId),
+          )}
+        >
+          <DatabaseIcon aria-hidden className="text-muted-foreground" />
+          {t.capabilities.provides(provided.length)}
+        </Badge>
+      )}
     </BadgeList>
   );
 }

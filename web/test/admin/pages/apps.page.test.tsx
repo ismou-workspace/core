@@ -121,10 +121,14 @@ describe('AppsPage', () => {
     const calendar = await screen.findByRole('link', { name: 'Calendar' });
     expect(calendar.getAttribute('href')).toBe(CALENDAR.url);
     expect(screen.getByText(/calendar\.example\.com · enrolled/)).toBeDefined();
-    // Its permissions, type permissions labelled by their type, then the types it provides.
-    expect(screen.getAllByText('View profile')).toHaveLength(2);
-    expect(screen.getByText('View events')).toBeDefined();
-    expect(screen.getByTitle('Provided by this application').textContent).toBe('Events');
+    // How many permissions it has and types it provides, each naming them on hover.
+    expect(screen.getByText('2 permissions').getAttribute('title')).toBe(
+      'View profile and View events',
+    );
+    expect(screen.getByText('1 permission').getAttribute('title')).toBe('View profile');
+    expect(screen.getByText('Provides 1 type').closest('[title]')?.getAttribute('title')).toBe(
+      'Events',
+    );
     expect(screen.getByRole('link', { name: 'Open Calendar' }).getAttribute('href')).toBe(
       CALENDAR.url,
     );
@@ -375,8 +379,8 @@ describe('AppsPage, assistants', () => {
     expect(screen.getAllByTitle('Offers itself as the assistant in every app')).toHaveLength(2);
     expect(screen.getByText('Assistant in use')).toBeDefined();
     expect(screen.getByText('Assistant')).toBeDefined();
-    // A permission on every type reads as one.
-    expect(screen.getAllByText('See entities of every type')).toHaveLength(2);
+    // A permission on every type reads as one, named on hover.
+    expect(screen.getAllByTitle(/See entities of every type/)).toHaveLength(2);
   });
 
   it('says in its details that it offers itself, and which page', async () => {

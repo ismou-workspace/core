@@ -230,6 +230,8 @@ export const en = {
     capabilities: {
       version: (version: number) => `version ${version}`,
       provided: 'Provided by this application',
+      permissions: (count: number) => (count === 1 ? '1 permission' : `${count} permissions`),
+      provides: (count: number) => (count === 1 ? 'Provides 1 type' : `Provides ${count} types`),
       unlisted: 'Not in the app switcher',
       assistant: 'Assistant',
       /** The assistant every app shows: the first, in the apps' order, offering itself. */

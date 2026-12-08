@@ -19,7 +19,6 @@ import {
   Inline,
   InlineNote,
   Progress,
-  RowAction,
   RowCell,
   RowColumns,
   RowList,
@@ -177,32 +176,34 @@ export function CoreUpdateSection({ canWrite, appsBusy, core }: CoreUpdateSectio
                   )}
                 </Inline>
               </RowCell>
+              <RowCell>
+                <Inline gap="sm" wrap>
+                  {available && canWrite && updatable ? (
+                    <Button
+                      size="sm"
+                      loading={updating}
+                      disabled={appsBusy}
+                      title={appsBusy ? t.appsBusy : undefined}
+                      onClick={() => setConfirming(true)}
+                    >
+                      <ArrowsClockwiseIcon />
+                      {updating ? t.updating : t.update(available.version)}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      loading={check.isPending}
+                      disabled={updating}
+                      onClick={() => check.mutate()}
+                    >
+                      <ArrowClockwiseIcon />
+                      {t.check}
+                    </Button>
+                  )}
+                </Inline>
+              </RowCell>
             </RowColumns>
-            <RowAction>
-              {available && canWrite && updatable ? (
-                <Button
-                  size="sm"
-                  loading={updating}
-                  disabled={appsBusy}
-                  title={appsBusy ? t.appsBusy : undefined}
-                  onClick={() => setConfirming(true)}
-                >
-                  <ArrowsClockwiseIcon />
-                  {updating ? t.updating : t.update(available.version)}
-                </Button>
-              ) : (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  loading={check.isPending}
-                  disabled={updating}
-                  onClick={() => check.mutate()}
-                >
-                  <ArrowClockwiseIcon />
-                  {t.check}
-                </Button>
-              )}
-            </RowAction>
           </RowListItem>
         </RowList>
         {updating && (
