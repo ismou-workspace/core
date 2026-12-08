@@ -13,11 +13,11 @@ catalogs:
       specifier: 2.1.11
       version: 2.1.11
     '@ismou-workspace/app-server':
-      specifier: ^0.6.2
-      version: 0.6.2
+      specifier: ^0.6.4
+      version: 0.6.4
     '@ismou-workspace/contracts':
-      specifier: ^0.8.1
-      version: 0.8.1
+      specifier: ^0.8.2
+      version: 0.8.2
     '@ismou-workspace/server-kit':
       specifier: ^0.6.3
       version: 0.6.3
@@ -151,7 +151,7 @@ importers:
         version: 2.1.11(hono@4.13.23)
       '@ismou-workspace/contracts':
         specifier: 'catalog:'
-        version: 0.8.1
+        version: 0.8.2
       '@ismou-workspace/core-contracts':
         specifier: workspace:^
         version: link:../contracts
@@ -197,7 +197,7 @@ importers:
     devDependencies:
       '@ismou-workspace/app-server':
         specifier: 'catalog:'
-        version: 0.6.2(@types/node@26.6.11)(better-sqlite3@13.2.0)
+        version: 0.6.4(@types/node@26.6.11)(better-sqlite3@13.2.0)
       '@ismou-workspace/test-kit':
         specifier: 'catalog:'
         version: 0.5.0(@types/node@26.6.11)(hono@4.13.23)
@@ -233,7 +233,7 @@ importers:
     dependencies:
       '@ismou-workspace/contracts':
         specifier: 'catalog:'
-        version: 0.8.1
+        version: 0.8.2
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -252,7 +252,7 @@ importers:
     dependencies:
       '@ismou-workspace/contracts':
         specifier: 'catalog:'
-        version: 0.8.1
+        version: 0.8.2
       '@ismou-workspace/core-contracts':
         specifier: workspace:^
         version: link:../contracts
@@ -1122,14 +1122,14 @@ packages:
     resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
     engines: {node: '>=18.0.0'}
 
-  '@ismou-workspace/app-server@0.6.2':
-    resolution: {integrity: sha512-vokye7IetEx1NiumV9UOBVUA9RFNDglVV585AgH2W729k+N3L9mcCn+rd5ZAAHh7Suo4GSKo7bot50mb5QrczA==}
+  '@ismou-workspace/app-server@0.6.4':
+    resolution: {integrity: sha512-Ov09v/8JtuaQ9vZDxbE/HBcyE8ofW5tUKI4fWUlKW8HQXuP2dWC0qw5RXJPFkpfqXRgFA9i2vsD/idRdK9OhZg==}
 
   '@ismou-workspace/contracts@0.6.1':
     resolution: {integrity: sha512-QU5ls+mg8QQBjDGyKhmubwAoh547LV5HtynBY0IXMJ3yJT/pkm2PeL5i4wZaSqnkue6nGOjO8W3E7ZXDdr6Dag==}
 
-  '@ismou-workspace/contracts@0.8.1':
-    resolution: {integrity: sha512-ORcX4csDDixAr5SBVdHLqYQQDJo7p/IFTTD3Xw2OyqM648wqR1nr/+KkF71lStQ1G4AE+u8UbNSA4G1okQ+qhQ==}
+  '@ismou-workspace/contracts@0.8.2':
+    resolution: {integrity: sha512-XuebRM8SId3lkRvrYDHQ7TwEAd7cbJZAbPlSJ56IBPjVptHGkLUzyakmJ9xI1rb4IjHsfm82qQJnChh7er1ayQ==}
 
   '@ismou-workspace/server-kit@0.6.3':
     resolution: {integrity: sha512-MwEvPq6ziJ095J1G8DSCKCU4pQL66sfOB7FPtUieOrkCPz/dkeybjlS4J0W+jtlX9rvqb2uUUVINXDJGmGfFhw==}
@@ -4774,9 +4774,9 @@ snapshots:
     dependencies:
       minipass: 7.1.3
 
-  '@ismou-workspace/app-server@0.6.2(@types/node@26.6.11)(better-sqlite3@13.2.0)':
+  '@ismou-workspace/app-server@0.6.4(@types/node@26.6.11)(better-sqlite3@13.2.0)':
     dependencies:
-      '@ismou-workspace/contracts': 0.8.1
+      '@ismou-workspace/contracts': 0.8.2
       '@ismou-workspace/server-kit': 0.6.3(@types/node@26.6.11)
       drizzle-orm: 0.45.4(better-sqlite3@13.2.0)
       hono: 4.13.23
@@ -4820,7 +4820,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@ismou-workspace/contracts@0.8.1':
+  '@ismou-workspace/contracts@0.8.2':
     dependencies:
       zod: 4.6.7
 
@@ -4828,7 +4828,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 2.1.11(hono@4.13.23)
       '@hono/zod-validator': 0.9.1(hono@4.13.23)(zod@4.6.7)
-      '@ismou-workspace/contracts': 0.8.1
+      '@ismou-workspace/contracts': 0.8.2
       better-sqlite3: 13.2.0
       drizzle-orm: 0.45.4(better-sqlite3@13.2.0)
       esbuild: 0.28.2
@@ -4918,7 +4918,7 @@ snapshots:
 
   '@ismou-workspace/translations@0.5.9(react@19.3.1)':
     dependencies:
-      '@ismou-workspace/contracts': 0.8.1
+      '@ismou-workspace/contracts': 0.8.2
       react: 19.3.1
 
   '@ismou-workspace/tsconfig@0.5.0': {}

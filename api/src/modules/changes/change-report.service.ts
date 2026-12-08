@@ -43,8 +43,11 @@ export function createChangeReportService({
 }: ChangeReportServiceOptions) {
   const buckets = new Map<string, { tokens: number; at: number }>();
 
-  /** Takes `count` changes from the app's allowance; `false` when it has not that many left. */
-  function withinRate(appId: string, count: number): boolean {
+  /**
+   * Takes `count` changes from the app's allowance: `0`, or the seconds to wait until it has that
+   * many when it has not.
+   */
+  function waitForRate(appId: string, count: number): number {
     const at = now();
     const bucket = buckets.get(appId) ?? { tokens: CHANGE_REPORT_RATE.burst, at };
     const tokens = Math.min(
@@ -53,7 +56,7 @@ export function createChangeReportService({
     );
     const allowed = tokens >= count;
     buckets.set(appId, { tokens: allowed ? tokens - count : tokens, at });
-    return allowed;
+    return allowed ? 0 : Math.ceil((count - tokens) / CHANGE_REPORT_RATE.perSecond);
   }
 
   function publishEntity(
@@ -97,25 +100,29 @@ export function createChangeReportService({
     );
   }
 
-  function reportTopic(app: EnrolledApp, change: TopicChangeReport) {
-    if (!consents.findPermissions(change.accountId, app.id).length) return;
-    hub.publish({ accountIds: new Set([change.accountId]), appId: app.id }, CHANGE_EVENTS.topic, {
-      topic: change.topic,
-    });
+  /** To the app's own streams of the account, if it allowed the app, or of every account. */
+  function reportTopic(app: EnrolledApp, { accountId, topic }: TopicChangeReport) {
+    if (accountId !== null && !consents.findPermissions(accountId, app.id).length) return;
+    hub.publish(
+      { ...(accountId !== null && { accountIds: new Set([accountId]) }), appId: app.id },
+      CHANGE_EVENTS.topic,
+      { topic },
+    );
   }
 
   return {
     /**
      * Tells what an app reported to whoever may hear it; what it may not report is dropped
-     * silently. `false` when the app reports more than its rate allows: nothing is told.
+     * silently. Past the app's rate, nothing is told: it tries again in `retryAfter` seconds.
      */
-    report(app: EnrolledApp, { changes }: ChangeReport): boolean {
-      if (!withinRate(app.id, changes.length)) return false;
+    report(app: EnrolledApp, { changes }: ChangeReport): { retryAfter: number } | undefined {
+      const retryAfter = waitForRate(app.id, changes.length);
+      if (retryAfter) return { retryAfter };
       for (const change of changes) {
         if (change.kind === 'entity') reportEntity(app, change);
         else reportTopic(app, change);
       }
-      return true;
+      return undefined;
     },
 
     /** A share was given, changed or taken: its account and the owner see it at once. */

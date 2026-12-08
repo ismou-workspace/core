@@ -243,13 +243,18 @@ describe('live updates', () => {
       },
       { kind: 'topic', accountId: graceId, topic: 'labels' },
     ]);
-    const accepted = await report(appToken, [{ kind: 'topic', accountId: adaId, topic: 'labels' }]);
+    const accepted = await report(appToken, [
+      { kind: 'topic', accountId: adaId, topic: 'labels' },
+      { kind: 'topic', accountId: null, topic: 'settings' },
+    ]);
 
     expect(others.status).toBe(202);
     expect(accepted.status).toBe(202);
-    const event = await adaStream.next();
-    expect(event.event).toBe('topic');
-    expect(JSON.parse(event.data)).toEqual({ topic: 'labels' });
+    for (const topic of ['labels', 'settings']) {
+      const event = await adaStream.next();
+      expect(event.event).toBe('topic');
+      expect(JSON.parse(event.data)).toEqual({ topic });
+    }
   });
 
   it('take reports from apps only, at their rate', async () => {
@@ -257,20 +262,20 @@ describe('live updates', () => {
     const change = { kind: 'topic' as const, accountId: adaId, topic: 'labels' };
 
     const asAccount = await report(asAda.token, [change]);
-    const statuses: number[] = [];
+    const answers: Response[] = [];
     for (let batch = 0; batch < 5; batch += 1) {
-      statuses.push(
-        (
-          await report(
-            appToken,
-            Array.from({ length: 500 }, () => change),
-          )
-        ).status,
+      answers.push(
+        await report(
+          appToken,
+          Array.from({ length: 500 }, () => change),
+        ),
       );
     }
 
     expect(asAccount.status).toBe(401);
-    expect(statuses).toEqual([202, 202, 202, 202, 429]);
+    expect(answers.map((answer) => answer.status)).toEqual([202, 202, 202, 202, 429]);
+    // 500 more, at 200 a second: 3 seconds at most, less as the allowance refilled meanwhile.
+    expect(['1', '2', '3']).toContain(answers.at(-1)?.headers.get('retry-after'));
   });
 
   it('stream to an account’s token only', async () => {

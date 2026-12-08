@@ -1,4 +1,8 @@
-import { ChangeReportSchema, CORE_CHANGE_PATHS } from '@ismou-workspace/contracts';
+import {
+  type ApiErrorBody,
+  ChangeReportSchema,
+  CORE_CHANGE_PATHS,
+} from '@ismou-workspace/contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -78,8 +82,12 @@ export function createChangeRoutes({
       requireApp,
       validate('json', ChangeReportSchema),
       (context) => {
-        if (!changeReports.report(context.get('app'), context.req.valid('json'))) {
-          throw new HTTPException(429, { message: 'Too many changes reported: slow down.' });
+        const refused = changeReports.report(context.get('app'), context.req.valid('json'));
+        if (refused) {
+          const body: ApiErrorBody = {
+            error: { message: 'Too many changes reported: slow down.' },
+          };
+          return context.json(body, 429, { 'retry-after': String(refused.retryAfter) });
         }
         return context.body(null, 202);
       },
