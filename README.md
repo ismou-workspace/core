@@ -9,10 +9,12 @@ This repository is the core: its API (`api/`) and web client (`web/`), and its i
 One container, one volume:
 
 ```sh
-docker run -d -p 8080:8080 -v ismou:/data -e PUBLIC_URL=https://ismou.example.com ghcr.io/ismou-workspace/core
+docker run -d -p 8080:8080 -p 25:2525 -v ismou:/data -e PUBLIC_URL=https://ismou.example.com ghcr.io/ismou-workspace/core
 ```
 
 Put a TLS proxy (Caddy, Traefik, Coolify…) in front of port 8080, open it and create the first account: it administers the platform. Sign-up is then by invitation (Admin › General), unless you open it to anyone. Admin › Marketplace lists Ismou's own applications: install those you want, and add other repositories you trust. Ismou downloads each one, runs it under its own address (`https://ismou.example.com/apps/<id>`) and enrolls it.
+
+**Mail.** The Mail app receives mail on port 2525 of the container: `-p 25:2525` leads port 25 of the host there (open it in the firewall; with Coolify, add `25:2525` to the core's Ports Mappings). Its administration checks that port 25 of its name reaches it.
 
 **Applications on subdomains.** Each application can rather live on a subdomain, named after its id (`https://contacts.ismou.example.com`): an origin of its own, safer. Each installed app's subdomain needs a DNS record pointing at the server (one each, or a wildcard `*.ismou.example.com`) and a route to port 8080 with its certificate in the proxy; then switch in Admin › Marketplace › Where installed apps live. Ismou checks that every installed app's subdomain reaches it before moving anything, and that a new app's does before installing it.
 

@@ -4,6 +4,9 @@
 #
 #   ISMOU_URL=https://ismou.example.com docker compose -f deploy/docker-compose.yml up -d
 #
+# Mail receives mail on port 2525 of the container: port 25 of the host leads there (it must be
+# free on the host, and open in its firewall). Without Mail, the mapping does nothing.
+#
 # Office edits files with an ONLYOFFICE Document Server: add `--profile office`, with
 # DOCUMENT_SERVER_SECRET (32 characters at least), then give its address and that secret in
 # Office › Settings.
@@ -17,6 +20,7 @@ services:
       PUBLIC_URL: ${ISMOU_URL:?Set ISMOU_URL to the public address of Ismou}
     ports:
       - "${ISMOU_PORT:-8080}:8080"
+      - "${ISMOU_SMTP_PORT:-25}:2525"
     volumes:
       - ismou-data:/data
 
