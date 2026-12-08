@@ -128,6 +128,8 @@ export interface EntityAccessServiceOptions {
   appService: Pick<AppService, 'list'>;
   consents: Pick<AppConsentRepository, 'findPermissions'>;
   shares: EntityShareRepository;
+  /** A share was dropped: its account and the owner hear of it (live updates). */
+  shareChanged: (entity: EntityRef, accountId: string) => void;
   signer: Pick<TokenSigner, 'sign'>;
   /** Where a provider that failed is logged. */
   logger: Logger;
@@ -142,9 +144,15 @@ export function createEntityAccessService({
   appService,
   consents,
   shares,
+  shareChanged,
   signer,
   logger,
 }: EntityAccessServiceOptions) {
+  /** The entity is gone: its shares go, and those it was shared with hear of it. */
+  function forget(ref: EntityRef) {
+    for (const accountId of shares.deleteForEntity(ref)) shareChanged(ref, accountId);
+  }
+
   /** The permission an operation needs; a 404 when the type has no such operation. */
   function permissionFor(type: EntityTypeDefinition, operation: string): string {
     const permission = operationPermission(type, operation);
@@ -304,8 +312,10 @@ export function createEntityAccessService({
      * within the share", or be about something else): its shares go.
      */
     forgetIfGone(error: unknown, ref: EntityRef) {
-      if (isGone(error)) shares.deleteForEntity(ref);
+      if (isGone(error)) forget(ref);
     },
+
+    forget,
 
     /** An app's failure (a provider's, a handler's), as the consumer sees it: its refusals, or a 502. */
     failure({ app }: Pick<TypeProvider, 'app'>, error: unknown): HTTPException {

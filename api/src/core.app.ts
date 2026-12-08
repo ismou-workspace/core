@@ -247,6 +247,11 @@ export function createCoreApp({
       discard: (fileId) => storageService.discard(CORE_FILE_OWNER, fileId),
     },
     notifyAppsOfDeletion: accountDeletionNotifier.notify,
+    forgetShares: (accountId) => {
+      for (const share of entityShares.deleteForAccount(accountId)) {
+        changeReports.shareChanged(share.entity, share.accountId);
+      }
+    },
     notifyAppsOfUpdate: (accountId) => {
       accountUpdateNotifier.notify(accountId);
       changeReports.accountChanged(accountId);
@@ -377,6 +382,7 @@ export function createCoreApp({
     appService,
     consents,
     shares: entityShares,
+    shareChanged: changeReports.shareChanged,
     signer,
     logger: failureLogger,
   });

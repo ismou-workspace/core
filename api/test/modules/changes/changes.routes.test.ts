@@ -3,6 +3,7 @@ import {
   CORE_CHANGE_PATHS,
   type EntityNotice,
 } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -15,7 +16,13 @@ import {
 } from '../../support/entity-consumer';
 import type { StoredEntity } from '../../support/memory-providers';
 import { appTokenOf } from '../../support/test-app';
-import { register, signInToApp, startTestCore, type TestCore } from '../../support/test-core';
+import {
+  register,
+  signInToApp,
+  startTestCore,
+  TEST_PASSWORD,
+  type TestCore,
+} from '../../support/test-core';
 import { FOLDER_TYPE, NOTE_TYPE } from '../../support/test-types';
 
 /** How long a test waits for an event it expects. */
@@ -165,6 +172,37 @@ describe('live updates', () => {
     const notice = { ...folderAddress, change: 'access' };
     expect(entityOf(await graceStream.next())).toEqual(notice);
     expect(entityOf(await adaStream.next())).toEqual(notice);
+  });
+
+  it('tell whom an entity was shared with that it is gone, with the entity or its owner', async () => {
+    const note = notes.store.seed({
+      type: NOTE_TYPE.id,
+      ownerId: adaId,
+      parentId: null,
+      data: { title: 'Q1' },
+    });
+    const noteAddress = { ...folderAddress, type: NOTE_TYPE.id, id: note.id };
+    const linusFolder = notes.store.seed({
+      type: FOLDER_TYPE.id,
+      ownerId: linusId,
+      parentId: null,
+      data: { name: 'Mine' },
+    });
+    const linusAddress = { ...folderAddress, ownerId: linusId, id: linusFolder.id };
+    await asAda.share(noteAddress, graceId, { permissions: ['read'] });
+    await asLinus.share(linusAddress, graceId, { permissions: ['read'] });
+    const graceStream = await openStream(asGrace.token);
+
+    expect((await asAda.delete(noteAddress)).status).toBe(204);
+    expect(entityOf(await graceStream.next())).toEqual({ ...noteAddress, change: 'access' });
+
+    const deleted = await linus.sendJson(
+      core.api(CORE_WEB_API_PATHS.currentAccount),
+      { password: TEST_PASSWORD },
+      'DELETE',
+    );
+    expect(deleted.status).toBe(204);
+    expect(entityOf(await graceStream.next())).toEqual({ ...linusAddress, change: 'access' });
   });
 
   it('resume after the last event heard, or reset when it cannot', async () => {

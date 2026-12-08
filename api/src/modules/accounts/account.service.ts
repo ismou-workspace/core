@@ -60,6 +60,11 @@ export interface AccountServiceOptions {
   /** Tells the enrolled apps an account is gone, so they drop its data (never throws). */
   notifyAppsOfDeletion: (accountId: string) => void;
   /**
+   * Drops the shares an account gave and holds, just before it goes, so whom they concerned
+   * hears of it (live updates).
+   */
+  forgetShares: (accountId: string) => void;
+  /**
    * Tells the enrolled apps an account's name, email, avatar or language changed, so their
    * sessions take it at once (never throws nor waits).
    */
@@ -80,6 +85,7 @@ export function createAccountService({
   revokeOtherBrowserSessions,
   avatarFiles,
   notifyAppsOfDeletion,
+  forgetShares,
   notifyAppsOfUpdate,
   recordActivity,
 }: AccountServiceOptions) {
@@ -308,6 +314,7 @@ export function createAccountService({
         });
       }
       const { account } = getWithPermissions(accountId);
+      forgetShares(accountId);
       accounts.delete(accountId);
       revokeGrants(accountId);
       discardAvatar(account);

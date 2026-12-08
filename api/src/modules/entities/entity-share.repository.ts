@@ -124,9 +124,24 @@ export function createEntityShareRepository(database: CoreDatabase) {
         .run();
     },
 
-    /** Drops every share of an entity: it is gone. */
-    deleteForEntity(entity: EntityRef) {
-      database.delete(entityShares).where(onEntity(entity)).run();
+    /** Drops every share of an entity (it is gone): those it was shared with. */
+    deleteForEntity(entity: EntityRef): string[] {
+      return database
+        .delete(entityShares)
+        .where(onEntity(entity))
+        .returning({ accountId: entityShares.accountId })
+        .all()
+        .map((row) => row.accountId);
+    },
+
+    /** Drops every share an account gave or holds (it is going): the shares dropped. */
+    deleteForAccount(accountId: string): EntityShareRecord[] {
+      return database
+        .delete(entityShares)
+        .where(or(eq(entityShares.ownerId, accountId), eq(entityShares.accountId, accountId)))
+        .returning()
+        .all()
+        .map(toRecord);
     },
   };
 }

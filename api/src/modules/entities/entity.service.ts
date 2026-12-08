@@ -67,7 +67,7 @@ export interface OperationRequest {
 export interface EntityServiceOptions {
   entityTypes: Pick<EntityTypeService, 'byId'>;
   access: EntityAccessService;
-  shares: Pick<EntityShareRepository, 'listForAccount' | 'deleteForEntity'>;
+  shares: Pick<EntityShareRepository, 'listForAccount'>;
   gateway: ProviderGateway;
   /** Where a provider that could not list is logged. */
   logger: Logger;
@@ -513,7 +513,7 @@ export function createEntityService({
           }),
         (error) => access.forgetIfGone(error, entity),
       );
-      shares.deleteForEntity(entity);
+      access.forget(entity);
     },
 
     /**

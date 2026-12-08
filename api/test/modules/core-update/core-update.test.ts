@@ -194,7 +194,8 @@ describe('updating the core', () => {
       version: '0.11.2',
     });
 
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    // A real download and unpacking: slower than a second when every suite runs at once.
+    await vi.waitFor(() => expect(sent).toHaveLength(1), { timeout: 10_000 });
     const folder = join(home, 'versions', '0.11.2');
     expect(sent).toEqual([{ type: 'ismou:update', version: '0.11.2', folder }]);
     expect(await readFile(join(folder, 'dist/server.mjs'), 'utf8')).toBe('// Ismou 0.11.2\n');
