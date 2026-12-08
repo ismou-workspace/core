@@ -5,7 +5,7 @@ import { useSetSignUpOpen, useSignUpSetting } from './use-sign-up';
 
 /** Whether anyone may sign up, or only those given an invitation: applied as soon as switched. */
 export function SignUpSettings({ canWrite }: { canWrite: boolean }) {
-  const t = useMessages().admin.general.signUp;
+  const t = useMessages().admin.settings.signUp;
   const setting = useSignUpSetting();
   const setOpen = useSetSignUpOpen();
   const id = useId();

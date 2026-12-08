@@ -148,15 +148,19 @@ export const fr: Translation<CoreMessages> = {
     },
     navigation: {
       logs: 'Journaux',
-      general: 'Général',
+      settings: 'Paramètres',
       marketplace: 'Boutique',
     },
     restricted: 'Accès restreint',
-    general: {
-      title: 'Général',
+    settings: {
+      title: 'Paramètres',
       description:
-        'Qui peut rejoindre cet espace de travail : tout le monde, ou seulement les personnes que vous invitez.',
+        'Comment fonctionne cet espace de travail : qui peut le rejoindre, où vivent ses applications.',
+      tabs: 'Paramètres',
+      signUpTab: 'Inscription',
+      appsTab: 'Applications',
       restricted: 'Seul un administrateur peut voir ces réglages.',
+      appsRestricted: 'Seul un administrateur peut voir les réglages des applications.',
       signUp: {
         title: 'Inscription',
         description:
@@ -170,7 +174,7 @@ export const fr: Translation<CoreMessages> = {
       invitations: {
         title: 'Invitations',
         description:
-          'Des liens qui créent chacun un compte, même quand l’inscription est fermée. Chacun sert une fois, jusqu’à son expiration.',
+          'Tant que l’inscription est fermée, des liens qui créent chacun un compte. Chacun sert une fois, jusqu’à son expiration.',
         createButton: 'Créer une invitation',
         loading: 'Chargement des invitations',
         loadFailed: 'Impossible de charger les invitations',
@@ -475,7 +479,7 @@ export const fr: Translation<CoreMessages> = {
       coreUpdating: 'Ismou est en cours de mise à jour : attendez son retour.',
       installing: 'Installation',
       addressing: {
-        title: 'Adresse des applications installées',
+        title: 'Adresses des applications',
         description:
           'Sous un chemin de l’adresse d’Ismou, ou chacune sur un sous-domaine : une origine à elle, plus sûre, qui demande un enregistrement DNS et un certificat par application (ou génériques). Les applications inscrites depuis ailleurs gardent leur adresse.',
         label: 'Adresse',

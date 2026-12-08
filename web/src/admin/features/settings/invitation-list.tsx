@@ -45,7 +45,7 @@ interface RevokeInvitationDialogProps {
 /** Revokes an invitation: its link stops working. */
 function RevokeInvitationDialog({ invitation, open, onOpenChange }: RevokeInvitationDialogProps) {
   const messages = useMessages();
-  const t = messages.admin.general.invitations.revocation;
+  const t = messages.admin.settings.invitations.revocation;
   const revoke = useRevokeInvitation();
 
   function handleOpenChange(nextOpen: boolean) {
@@ -89,7 +89,7 @@ interface InvitationRowProps {
 }
 
 function InvitationRow({ invitation, canRevoke, formatDate }: InvitationRowProps) {
-  const t = useMessages().admin.general.invitations;
+  const t = useMessages().admin.settings.invitations;
   const [revoking, setRevoking] = useState(false);
   const revocable = canRevoke && invitation.state === 'pending';
   const title = invitation.email ?? t.anyone;
@@ -157,7 +157,7 @@ function InvitationRow({ invitation, canRevoke, formatDate }: InvitationRowProps
 
 /** The invitations, newest first: pending ones can be revoked; used and expired ones stay a month. */
 export function InvitationList({ canRevoke }: { canRevoke: boolean }) {
-  const t = useMessages().admin.general.invitations;
+  const t = useMessages().admin.settings.invitations;
   const locale = useLocale();
   const format = useMemo(
     () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }),

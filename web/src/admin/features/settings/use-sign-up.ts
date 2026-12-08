@@ -12,8 +12,9 @@ const SIGN_UP_SETTING_QUERY_KEY = ['sign-up-setting'] as const;
 const INVITATIONS_QUERY_KEY = ['invitations'] as const;
 
 /** Whether anyone may sign up, or only with an invitation. */
-export function useSignUpSetting() {
+export function useSignUpSetting({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled,
     queryKey: SIGN_UP_SETTING_QUERY_KEY,
     queryFn: ({ signal }) => fetchSignUpSetting(signal),
   });

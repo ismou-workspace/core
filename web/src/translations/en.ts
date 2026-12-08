@@ -150,15 +150,19 @@ export const en = {
     },
     navigation: {
       logs: 'Logs',
-      general: 'General',
+      settings: 'Settings',
       marketplace: 'Marketplace',
     },
     restricted: 'Restricted',
-    /** The workspace's own settings: sign-up and invitations. */
-    general: {
-      title: 'General',
-      description: 'Who may join this workspace: anyone, or only those you invite.',
+    /** The workspace's own settings, by tab: sign-up and invitations, then the apps. */
+    settings: {
+      title: 'Settings',
+      description: 'How this workspace works: who may join it, where its apps live.',
+      tabs: 'Settings',
+      signUpTab: 'Sign-up',
+      appsTab: 'Applications',
       restricted: 'Only an administrator can view these settings.',
+      appsRestricted: 'Only an administrator can view the applications’ settings.',
       signUp: {
         title: 'Sign-up',
         description:
@@ -172,7 +176,7 @@ export const en = {
       invitations: {
         title: 'Invitations',
         description:
-          'Links that each create one account, even while sign-up is closed. Each works once, until it expires.',
+          'While sign-up is closed, links that each create one account. Each works once, until it expires.',
         createButton: 'Create an invitation',
         loading: 'Loading the invitations',
         loadFailed: 'Unable to load the invitations',
@@ -473,7 +477,7 @@ export const en = {
       coreUpdating: 'Ismou is being updated: wait until it is back.',
       installing: 'Installing',
       addressing: {
-        title: 'Where installed apps live',
+        title: 'App addresses',
         description:
           'Under a path of Ismou’s address, or each on a subdomain of it: an origin of its own, safer, which needs a DNS record and certificate per app (or a wildcard). Apps enrolled from elsewhere keep their own address.',
         label: 'Address',

@@ -5,9 +5,9 @@ import { useMessages } from '../../../translations';
 import { CreateInvitationDialog } from './create-invitation-dialog';
 import { InvitationList } from './invitation-list';
 
-/** One-time sign-up links, which work while sign-up is closed too. */
+/** One-time sign-up links: how people join while sign-up is closed. */
 export function InvitationSettings({ canWrite }: { canWrite: boolean }) {
-  const t = useMessages().admin.general.invitations;
+  const t = useMessages().admin.settings.invitations;
   const [creating, setCreating] = useState(false);
 
   return (

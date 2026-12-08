@@ -7,6 +7,7 @@ import type {
 import {
   AppLogo,
   Badge,
+  BadgeList,
   Button,
   EmptyState,
   EntityMenu,
@@ -108,6 +109,9 @@ function MarketplaceRow({
   const newerVersion = offered?.compatibility === 'compatible' ? offered.version : undefined;
   const busy = coreUpdating ? t.coreUpdating : undefined;
   const mayEnroll = installation?.state === 'running' && !installation.enrolled;
+  /** Its repository, when the app can be installed from it now. */
+  const installable =
+    !installation && available?.compatibility === 'compatible' ? repository : undefined;
 
   const actions: EntityMenuAction[] = [
     ...(installation
@@ -181,28 +185,23 @@ function MarketplaceRow({
             />
           </RowCell>
           <RowCell>
-            <Stack gap="xs">
-              {available?.package.description && (
-                <Text muted className="line-clamp-1">
-                  {available.package.description}
-                </Text>
-              )}
-              {listing?.status === 'unavailable' && (
-                <Text muted className="line-clamp-2">
-                  {listing.reason}
-                </Text>
-              )}
-              {!repository && <Text muted>{t.repositoryRemoved}</Text>}
-              {installation?.error && (
-                <Text muted className="line-clamp-2">
-                  {installation.error}
-                </Text>
-              )}
-              <ErrorAlert title={t.failed} error={error} />
-            </Stack>
-          </RowCell>
-          <RowCell>
-            <Stack gap="xs">
+            {available?.package.description && (
+              <Text muted className="line-clamp-2">
+                {available.package.description}
+              </Text>
+            )}
+            {listing?.status === 'unavailable' && (
+              <Text muted className="line-clamp-2">
+                {listing.reason}
+              </Text>
+            )}
+            {!repository && <Text muted>{t.repositoryRemoved}</Text>}
+            {installation?.error && (
+              <Text muted className="line-clamp-2">
+                {installation.error}
+              </Text>
+            )}
+            <BadgeList>
               {installation && (
                 <Badge variant={STATE_BADGES[installation.state]}>
                   {installation.state === 'running' && !installation.enrolled
@@ -225,18 +224,19 @@ function MarketplaceRow({
                   {t.version(installation?.version ?? available?.package.version ?? '')}
                 </Badge>
               )}
-            </Stack>
+            </BadgeList>
+            <ErrorAlert title={t.failed} error={error} />
           </RowCell>
-          {canWrite && (
-            <RowCell>
-              <Inline gap="sm" wrap>
-                {!installation && available?.compatibility === 'compatible' && repository && (
+          {canWrite && (installation || installable) && (
+            <RowCell size="content">
+              <Inline gap="sm">
+                {installable && (
                   <Button
                     size="sm"
                     loading={install.isPending}
                     disabled={coreUpdating}
                     title={busy}
-                    onClick={() => install.mutate(repository.id)}
+                    onClick={() => install.mutate(installable.id)}
                   >
                     <DownloadSimpleIcon />
                     {install.isPending ? t.installing : t.install}
@@ -264,6 +264,18 @@ function MarketplaceRow({
                     {isSettling(installation)
                       ? t.states[installation.state]
                       : t.update(newerVersion ?? '')}
+                  </Button>
+                )}
+                {installation && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={coreUpdating || isSettling(installation)}
+                    title={busy}
+                    onClick={() => setUninstalling(true)}
+                  >
+                    <TrashIcon />
+                    {t.uninstall.action}
                   </Button>
                 )}
               </Inline>

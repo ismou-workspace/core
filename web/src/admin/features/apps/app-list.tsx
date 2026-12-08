@@ -17,7 +17,6 @@ import {
   SortableRowList,
   SortableRowListItem,
   Stack,
-  Text,
   TextLink,
   toast,
 } from '@ismou-workspace/ui';
@@ -75,33 +74,30 @@ function InstalledAppUpdate({
   const settling = isSettling(installation);
   if (!offered && !settling && installation.state !== 'incompatible') return null;
   return (
-    <RowCell>
-      <Stack gap="xs">
-        {installation.state === 'incompatible' && (
-          <Badge variant="warning">{t.states.incompatible}</Badge>
-        )}
-        {offered && offered.compatibility !== 'compatible' && (
-          <CompatibilityBadge compatibility={offered.compatibility} core={offered.core} />
-        )}
-        {canUpdate && (settling || offered?.compatibility === 'compatible') && (
-          <Button
-            size="sm"
-            variant="outline"
-            loading={update.isPending || settling}
-            disabled={coreUpdating}
-            title={coreUpdating ? t.coreUpdating : undefined}
-            onClick={() =>
-              update.mutate(installation.appId, {
-                onSuccess: () => onUpdated(installation.appId),
-                onError: (error) => toast.error(t.failed, { description: error.message }),
-              })
-            }
-          >
-            <ArrowsClockwiseIcon />
-            {settling ? t.states[installation.state] : t.update(offered?.version ?? '')}
-          </Button>
-        )}
-      </Stack>
+    <RowCell size="content">
+      {installation.state === 'incompatible' && (
+        <Badge variant="warning">{t.states.incompatible}</Badge>
+      )}
+      {offered && offered.compatibility !== 'compatible' && (
+        <CompatibilityBadge compatibility={offered.compatibility} core={offered.core} />
+      )}
+      {canUpdate && (settling || offered?.compatibility === 'compatible') && (
+        <Button
+          size="sm"
+          loading={update.isPending || settling}
+          disabled={coreUpdating}
+          title={coreUpdating ? t.coreUpdating : undefined}
+          onClick={() =>
+            update.mutate(installation.appId, {
+              onSuccess: () => onUpdated(installation.appId),
+              onError: (error) => toast.error(t.failed, { description: error.message }),
+            })
+          }
+        >
+          <ArrowsClockwiseIcon />
+          {settling ? t.states[installation.state] : t.update(offered?.version ?? '')}
+        </Button>
+      )}
     </RowCell>
   );
 }
@@ -218,28 +214,20 @@ function AppRow({
             />
           </RowCell>
           <RowCell>
-            {app.description && (
-              <Text muted className="line-clamp-1">
-                {app.description}
-              </Text>
-            )}
-            <AppCapabilityBadges app={app} />
+            <AppCapabilityBadges app={app}>
+              {app.assistant && <AssistantBadge key="assistant" inUse={assistantInUse} />}
+              {!app.listed && (
+                <Badge key="unlisted" variant="subtle">
+                  {messages.admin.capabilities.unlisted}
+                </Badge>
+              )}
+              {pendingUpdate && (
+                <Badge key="pending-update" variant="warning">
+                  {t.update.pending}
+                </Badge>
+              )}
+            </AppCapabilityBadges>
           </RowCell>
-          {app.assistant && (
-            <RowCell>
-              <AssistantBadge inUse={assistantInUse} />
-            </RowCell>
-          )}
-          {!app.listed && (
-            <RowCell>
-              <Badge variant="subtle">{messages.admin.capabilities.unlisted}</Badge>
-            </RowCell>
-          )}
-          {pendingUpdate && (
-            <RowCell>
-              <Badge variant="warning">{t.update.pending}</Badge>
-            </RowCell>
-          )}
           {installation && (
             <InstalledAppUpdate
               installation={installation}

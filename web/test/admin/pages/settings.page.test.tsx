@@ -33,7 +33,7 @@ const USED: Invitation = {
   usedBy: { id: '7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d', name: 'Linus' },
 };
 
-function stubGeneralApi(invitations: Invitation[] = []) {
+function stubSignUpApi(invitations: Invitation[] = []) {
   let open = false;
   return stubFetch({
     ...signedIn(ADMINISTRATOR),
@@ -61,10 +61,10 @@ const sentTo = (fetchMock: ReturnType<typeof stubFetch>, method: string, path: s
     ([url, init]) => init?.method === method && String(url).endsWith(path),
   )?.[1];
 
-describe('GeneralPage', () => {
+describe('SignUpSettingsPage', () => {
   it('opens sign-up to anyone', async () => {
-    const fetchMock = stubGeneralApi();
-    renderRoute(CORE_WEB_PATHS.general);
+    const fetchMock = stubSignUpApi();
+    renderRoute(CORE_WEB_PATHS.settings);
 
     const toggle = await screen.findByRole('switch', { name: 'Anyone may sign up' });
     expect(toggle.getAttribute('aria-checked')).toBe('false');
@@ -76,11 +76,13 @@ describe('GeneralPage', () => {
       ),
     );
     await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
+    // Anyone may sign up: invitations have nothing left to do.
+    expect(screen.queryByRole('button', { name: 'Create an invitation' })).toBeNull();
   });
 
   it('creates an invitation, and shows its link once', async () => {
-    const fetchMock = stubGeneralApi();
-    renderRoute(CORE_WEB_PATHS.general);
+    const fetchMock = stubSignUpApi();
+    renderRoute(CORE_WEB_PATHS.settings);
 
     expect(await screen.findByText('No invitation yet.')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Create an invitation' }));
@@ -99,8 +101,8 @@ describe('GeneralPage', () => {
   });
 
   it('refuses an invalid address before calling the API', async () => {
-    const fetchMock = stubGeneralApi();
-    renderRoute(CORE_WEB_PATHS.general);
+    const fetchMock = stubSignUpApi();
+    renderRoute(CORE_WEB_PATHS.settings);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Create an invitation' }));
     const dialog = await screen.findByRole('dialog');
@@ -114,8 +116,8 @@ describe('GeneralPage', () => {
   });
 
   it('lists the invitations, and revokes a pending one', async () => {
-    const fetchMock = stubGeneralApi([PENDING, USED]);
-    renderRoute(CORE_WEB_PATHS.general);
+    const fetchMock = stubSignUpApi([PENDING, USED]);
+    renderRoute(CORE_WEB_PATHS.settings);
 
     expect(await screen.findByText('grace@example.com')).toBeDefined();
     expect(screen.getByText('Pending')).toBeDefined();

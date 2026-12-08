@@ -296,30 +296,27 @@ export function HandlerList({ title, id, app, handles, kinds, types }: HandlerLi
 
 export interface AppCapabilityBadgesProps {
   app: AppCapabilities;
+  /** More of the app's tags, after its capabilities. */
+  children?: ReactNode;
 }
 
 /**
- * What an app may do, in two quiet chips, so a row stays one line however much it asks: how many
+ * What an app may do, in quiet chips, so a row stays one line however much it asks: how many
  * permissions, then how many types it provides (outlined with a database), each naming them on
- * hover. Its details list them in full.
+ * hover, then the row's other tags. Its details list them in full.
  */
-export function AppCapabilityBadges({ app }: AppCapabilityBadgesProps) {
+export function AppCapabilityBadges({ app, children }: AppCapabilityBadgesProps) {
   const t = useMessages().admin;
   const locale = useLocale();
   const permissionText = usePermissionText(app.types);
   const provided = Object.keys(app.provides);
-
-  if (app.permissions.length === 0 && provided.length === 0) {
-    return (
-      <Text muted asChild>
-        <span>{t.permissions.none}</span>
-      </Text>
-    );
-  }
-
   const list = new Intl.ListFormat(locale);
+
   return (
     <BadgeList>
+      {app.permissions.length === 0 && provided.length === 0 && (
+        <Badge variant="subtle">{t.permissions.none}</Badge>
+      )}
       {app.permissions.length > 0 && (
         <Badge
           variant="tag"
@@ -339,6 +336,7 @@ export function AppCapabilityBadges({ app }: AppCapabilityBadgesProps) {
           {t.capabilities.provides(provided.length)}
         </Badge>
       )}
+      {children}
     </BadgeList>
   );
 }

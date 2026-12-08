@@ -102,9 +102,16 @@ export const appRoutes: RouteObject[] = [
                 }),
               },
               {
-                path: CORE_WEB_PATHS.general,
+                path: CORE_WEB_PATHS.settings,
                 lazy: async () => ({
-                  Component: (await import('./admin/pages/general.page')).GeneralPage,
+                  Component: (await import('./admin/pages/sign-up-settings.page'))
+                    .SignUpSettingsPage,
+                }),
+              },
+              {
+                path: CORE_WEB_PATHS.appSettings,
+                lazy: async () => ({
+                  Component: (await import('./admin/pages/app-settings.page')).AppSettingsPage,
                 }),
               },
               {

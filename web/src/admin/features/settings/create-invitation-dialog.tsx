@@ -40,7 +40,7 @@ export interface CreateInvitationDialogProps {
  */
 export function CreateInvitationDialog({ open, onOpenChange }: CreateInvitationDialogProps) {
   const messages = useMessages();
-  const t = messages.admin.general.invitations.create;
+  const t = messages.admin.settings.invitations.create;
   const create = useCreateInvitation();
   const [lifetime, setLifetime] = useState<Lifetime>(7);
   const [emailError, setEmailError] = useState<string>();

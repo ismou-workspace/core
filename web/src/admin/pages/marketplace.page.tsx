@@ -7,7 +7,6 @@ import { AppUpdateDialog } from '../features/apps/app-update-dialog';
 import { useCoreUpdate } from '../features/core-update/use-core-update';
 import { EnrollmentSheet } from '../features/enrollment/enrollment-sheet';
 import { AddRepositoryDialog } from '../features/marketplace/add-repository-dialog';
-import { AppAddressingSettings } from '../features/marketplace/app-addressing-settings';
 import { MarketplaceList } from '../features/marketplace/marketplace-list';
 import { useInstallations } from '../features/marketplace/use-marketplace';
 import { useUpdateReview } from '../features/marketplace/use-update-review';
@@ -47,15 +46,12 @@ export function MarketplacePage() {
         }
       />
       {canRead ? (
-        <>
-          <MarketplaceList
-            canWrite={canWrite}
-            coreUpdating={core.updating}
-            onEnroll={(installation) => setEnrolling(installation.url)}
-            onUpdated={review.awaitUpdate}
-          />
-          <AppAddressingSettings canWrite={canWrite} />
-        </>
+        <MarketplaceList
+          canWrite={canWrite}
+          coreUpdating={core.updating}
+          onEnroll={(installation) => setEnrolling(installation.url)}
+          onUpdated={review.awaitUpdate}
+        />
       ) : (
         <RestrictedNotice description={t.restricted} />
       )}

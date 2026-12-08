@@ -292,7 +292,7 @@ describe('the marketplace page', () => {
           Response.json({ ...ADDRESSING, mode: 'subdomain' }),
       }),
     );
-    renderRoute(CORE_WEB_PATHS.marketplace);
+    renderRoute(CORE_WEB_PATHS.appSettings);
 
     expect(await screen.findByText('For example https://ismou.test/apps/drive')).toBeDefined();
     fireEvent.click(screen.getByRole('radio', { name: 'On subdomains' }));

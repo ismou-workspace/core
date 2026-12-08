@@ -6,6 +6,8 @@ export interface CoreNavigationItem {
   to: string;
   label: string;
   icon: Icon;
+  /** The address its pages share, when it has several (tabs): any of them marks it. */
+  section?: string;
 }
 
 export interface CoreNavigationProps {
@@ -21,8 +23,17 @@ export function CoreNavigation({ label, items }: CoreNavigationProps) {
   return (
     <SidebarNav label={label}>
       <SidebarNavSection>
-        {items.map(({ to, label: itemLabel, icon: Icon }) => (
-          <SidebarNavItem key={to} asChild icon={<Icon />} active={pathname === to}>
+        {items.map(({ to, label: itemLabel, icon: Icon, section }) => (
+          <SidebarNavItem
+            key={to}
+            asChild
+            icon={<Icon />}
+            active={
+              pathname === to ||
+              (section !== undefined &&
+                (pathname === section || pathname.startsWith(`${section}/`)))
+            }
+          >
             <Link to={to}>{itemLabel}</Link>
           </SidebarNavItem>
         ))}

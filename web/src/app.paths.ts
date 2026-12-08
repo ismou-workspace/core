@@ -23,8 +23,10 @@ export const CORE_WEB_PATHS = {
   appearance: `${CORE_ACCOUNT_PAGE_PATH}/appearance`,
   accountDeletion: `${CORE_ACCOUNT_PAGE_PATH}/delete`,
   admin: CORE_ADMIN_PAGE_PATH,
-  /** Sign-up and invitations. */
-  general: `${CORE_ADMIN_PAGE_PATH}/general`,
+  /** The workspace's settings, by tab: sign-up and invitations first. */
+  settings: `${CORE_ADMIN_PAGE_PATH}/settings`,
+  /** Settings › Applications: where the apps Ismou runs live. */
+  appSettings: `${CORE_ADMIN_PAGE_PATH}/settings/apps`,
   accounts: `${CORE_ADMIN_PAGE_PATH}/accounts`,
   /** Where administrators enroll apps: unenrolled apps link here. */
   apps: CORE_ADMIN_APPS_PAGE_PATH,

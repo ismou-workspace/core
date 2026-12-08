@@ -21,7 +21,6 @@ export function useAdminNavigation(): CoreNavigationItem[] {
 
   const items: CoreNavigationItem[] = [];
   if (canReadAccounts) {
-    items.push({ to: CORE_WEB_PATHS.general, label: t.general, icon: GearSixIcon });
     items.push({
       to: CORE_WEB_PATHS.accounts,
       label: translator.entity('account', 2),
@@ -35,6 +34,15 @@ export function useAdminNavigation(): CoreNavigationItem[] {
       icon: SquaresFourIcon,
     });
     items.push({ to: CORE_WEB_PATHS.marketplace, label: t.marketplace, icon: StorefrontIcon });
+  }
+  if (canReadAccounts || canReadApps) {
+    items.push({
+      // Its first tab the account may open.
+      to: canReadAccounts ? CORE_WEB_PATHS.settings : CORE_WEB_PATHS.appSettings,
+      label: t.settings,
+      icon: GearSixIcon,
+      section: CORE_WEB_PATHS.settings,
+    });
   }
   if (canReadLogs) {
     items.push({ to: CORE_WEB_PATHS.logs, label: t.logs, icon: ScrollIcon });
