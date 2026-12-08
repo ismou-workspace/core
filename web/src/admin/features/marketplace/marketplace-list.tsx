@@ -1,4 +1,9 @@
-import type { AppRepository, Installation, InstallationState } from '@ismou-workspace/contracts';
+import type {
+  AppRepository,
+  CoreCompatibility,
+  Installation,
+  InstallationState,
+} from '@ismou-workspace/contracts';
 import {
   AppLogo,
   Badge,
@@ -32,42 +37,50 @@ import {
 import { useState } from 'react';
 import { appAddress } from '../../../shared/apps/app-address';
 import { useMessages } from '../../../translations';
+import { AppUpdatesBar } from './app-updates-bar';
 import { UninstallDialog } from './uninstall-dialog';
 import {
+  isSettling,
   useInstallApp,
   useInstallations,
   useRemoveRepository,
   useRepositories,
   useUpdateInstallation,
-  useUpdateInstallations,
 } from './use-marketplace';
 
-/** The version the repository offers beyond the installed one, if any. */
-function newerVersionOf(
-  repository: AppRepository | undefined,
-  installation: Installation | undefined,
-): string | undefined {
-  const listing = repository?.listing;
-  if (!installation || listing?.status !== 'available') return undefined;
-  const { version } = listing.package;
-  return version !== installation.version ? version : undefined;
-}
-
-const isSettling = ({ state }: Installation) => state === 'installing' || state === 'starting';
-
-const STATE_BADGES: Record<InstallationState, 'info' | 'subtle' | 'tag'> = {
+const STATE_BADGES: Record<InstallationState, 'info' | 'subtle' | 'tag' | 'warning'> = {
   installing: 'info',
   starting: 'info',
   running: 'tag',
   stopped: 'subtle',
   failed: 'subtle',
+  incompatible: 'warning',
 };
+
+/** Why a package doesn't run on this core, beside it: what would fix it. */
+export function CompatibilityBadge({
+  compatibility,
+  core,
+}: {
+  compatibility: CoreCompatibility;
+  core: string | null;
+}) {
+  const t = useMessages().admin.marketplace.compatibility;
+  if (compatibility === 'compatible') return null;
+  return (
+    <Badge variant={compatibility === 'core-outdated' ? 'warning' : 'subtle'}>
+      {compatibility === 'core-outdated' ? t.coreOutdated(core ?? '') : t.appOutdated}
+    </Badge>
+  );
+}
 
 interface MarketplaceRowProps {
   /** The repository offering the app; `undefined` once removed (the app keeps running). */
   repository: AppRepository | undefined;
   installation: Installation | undefined;
   canWrite: boolean;
+  /** Ismou is being updated: nothing is installed, updated nor uninstalled meanwhile. */
+  coreUpdating: boolean;
   onEnroll: (installation: Installation) => void;
   onUpdated: (appId: string) => void;
 }
@@ -76,6 +89,7 @@ function MarketplaceRow({
   repository,
   installation,
   canWrite,
+  coreUpdating,
   onEnroll,
   onUpdated,
 }: MarketplaceRowProps) {
@@ -88,7 +102,9 @@ function MarketplaceRow({
   const listing = repository?.listing;
   const available = listing?.status === 'available' ? listing : undefined;
   const name = installation?.name ?? available?.package.name ?? repository?.url ?? '';
-  const newerVersion = newerVersionOf(repository, installation);
+  const offered = installation?.update;
+  const newerVersion = offered?.compatibility === 'compatible' ? offered.version : undefined;
+  const busy = coreUpdating ? t.coreUpdating : undefined;
   const mayEnroll = installation?.state === 'running' && !installation.enrolled;
 
   const actions: EntityMenuAction[] = [
@@ -102,12 +118,13 @@ function MarketplaceRow({
           },
         ]
       : []),
-    ...(installation && canWrite && !newerVersion
+    ...(installation && canWrite && !offered
       ? [
           {
             id: 'restart',
             label: t.restart,
             icon: <ArrowClockwiseIcon />,
+            disabled: coreUpdating || isSettling(installation),
             onSelect: () => update.mutate(installation.appId),
           },
         ]
@@ -130,6 +147,7 @@ function MarketplaceRow({
             label: t.uninstall.action,
             icon: <TrashIcon />,
             destructive: true,
+            disabled: coreUpdating || isSettling(installation),
             onSelect: () => setUninstalling(true),
           },
         ]
@@ -191,6 +209,15 @@ function MarketplaceRow({
                 </Badge>
               )}
               {repository?.builtIn && <Badge variant="subtle">{t.builtIn}</Badge>}
+              {!installation && available && (
+                <CompatibilityBadge
+                  compatibility={available.compatibility}
+                  core={available.package.core}
+                />
+              )}
+              {offered && (
+                <CompatibilityBadge compatibility={offered.compatibility} core={offered.core} />
+              )}
               {(installation?.version ?? available?.package.version) && (
                 <Badge variant="subtle">
                   {t.version(installation?.version ?? available?.package.version ?? '')}
@@ -201,14 +228,16 @@ function MarketplaceRow({
           {canWrite && (
             <RowCell>
               <Inline gap="sm" wrap>
-                {!installation && available && repository && (
+                {!installation && available?.compatibility === 'compatible' && repository && (
                   <Button
                     size="sm"
                     loading={install.isPending}
+                    disabled={coreUpdating}
+                    title={busy}
                     onClick={() => install.mutate(repository.id)}
                   >
                     <DownloadSimpleIcon />
-                    {t.install}
+                    {install.isPending ? t.installing : t.install}
                   </Button>
                 )}
                 {mayEnroll && (
@@ -217,10 +246,12 @@ function MarketplaceRow({
                     {t.enroll}
                   </Button>
                 )}
-                {installation && newerVersion && (
+                {installation && (newerVersion || isSettling(installation)) && (
                   <Button
                     size="sm"
                     loading={update.isPending || isSettling(installation)}
+                    disabled={coreUpdating}
+                    title={busy}
                     onClick={() =>
                       update.mutate(installation.appId, {
                         onSuccess: () => onUpdated(installation.appId),
@@ -228,7 +259,9 @@ function MarketplaceRow({
                     }
                   >
                     <ArrowsClockwiseIcon />
-                    {t.update(newerVersion)}
+                    {isSettling(installation)
+                      ? t.states[installation.state]
+                      : t.update(newerVersion ?? '')}
                   </Button>
                 )}
               </Inline>
@@ -254,6 +287,8 @@ function MarketplaceRow({
 
 export interface MarketplaceListProps {
   canWrite: boolean;
+  /** Ismou is being updated: apps wait until it is back. */
+  coreUpdating: boolean;
   /** Enrolls an installed app again (an administrator revoked it). */
   onEnroll: (installation: Installation) => void;
   /** An app was updated: its new version is on its way. */
@@ -261,14 +296,18 @@ export interface MarketplaceListProps {
 }
 
 /**
- * The apps of the trusted repositories, with what runs of them, and the installed apps left.
- * With several updates waiting, one button updates them all.
+ * The apps of the trusted repositories, Ismou's own first, with what runs of them, and the
+ * installed apps left. From one update waiting on, a bar updates them all.
  */
-export function MarketplaceList({ canWrite, onEnroll, onUpdated }: MarketplaceListProps) {
+export function MarketplaceList({
+  canWrite,
+  coreUpdating,
+  onEnroll,
+  onUpdated,
+}: MarketplaceListProps) {
   const t = useMessages().admin.marketplace;
   const repositories = useRepositories();
   const installations = useInstallations();
-  const updateAll = useUpdateInstallations();
 
   if (repositories.isPending || installations.isPending) {
     return <RowListSkeleton label={t.loading} rows={3} media="square" badges={2} />;
@@ -303,28 +342,14 @@ export function MarketplaceList({ canWrite, onEnroll, onUpdated }: MarketplaceLi
       />
     );
   }
-  const updatable = rows.flatMap(({ repository, installation }) =>
-    installation && !isSettling(installation) && newerVersionOf(repository, installation)
-      ? [installation.appId]
-      : [],
-  );
   return (
     <Stack gap="md">
-      {canWrite && updatable.length > 1 && (
-        <Stack gap="sm">
-          <Inline justify="end">
-            <Button
-              size="sm"
-              loading={updateAll.isPending}
-              onClick={() => updateAll.mutate({ appIds: updatable, onUpdated })}
-            >
-              <ArrowsClockwiseIcon />
-              {t.updateAll(updatable.length)}
-            </Button>
-          </Inline>
-          <ErrorAlert title={t.failed} error={updateAll.error} />
-        </Stack>
-      )}
+      <AppUpdatesBar
+        installations={installations.data.installations}
+        canWrite={canWrite}
+        coreUpdating={coreUpdating}
+        onUpdated={onUpdated}
+      />
       <RowList aria-label={t.title}>
         {rows.map(({ key, repository, installation }) => (
           <MarketplaceRow
@@ -332,6 +357,7 @@ export function MarketplaceList({ canWrite, onEnroll, onUpdated }: MarketplaceLi
             repository={repository}
             installation={installation}
             canWrite={canWrite}
+            coreUpdating={coreUpdating}
             onEnroll={onEnroll}
             onUpdated={onUpdated}
           />

@@ -57,6 +57,11 @@ export interface AccountServiceOptions {
   avatarFiles: AvatarFiles;
   /** Tells the enrolled apps an account is gone, so they drop its data (never throws). */
   notifyAppsOfDeletion: (accountId: string) => void;
+  /**
+   * Tells the enrolled apps an account's name, email, avatar or language changed, so their
+   * sessions take it at once (never throws nor waits).
+   */
+  notifyAppsOfUpdate: (accountId: string) => void;
   /** Writes to the activity log (never throws). */
   recordActivity: RecordActivity;
   /**
@@ -73,6 +78,7 @@ export function createAccountService({
   revokeOtherBrowserSessions,
   avatarFiles,
   notifyAppsOfDeletion,
+  notifyAppsOfUpdate,
   recordActivity,
 }: AccountServiceOptions) {
   /** Verified against for unknown emails too, so timing does not reveal which emails exist. */
@@ -117,6 +123,7 @@ export function createAccountService({
   function replaceAvatar(account: Account, avatar: AvatarReference): AccountWithPermissions {
     accounts.update(account.id, { avatar });
     discardAvatar(account);
+    notifyAppsOfUpdate(account.id);
     return getWithPermissions(account.id);
   }
 
@@ -229,12 +236,13 @@ export function createAccountService({
     },
 
     /**
-     * The account's own preferences. Apps see them in the next ID token they get (claims), the
-     * core's web client at once.
+     * The account's own preferences: the core's web client takes them at once, and the apps,
+     * told, at their next request (their sessions' new ID tokens carry them).
      */
     updatePreferences(accountId: string, update: AccountPreferencesUpdate): AccountPreferences {
       getWithPermissions(accountId);
       accounts.update(accountId, update);
+      notifyAppsOfUpdate(accountId);
       const preferences = accounts.findPreferences(accountId);
       if (!preferences) throw new HTTPException(404, { message: 'Account not found.' });
       return preferences;
@@ -245,6 +253,7 @@ export function createAccountService({
       getWithPermissions(accountId);
       if (email !== undefined) assertEmailAvailable(email, accountId);
       accounts.update(accountId, { name, email });
+      notifyAppsOfUpdate(accountId);
       recordActivity({
         action: 'account:profile-updated',
         accountId,

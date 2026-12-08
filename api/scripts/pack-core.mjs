@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+/**
+ * Packs the built core for its updates (docs/architecture/core-updates.md of the SDK): its
+ * bundle, a `.tar.gz` laid out like the image's `/app` (`dist/server.mjs`, `drizzle/`, `web/`,
+ * `version.json`; the image gives the native modules), and its release file (`ismou-core.json`)
+ * naming it. Built already (`pnpm build`).
+ *
+ * Usage: node scripts/pack-core.mjs <output folder> --bundle-base <url> [--notes <url>]
+ */
+import { createHash } from 'node:crypto';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { c as createTar } from 'tar';
+
+/** `CORE_RUNTIME` of `@ismou-workspace/contracts`: what the image gives the core's versions. */
+const RUNTIME = 1;
+const RELEASE_FILE = 'ismou-core.json';
+const API = resolve(import.meta.dirname, '..');
+const REPOSITORY = resolve(API, '..');
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { 'bundle-base': { type: 'string' }, notes: { type: 'string' } },
+});
+const [outArgument] = positionals;
+const base = values['bundle-base'];
+if (!outArgument || !base) {
+  console.error('Usage: pack-core <output folder> --bundle-base <url> [--notes <url>]');
+  process.exit(1);
+}
+const outFolder = resolve(outArgument);
+const { version } = JSON.parse(await readFile(join(REPOSITORY, 'package.json'), 'utf8'));
+
+const staging = await mkdtemp(join(tmpdir(), 'ismou-core-'));
+try {
+  await mkdir(join(staging, 'dist'));
+  for (const file of ['server.mjs', 'server.mjs.map']) {
+    await cp(join(API, 'dist', file), join(staging, 'dist', file));
+  }
+  await cp(join(API, 'drizzle'), join(staging, 'drizzle'), { recursive: true });
+  await cp(join(REPOSITORY, 'web', 'dist'), join(staging, 'web'), { recursive: true });
+  await writeFile(join(staging, 'version.json'), `${JSON.stringify({ version })}\n`);
+
+  await mkdir(outFolder, { recursive: true });
+  const bundleName = `ismou-core-${version}.tar.gz`;
+  const bundleFile = join(outFolder, bundleName);
+  await createTar({ gzip: true, file: bundleFile, cwd: staging, portable: true }, [
+    'dist',
+    'drizzle',
+    'web',
+    'version.json',
+  ]);
+  const sha256 = createHash('sha256')
+    .update(await readFile(bundleFile))
+    .digest('hex');
+  const release = {
+    version,
+    runtime: RUNTIME,
+    ...(values.notes ? { notes: values.notes } : {}),
+    bundle: {
+      url: new URL(bundleName, base.endsWith('/') ? base : `${base}/`).href,
+      sha256,
+    },
+  };
+  await writeFile(join(outFolder, RELEASE_FILE), `${JSON.stringify(release, null, 2)}\n`);
+  console.info(`Ismou ${version}: ${bundleFile} (sha256 ${sha256})`);
+} finally {
+  await rm(staging, { recursive: true, force: true });
+}

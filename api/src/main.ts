@@ -3,6 +3,7 @@ import { createLogger, startHttpServer } from '@ismou-workspace/server-kit';
 import { createCoreApp } from './core.app';
 import { loadCoreConfig } from './core.config';
 import { openCoreDatabase } from './database/core-database';
+import { READY_MESSAGE } from './modules/core-update/launcher.protocol';
 import { createAppSupervisor } from './modules/marketplace/app-process.supervisor';
 
 const logger = createLogger({ name: 'core' });
@@ -21,6 +22,8 @@ const server = startHttpServer({
     close();
   },
 });
+// Under the image's launcher, the core tells it once it listens: a new version started.
+(server as Server).once('listening', () => process.send?.({ type: READY_MESSAGE }));
 // WebSockets reach the apps the core runs (Notes edits together over one); the core has none.
 (server as Server).on('upgrade', (request, socket, head) => {
   if (!app.upgrade(request, socket, head)) socket.destroy();

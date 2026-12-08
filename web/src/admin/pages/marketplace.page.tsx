@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { useHasPermission } from '../../shared/session/use-current-account';
 import { useMessages } from '../../translations';
 import { AppUpdateDialog } from '../features/apps/app-update-dialog';
+import { useCoreUpdate } from '../features/core-update/use-core-update';
 import { EnrollmentSheet } from '../features/enrollment/enrollment-sheet';
 import { AddRepositoryDialog } from '../features/marketplace/add-repository-dialog';
 import { AppAddressingSettings } from '../features/marketplace/app-addressing-settings';
-import { AutomaticUpdateSettings } from '../features/marketplace/automatic-update-settings';
 import { MarketplaceList } from '../features/marketplace/marketplace-list';
 import { useInstallations } from '../features/marketplace/use-marketplace';
 import { useUpdateReview } from '../features/marketplace/use-update-review';
@@ -26,6 +26,7 @@ export function MarketplacePage() {
   /** The URL of the installed app being enrolled again (it was revoked). */
   const [enrolling, setEnrolling] = useState<string>();
   const installations = useInstallations();
+  const core = useCoreUpdate({ enabled: canRead });
   const review = useUpdateReview({
     enabled: canWrite,
     installations: installations.data?.installations,
@@ -49,10 +50,10 @@ export function MarketplacePage() {
         <>
           <MarketplaceList
             canWrite={canWrite}
+            coreUpdating={core.updating}
             onEnroll={(installation) => setEnrolling(installation.url)}
             onUpdated={review.awaitUpdate}
           />
-          <AutomaticUpdateSettings canWrite={canWrite} />
           <AppAddressingSettings canWrite={canWrite} />
         </>
       ) : (

@@ -8,13 +8,13 @@ import {
   type AppPackage,
   type AppRepository,
   type AppRepositoryInput,
-  type AppUpdatePolicy,
+  type CoreCompatibility,
+  coreCompatibility,
   INSTALLED_APPS_PATH,
   type Installation,
   type InstallationState,
   InvalidRepositoryUrlError,
   installedAppUrl,
-  isPatchRelease,
   MARKETPLACE_API_PATHS,
   repositoryFilesUrl,
   repositoryFileUrl,
@@ -40,8 +40,6 @@ const RESERVED_APP_IDS = new Set(['core', 'oidc']);
 const INSTALLED_APP_PATH = new RegExp(`^${INSTALLED_APPS_PATH}/([a-z][a-z0-9-]{1,31})(?:/|$)`);
 /** How long the check of subdomains waits for the core to answer itself. */
 const PROBE_TIMEOUT_MS = 10_000;
-/** How often the core looks for apps' patch releases, while automatic updates are on. */
-const AUTOMATIC_UPDATE_INTERVAL_MS = 15 * 60 * 1000;
 /** Repositories change rarely: what they offer is read again after this long. */
 const LISTING_TTL_MS = 5 * 60 * 1000;
 
@@ -52,13 +50,20 @@ type Listing = AppRepository['listing'];
  * enrolled, or why that failed.
  */
 interface Job {
-  state: Extract<InstallationState, 'installing' | 'starting' | 'failed'>;
+  state: Extract<InstallationState, 'installing' | 'starting' | 'failed' | 'incompatible'>;
   error: string | null;
 }
 
 export interface MarketplaceServiceOptions {
   /** The core's public URL: installed apps live under it (`installedAppUrl`). */
   coreUrl: string;
+  /** The core's version: an app runs only if built for it (`coreCompatibility`). */
+  coreVersion: string;
+  /**
+   * Whether the core is being updated: apps are neither installed, updated nor uninstalled
+   * meanwhile (it restarts them all).
+   */
+  coreUpdating?: () => boolean;
   /** Where the apps the core runs reach it, on the loopback interface (`http://127.0.0.1:4000`). */
   coreInternalUrl: string;
   repositories: AppRepositoryRepository;
@@ -90,12 +95,18 @@ export interface MarketplaceServiceOptions {
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/** The core version a package was built for; none for a package of format 1, never recorded. */
+const builtForOf = (appPackage: AppPackage): string | null =>
+  (appPackage as Partial<AppPackage>).core ?? null;
+
 /**
  * The marketplace (docs/architecture/marketplace.md): the repositories administrators trust, and
  * the apps the core runs from them: downloaded, unpacked, started, enrolled.
  */
 export function createMarketplaceService({
   coreUrl,
+  coreVersion,
+  coreUpdating = () => false,
   coreInternalUrl,
   repositories,
   installations,
@@ -107,7 +118,7 @@ export function createMarketplaceService({
   builtInRepositories,
   recordActivity,
   logger,
-  now = Date.now,
+  now = () => Date.now(),
 }: MarketplaceServiceOptions) {
   const listings = new Map<string, { listing: Listing; readAt: number }>();
   const jobs = new Map<string, Job>();
@@ -121,9 +132,39 @@ export function createMarketplaceService({
       return url;
     }
   };
-  const builtInFiles = new Set(builtInRepositories.map(filesUrlOf));
+  const builtInFiles = builtInRepositories.map(filesUrlOf);
   const isBuiltIn = (repository: AppRepositoryRecord) =>
-    builtInFiles.has(filesUrlOf(repository.url));
+    builtInFiles.includes(filesUrlOf(repository.url));
+  /** Ismou's own apps first, in their file's order; then the others, as they were added. */
+  const listOrder = (repository: AppRepositoryRecord) => {
+    const index = builtInFiles.indexOf(filesUrlOf(repository.url));
+    return index === -1 ? builtInFiles.length : index;
+  };
+
+  /** Whether a package runs on this core. */
+  function compatibilityOf(appPackage: AppPackage): CoreCompatibility {
+    const builtFor = builtForOf(appPackage);
+    return builtFor ? coreCompatibility(builtFor, coreVersion) : 'app-outdated';
+  }
+
+  /** Why a package doesn't run on this core, for administrators. */
+  function incompatibilityReason(appPackage: AppPackage): string {
+    const builtFor = builtForOf(appPackage);
+    const app = `${appPackage.name} ${appPackage.version}`;
+    if (!builtFor) {
+      return `${app} was packed for an older Ismou: its repository must publish a new release.`;
+    }
+    return compatibilityOf(appPackage) === 'core-outdated'
+      ? `${app} is built for Ismou ${builtFor}: update Ismou first (this one is ${coreVersion}).`
+      : `${app} is built for Ismou ${builtFor}, which Ismou ${coreVersion} no longer runs: its repository must publish a new release.`;
+  }
+
+  /** Refused while the core is being updated: it restarts every app. */
+  function checkCoreIdle() {
+    if (coreUpdating()) {
+      throw new HTTPException(409, { message: 'Ismou is being updated: wait until it is back.' });
+    }
+  }
 
   /**
    * Lists the built-in repositories an administrator didn't add already (by any address of the
@@ -239,6 +280,7 @@ export function createMarketplaceService({
               status: 'available',
               package: appPackage,
               iconUrl: appPackage.icon ? repositoryFileUrl(repository.url, appPackage.icon) : null,
+              compatibility: compatibilityOf(appPackage),
             }
           : {
               status: 'unavailable',
@@ -255,7 +297,20 @@ export function createMarketplaceService({
   async function availablePackage(repository: AppRepositoryRecord): Promise<AppPackage> {
     const listing = await readListing(repository, true);
     if (listing.status !== 'available') throw new HTTPException(502, { message: listing.reason });
+    if (listing.compatibility !== 'compatible') {
+      throw new HTTPException(409, { message: incompatibilityReason(listing.package) });
+    }
     return listing.package;
+  }
+
+  /** What the repository of an installed app offers beyond it, from what was read of it. */
+  function updateOf(record: InstallationRecord): Installation['update'] {
+    if (!record.repositoryId) return null;
+    const listing = listings.get(record.repositoryId)?.listing;
+    if (listing?.status !== 'available' || listing.package.id !== record.appId) return null;
+    const offered = listing.package;
+    if (offered.bundle.sha256 === record.package.bundle.sha256) return null;
+    return { version: offered.version, core: offered.core, compatibility: listing.compatibility };
   }
 
   const toRepository = async (
@@ -278,6 +333,8 @@ export function createMarketplaceService({
       repositoryId: record.repositoryId,
       name: record.package.name,
       version: record.package.version,
+      core: builtForOf(record.package),
+      update: updateOf(record),
       url,
       state: job?.state ?? running?.state ?? 'stopped',
       error: job?.error ?? running?.error ?? null,
@@ -318,6 +375,11 @@ export function createMarketplaceService({
     const { appId } = record;
     const { sha256 } = appPackage.bundle;
     const { bundles } = requireRuntime();
+    if (compatibilityOf(appPackage) !== 'compatible') {
+      // Built for another core (the core was updated past it): it waits for its own update.
+      jobs.set(appId, { state: 'incompatible', error: incompatibilityReason(appPackage) });
+      return;
+    }
     jobs.set(appId, { state: 'installing', error: null });
     try {
       if (!bundles.has(appId, sha256)) {
@@ -370,46 +432,14 @@ export function createMarketplaceService({
     jobs.delete(appId);
   }
 
-  /**
-   * While automatic updates are on, runs the patch release (`0.7.0` → `0.7.1`) each installed
-   * app's repository offers, if any: as an administrator's update does, its manifest widening
-   * its trust waiting for approval. Other releases wait for an administrator. One app failing
-   * stops none of the others.
-   */
-  async function applyPatchReleases() {
-    if (!runtime || !settings.automaticUpdates()) return;
-    for (const record of installations.list()) {
-      const { appId } = record;
-      const state = jobs.get(appId)?.state;
-      if (state === 'installing' || state === 'starting' || !record.repositoryId) continue;
-      const repository = repositories.find(record.repositoryId);
-      if (!repository) continue;
-      try {
-        const listing = await readListing(repository, true);
-        if (listing.status !== 'available') continue;
-        const appPackage = listing.package;
-        if (appPackage.id !== appId) continue;
-        if (!isPatchRelease(record.package.version, appPackage.version)) continue;
-        recordActivity({
-          action: 'app:installed',
-          appId,
-          details: {
-            name: appPackage.name,
-            version: appPackage.version,
-            url: appUrlOf(appId),
-            automatic: true,
-          },
-        });
-        await deploy(record, appPackage, repository.url, undefined);
-      } catch (error) {
-        logger.warn({ err: error, appId }, 'Could not apply a patch release');
-      }
-    }
-  }
-
   return {
     async listRepositories(): Promise<AppRepository[]> {
-      return Promise.all(repositories.list().map((repository) => toRepository(repository)));
+      const ordered = repositories
+        .list()
+        .map((repository, added) => ({ repository, added }))
+        .sort((a, b) => listOrder(a.repository) - listOrder(b.repository) || a.added - b.added)
+        .map(({ repository }) => repository);
+      return Promise.all(ordered.map((repository) => toRepository(repository)));
     },
 
     /** Adds a repository: the core will run what it publishes, so administrators trust it. */
@@ -449,13 +479,22 @@ export function createMarketplaceService({
       });
     },
 
-    listInstallations(): Installation[] {
+    /** The installed apps, with the update their repository offers (read again every few minutes). */
+    async listInstallations(): Promise<Installation[]> {
+      const records = installations.list();
+      await Promise.all(
+        records.map(async ({ repositoryId }) => {
+          const repository = repositoryId ? repositories.find(repositoryId) : undefined;
+          if (repository) await readListing(repository).catch(() => undefined);
+        }),
+      );
       return installations.list().map(toInstallation);
     },
 
     /** Installs a repository's app: downloaded, started and enrolled in the background. */
     async install(repositoryId: string, installedBy: string): Promise<Installation> {
       requireRuntime();
+      checkCoreIdle();
       const repository = getRepository(repositoryId);
       const appPackage = await availablePackage(repository);
       if (RESERVED_APP_IDS.has(appPackage.id)) {
@@ -498,6 +537,7 @@ export function createMarketplaceService({
      */
     async update(appId: string, updatedBy: string): Promise<Installation> {
       requireRuntime();
+      checkCoreIdle();
       const record = getInstallation(appId);
       checkIdle(appId);
       const repository = record.repositoryId ? repositories.find(record.repositoryId) : undefined;
@@ -530,6 +570,7 @@ export function createMarketplaceService({
      * `deleteData` its data and its files on the core too.
      */
     async uninstall(appId: string, deleteData: boolean, uninstalledBy: string) {
+      checkCoreIdle();
       const record = getInstallation(appId);
       checkIdle(appId);
       if (isEnrolledHere(appId)) {
@@ -558,31 +599,18 @@ export function createMarketplaceService({
       }
     },
 
-    /** Whether the core installs the apps' patch releases by itself. */
-    updatePolicy(): AppUpdatePolicy {
-      return { automatic: settings.automaticUpdates() };
+    /** Whether apps are being installed, updated or started: the core isn't updated meanwhile. */
+    busy(): boolean {
+      return [...jobs.values()].some(({ state }) => state === 'installing' || state === 'starting');
     },
 
-    setUpdatePolicy(automatic: boolean, changedBy: string): AppUpdatePolicy {
-      if (automatic !== settings.automaticUpdates()) {
-        settings.setAutomaticUpdates(automatic, changedBy);
-        recordActivity({
-          action: 'admin:marketplace-updated',
-          accountId: changedBy,
-          details: { automaticUpdates: automatic },
-        });
-      }
-      return { automatic };
-    },
-
-    applyPatchReleases,
-
-    /** Looks for patch releases every so often, while the server runs. */
-    scheduleAutomaticUpdates(): () => void {
-      const check = () => void applyPatchReleases();
-      const timer = setInterval(check, AUTOMATIC_UPDATE_INTERVAL_MS);
-      timer.unref();
-      return () => clearInterval(timer);
+    /** The installed apps that wouldn't run on core `version` (another breaking line). */
+    incompatibleWith(version: string): { appId: string; name: string }[] {
+      return installations.list().flatMap(({ appId, package: appPackage }) => {
+        const builtFor = builtForOf(appPackage);
+        const compatible = builtFor && coreCompatibility(builtFor, version) === 'compatible';
+        return compatible ? [] : [{ appId, name: appPackage.name }];
+      });
     },
 
     /** How the core addresses the apps it runs. */
@@ -601,6 +629,7 @@ export function createMarketplaceService({
      */
     async setAddressing(mode: AppAddressingMode, changedBy: string): Promise<AppAddressing> {
       if (mode !== settings.appAddressing()) {
+        checkCoreIdle();
         for (const { appId } of installations.list()) checkIdle(appId);
         if (mode === 'subdomain') {
           await checkSubdomains(installations.list().map(({ appId }) => appId));

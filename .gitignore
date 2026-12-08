@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# What the core's bundle is packed into for a release (`pnpm package`).
+release/
 # The servers' data: databases, and the apps the core installed.
 data/
 *.db

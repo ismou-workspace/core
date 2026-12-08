@@ -1,22 +1,21 @@
 import type {
   AppAddressingMode,
   AppRepositoryInput,
-  AppUpdatePolicy,
   Installation,
 } from '@ismou-workspace/contracts';
+import { toast } from '@ismou-workspace/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { LAUNCHER_QUERY_KEY } from '../../../shared/frame/use-launcher';
+import { useMessages } from '../../../translations';
 import {
   addRepository,
   fetchAppAddressing,
   fetchInstallations,
   fetchRepositories,
-  fetchUpdatePolicy,
   installApp,
   removeRepository,
   setAppAddressing,
-  setUpdatePolicy,
   uninstallApp,
   updateInstallation,
 } from '../../api/marketplace.api';
@@ -26,11 +25,12 @@ const MARKETPLACE_QUERY_KEY = ['marketplace'] as const;
 const REPOSITORIES_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'repositories'] as const;
 const INSTALLATIONS_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'installations'] as const;
 const ADDRESSING_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'addressing'] as const;
-const UPDATE_POLICY_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'update-policy'] as const;
 /** While an app is being installed or starts, how often its state is asked again. */
 const INSTALLING_REFRESH_MS = 2_000;
 
-const isSettling = ({ state }: Installation) => state === 'installing' || state === 'starting';
+/** An app being downloaded or started: nothing else is done to it, nor to the core, meanwhile. */
+export const isSettling = ({ state }: Installation) =>
+  state === 'installing' || state === 'starting';
 
 export function useRepositories() {
   return useQuery({
@@ -41,9 +41,11 @@ export function useRepositories() {
 
 /**
  * The installed apps, asked again while one of them settles. Once settled, it is enrolled: the
- * apps and the launcher show it.
+ * apps and the launcher show it, and a toast tells how it went (one per app and version, however
+ * many lists watch it).
  */
 export function useInstallations() {
+  const t = useMessages().admin.updates;
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: INSTALLATIONS_QUERY_KEY,
@@ -51,8 +53,10 @@ export function useInstallations() {
     refetchInterval: (query) =>
       query.state.data?.installations.some(isSettling) ? INSTALLING_REFRESH_MS : false,
   });
-  const settling = query.data?.installations.some(isSettling) ?? false;
+  const installations = query.data?.installations;
+  const settling = installations?.some(isSettling) ?? false;
   const wasSettling = useRef(false);
+  const previous = useRef<ReadonlyMap<string, Installation>>(new Map());
   useEffect(() => {
     if (wasSettling.current && !settling) {
       void queryClient.invalidateQueries({ queryKey: ENROLLED_APPS_QUERY_KEY });
@@ -60,6 +64,25 @@ export function useInstallations() {
     }
     wasSettling.current = settling;
   }, [settling, queryClient]);
+  useEffect(() => {
+    if (!installations) return;
+    for (const installation of installations) {
+      const before = previous.current.get(installation.appId);
+      if (!before || !isSettling(before) || isSettling(installation)) continue;
+      const id = `installation-${installation.appId}-${installation.version}`;
+      if (installation.state === 'running') {
+        toast.success(t.updated(installation.name, installation.version), { id });
+      } else if (installation.state === 'failed') {
+        toast.error(t.failedNamed(installation.name), {
+          id,
+          description: installation.error ?? undefined,
+        });
+      }
+    }
+    previous.current = new Map(
+      installations.map((installation) => [installation.appId, installation]),
+    );
+  }, [installations, t]);
   return query;
 }
 
@@ -98,8 +121,9 @@ export function useUpdateInstallation() {
 }
 
 /**
- * Updates several apps, one after the other (each restarts its server), telling each one as it
- * goes (`onUpdated`). Stops at the first refusal, the apps before it updated.
+ * Updates several apps, asked one after the other (each then restarts its server in the
+ * background), telling each one as it goes (`onUpdated`). Stops at the first refusal, the apps
+ * before it on their way.
  */
 export function useUpdateInstallations() {
   const refresh = useRefreshMarketplace();
@@ -146,31 +170,5 @@ export function useSetAppAddressing() {
   return useMutation({
     mutationFn: (mode: AppAddressingMode) => setAppAddressing(mode),
     onSuccess: refresh,
-  });
-}
-
-/** Whether Ismou installs the apps' patch releases by itself. */
-export function useUpdatePolicy() {
-  return useQuery({
-    queryKey: UPDATE_POLICY_QUERY_KEY,
-    queryFn: ({ signal }) => fetchUpdatePolicy(signal),
-  });
-}
-
-/** Turns automatic updates on or off: shown switched at once, back as it was if that fails. */
-export function useSetUpdatePolicy() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: setUpdatePolicy,
-    onMutate: async (automatic) => {
-      await queryClient.cancelQueries({ queryKey: UPDATE_POLICY_QUERY_KEY });
-      const previous = queryClient.getQueryData<AppUpdatePolicy>(UPDATE_POLICY_QUERY_KEY);
-      queryClient.setQueryData<AppUpdatePolicy>(UPDATE_POLICY_QUERY_KEY, { automatic });
-      return { previous };
-    },
-    onError: (_error, _automatic, context) => {
-      if (context?.previous) queryClient.setQueryData(UPDATE_POLICY_QUERY_KEY, context.previous);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: UPDATE_POLICY_QUERY_KEY }),
   });
 }

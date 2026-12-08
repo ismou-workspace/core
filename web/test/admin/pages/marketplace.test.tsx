@@ -2,6 +2,8 @@ import {
   type AppAddressing,
   type AppRepository,
   CORE_API_PATHS,
+  CORE_UPDATE_API_PATHS,
+  type CoreStatus,
   type EnrolledApp,
   type Installation,
   MARKETPLACE_API_PATHS,
@@ -30,10 +32,13 @@ const REPOSITORY: AppRepository = {
       name: 'Notes',
       description: 'Quick notes.',
       version: '1.1.0',
+      core: '0.11.0',
+      format: 2,
       runtime: 1,
       bundle: { url: 'notes-1.1.0.tar.gz', sha256: 'a'.repeat(64) },
     },
     iconUrl: null,
+    compatibility: 'compatible',
   },
 };
 
@@ -42,6 +47,8 @@ const INSTALLATION: Installation = {
   repositoryId: 'repository-1',
   name: 'Notes',
   version: '1.0.0',
+  core: '0.11.0',
+  update: { version: '1.1.0', core: '0.11.0', compatibility: 'compatible' },
   url: 'https://ismou.test/apps/notes',
   state: 'running',
   error: null,
@@ -61,10 +68,13 @@ const TASKS_REPOSITORY: AppRepository = {
       name: 'Tasks',
       description: 'Things to do.',
       version: '2.1.0',
+      core: '0.11.0',
+      format: 2,
       runtime: 1,
       bundle: { url: 'tasks-2.1.0.tar.gz', sha256: 'b'.repeat(64) },
     },
     iconUrl: null,
+    compatibility: 'compatible',
   },
 };
 
@@ -74,6 +84,7 @@ const TASKS: Installation = {
   repositoryId: 'repository-2',
   name: 'Tasks',
   version: '2.0.0',
+  update: { version: '2.1.0', core: '0.11.0', compatibility: 'compatible' },
   url: 'https://ismou.test/apps/tasks',
   enrolled: true,
 };
@@ -102,6 +113,15 @@ const ADDRESSING: AppAddressing = {
   examples: { path: 'https://ismou.test/apps/drive', subdomain: 'https://drive.ismou.test' },
 };
 
+/** Ismou, up to date and idle. */
+const CORE: CoreStatus = {
+  version: '0.11.0',
+  updatable: true,
+  release: { status: 'up-to-date' },
+  update: { state: 'idle', version: null, error: null },
+  lastUpdate: null,
+};
+
 const updatesOf = (fetchMock: ReturnType<typeof stubFetch>) =>
   fetchMock.mock.calls
     .filter(([url, init]) => init?.method === 'PUT' && String(url).includes('/installations/'))
@@ -113,7 +133,7 @@ const routes = (installations: Installation[], extra: StubbedRoutes = {}): Stubb
     Response.json({ repositories: [REPOSITORY] }),
   [`GET ${MARKETPLACE_API_PATHS.installations}`]: () => Response.json({ installations }),
   [`GET ${MARKETPLACE_API_PATHS.addressing}`]: () => Response.json(ADDRESSING),
-  [`GET ${MARKETPLACE_API_PATHS.updatePolicy}`]: () => Response.json({ automatic: false }),
+  [`GET ${CORE_UPDATE_API_PATHS.update}`]: () => Response.json(CORE),
   ...extra,
 });
 
@@ -150,8 +170,9 @@ describe('the marketplace page', () => {
 
     expect(await screen.findByText('Not enrolled')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Update to 1.1.0' })).toBeDefined();
-    // One update alone: nothing to update all at once.
-    expect(screen.queryByRole('button', { name: /^Update all/ })).toBeNull();
+    // One update alone still has its bar.
+    expect(screen.getByText('An update is available')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Update' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Enroll' }));
 
     expect(await screen.findByText('Not reachable.')).toBeDefined();
@@ -165,10 +186,21 @@ describe('the marketplace page', () => {
 
   it('says why an app failed, and starts it again', async () => {
     const fetchMock = stubFetch(
-      routes([{ ...INSTALLATION, version: '1.1.0', state: 'failed', error: 'No database here.' }], {
-        'PUT /api/marketplace/installations/notes': () =>
-          Response.json({ ...INSTALLATION, state: 'starting' }, { status: 202 }),
-      }),
+      routes(
+        [
+          {
+            ...INSTALLATION,
+            version: '1.1.0',
+            update: null,
+            state: 'failed',
+            error: 'No database here.',
+          },
+        ],
+        {
+          'PUT /api/marketplace/installations/notes': () =>
+            Response.json({ ...INSTALLATION, state: 'starting' }, { status: 202 }),
+        },
+      ),
     );
     renderRoute(CORE_WEB_PATHS.marketplace);
 
@@ -196,7 +228,8 @@ describe('the marketplace page', () => {
     });
     renderRoute(CORE_WEB_PATHS.marketplace);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Update all (2)' }));
+    expect(await screen.findByText('2 updates are available')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Update all' }));
 
     await vi.waitFor(() => expect(updatesOf(fetchMock)).toEqual(['notes', 'tasks']));
   });
@@ -210,7 +243,7 @@ describe('the marketplace page', () => {
         ? { ...INSTALLATION, enrolled: true }
         : phase === 'installing'
           ? { ...INSTALLATION, enrolled: true, state: 'installing' }
-          : { ...INSTALLATION, enrolled: true, version: '1.1.0' };
+          : { ...INSTALLATION, enrolled: true, version: '1.1.0', update: null };
     stubFetch({
       ...routes([]),
       [`GET ${MARKETPLACE_API_PATHS.installations}`]: () => {
@@ -276,51 +309,39 @@ describe('the marketplace page', () => {
     );
   });
 
-  it('turns automatic patch updates on', async () => {
-    let automatic = false;
+  it('waits for Ismou to finish updating before updating an app', async () => {
     const fetchMock = stubFetch(
       routes([INSTALLATION], {
-        [`GET ${MARKETPLACE_API_PATHS.updatePolicy}`]: () => Response.json({ automatic }),
-        [`PUT ${MARKETPLACE_API_PATHS.updatePolicy}`]: () => {
-          automatic = true;
-          return Response.json({ automatic });
-        },
+        [`GET ${CORE_UPDATE_API_PATHS.update}`]: () =>
+          Response.json({
+            ...CORE,
+            release: { status: 'available', version: '0.12.0', notes: null, incompatibleApps: [] },
+            update: { state: 'downloading', version: '0.12.0', error: null },
+          }),
       }),
     );
     renderRoute(CORE_WEB_PATHS.marketplace);
 
-    const toggle = await screen.findByRole('switch', {
-      name: 'Install apps’ patch releases by themselves',
-    });
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
-    fireEvent.click(toggle);
-
-    await vi.waitFor(() =>
-      expect(
-        fetchMock.mock.calls.find(
-          ([url, init]) =>
-            init?.method === 'PUT' && String(url).endsWith(MARKETPLACE_API_PATHS.updatePolicy),
-        )?.[1]?.body,
-      ).toBe(JSON.stringify({ automatic: true })),
-    );
-    await vi.waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'));
+    const update = await screen.findByRole('button', { name: 'Update to 1.1.0' });
+    await vi.waitFor(() => expect(update.hasAttribute('disabled')).toBe(true));
+    expect(screen.getByText('Ismou is being updated: apps wait until it is back.')).toBeDefined();
+    fireEvent.click(update);
+    expect(updatesOf(fetchMock)).toEqual([]);
   });
 
-  it('shows automatic updates read-only without the right to change them', async () => {
-    stubFetch({
-      ...routes([INSTALLATION]),
-      ...signedIn({
-        ...ADMINISTRATOR,
-        permissions: ADMINISTRATOR.permissions.filter((p) => p !== 'admin:apps:write'),
-      }),
-      [`GET ${MARKETPLACE_API_PATHS.updatePolicy}`]: () => Response.json({ automatic: true }),
-    });
+  it('says which Ismou an update needs, instead of offering it', async () => {
+    stubFetch(
+      routes([
+        {
+          ...INSTALLATION,
+          update: { version: '1.1.0', core: '0.12.0', compatibility: 'core-outdated' },
+        },
+      ]),
+    );
     renderRoute(CORE_WEB_PATHS.marketplace);
 
-    const toggle = await screen.findByRole('switch', {
-      name: 'Install apps’ patch releases by themselves',
-    });
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-    expect(toggle.hasAttribute('disabled')).toBe(true);
+    expect(await screen.findByText('Needs Ismou 0.12.0')).toBeDefined();
+    expect(screen.getByText('Notes: update Ismou first.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Update to 1.1.0' })).toBeNull();
   });
 });

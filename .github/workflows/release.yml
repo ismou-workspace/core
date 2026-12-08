@@ -1,6 +1,8 @@
 name: Release
 
-# A version tag (v0.2.0, matching package.json's version) publishes the core's image, a whole Ismou: ghcr.io/ismou-workspace/core.
+# A version tag (v0.2.0, matching package.json's version) releases the core: its image, a whole
+# Ismou (ghcr.io/ismou-workspace/core), then its bundle on a GitHub release, named by
+# ismou-core.json on main, which every running core reads to update itself.
 on:
   push:
     tags: ["v*"]
@@ -18,11 +20,11 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
-  image:
+  release:
     runs-on: ubuntu-latest
     steps:
       # A SHA-256 repository, which actions/checkout can't fetch: git checks it out itself.
@@ -52,3 +54,33 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}:${{ env.TAG }}
             ghcr.io/${{ github.repository }}:latest
+      # The bundle running cores update to: the same build as the image's, without its native
+      # modules (the image gives them).
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack the core's bundle
+        run: pnpm --filter @ismou-workspace/core-api package ../release --bundle-base "$BASE" --notes "$NOTES"
+        env:
+          BASE: https://github.com/${{ github.repository }}/releases/download/${{ env.TAG }}/
+          NOTES: https://github.com/${{ github.repository }}/releases/tag/${{ env.TAG }}
+      - name: Publish the bundle on a GitHub release
+        run: gh release create "$TAG" release/*.tar.gz --repo "$GITHUB_REPOSITORY" --title "Ismou ${TAG#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Last: once main names it, every core offers it.
+      - name: Name the bundle in ismou-core.json on main
+        run: |
+          cp release/ismou-core.json "$RUNNER_TEMP/ismou-core.json"
+          git fetch origin main
+          git checkout main
+          cp "$RUNNER_TEMP/ismou-core.json" ismou-core.json
+          git add ismou-core.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Name the bundle of $TAG"
+          git push origin main

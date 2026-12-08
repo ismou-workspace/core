@@ -1,4 +1,12 @@
-import { CORE_API_PATHS, type EnrolledApp, fillPath } from '@ismou-workspace/contracts';
+import {
+  CORE_API_PATHS,
+  CORE_UPDATE_API_PATHS,
+  type CoreStatus,
+  type EnrolledApp,
+  fillPath,
+  type Installation,
+  MARKETPLACE_API_PATHS,
+} from '@ismou-workspace/contracts';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -69,6 +77,35 @@ const OFFICE: EnrolledApp = {
   iconUrl: 'https://office.example.com/.well-known/ismou/icon.svg',
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
+};
+
+/** Ismou with a release waiting. */
+const CORE: CoreStatus = {
+  version: '0.11.0',
+  updatable: true,
+  release: {
+    status: 'available',
+    version: '0.12.0',
+    notes: 'https://github.com/ismou-workspace/core/releases/tag/v0.12.0',
+    incompatibleApps: [{ appId: 'notes', name: 'Notes' }],
+  },
+  update: { state: 'idle', version: null, error: null },
+  lastUpdate: null,
+};
+
+/** Notes, run by Ismou, with an update. */
+const NOTES_INSTALLATION: Installation = {
+  appId: 'notes',
+  repositoryId: 'repository-1',
+  name: 'Notes',
+  version: '1.0.0',
+  core: '0.11.0',
+  update: { version: '1.1.0', core: '0.11.0', compatibility: 'compatible' },
+  url: NOTES.url,
+  state: 'running',
+  error: null,
+  enrolled: true,
+  installedAt: '2026-12-02T10:00:00.000Z',
 };
 
 const READER = { ...MEMBER, permissions: [...MEMBER.permissions, 'admin:apps:read' as const] };
@@ -358,5 +395,69 @@ describe('AppsPage, assistants', () => {
     const can = within(details).getByRole('region', { name: 'It can' });
     expect(within(can).getByRole('heading', { name: 'Every type' })).toBeDefined();
     expect(within(can).getByText('See entities of every type')).toBeDefined();
+  });
+
+  it('shows Ismou’s version first, and updates it once confirmed', async () => {
+    const fetchMock = stubFetch({
+      ...signedIn(ADMINISTRATOR),
+      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
+      [`GET ${MARKETPLACE_API_PATHS.installations}`]: () => Response.json({ installations: [] }),
+      [`GET ${CORE_UPDATE_API_PATHS.update}`]: () => Response.json(CORE),
+      [`POST ${CORE_UPDATE_API_PATHS.update}`]: () =>
+        Response.json(
+          { ...CORE, update: { state: 'downloading', version: '0.12.0', error: null } },
+          { status: 202 },
+        ),
+    });
+    renderRoute(CORE_WEB_PATHS.apps);
+
+    expect(await screen.findByText('Ismou 0.11.0')).toBeDefined();
+    expect(screen.getByText('Version 0.12.0 is available.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Update to 0.12.0' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Update Ismou to 0.12.0?' });
+    // A breaking release names the apps it stops.
+    expect(within(dialog).getByText('An app will stop')).toBeDefined();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update to 0.12.0' }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            init?.method === 'POST' && String(url).endsWith(CORE_UPDATE_API_PATHS.update),
+        ),
+      ).toBe(true),
+    );
+    expect(await screen.findByText('Downloading version 0.12.0…')).toBeDefined();
+    expect(screen.getByRole('progressbar', { name: 'Progress of the update' })).toBeDefined();
+  });
+
+  it('offers the apps’ updates, even one, and holds Ismou’s while an app updates', async () => {
+    let installation = NOTES_INSTALLATION;
+    const fetchMock = stubFetch({
+      ...signedIn(ADMINISTRATOR),
+      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
+      [`GET ${MARKETPLACE_API_PATHS.installations}`]: () =>
+        Response.json({ installations: [installation] }),
+      [`GET ${CORE_UPDATE_API_PATHS.update}`]: () => Response.json(CORE),
+      'PUT /api/marketplace/installations/notes': () => {
+        installation = { ...NOTES_INSTALLATION, state: 'installing' };
+        return Response.json(installation, { status: 202 });
+      },
+    });
+    renderRoute(CORE_WEB_PATHS.apps);
+
+    expect(await screen.findByText('An update is available')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Update to 1.1.0' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => init?.method === 'PUT' && String(url).endsWith('/installations/notes'),
+        ),
+      ).toBe(true),
+    );
+    const core = await screen.findByRole('button', { name: 'Update to 0.12.0' });
+    await waitFor(() => expect(core.hasAttribute('disabled')).toBe(true));
   });
 });

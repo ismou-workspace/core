@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": false },
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules", "!**/*.db"]
+    "includes": ["**", "!**/dist", "!**/release", "!**/node_modules", "!**/*.db"]
   },
   "formatter": {
     "enabled": true,

@@ -29,6 +29,7 @@ import { createActivityEventRepository } from './modules/activity/activity-event
 import { createActivityLog } from './modules/activity/activity-log.service';
 import { createAccountDeletionNoticeRepository } from './modules/apps/account-deletion-notice.repository';
 import { createAccountDeletionNotifier } from './modules/apps/account-deletion-notifier.service';
+import { createAccountUpdateNotifier } from './modules/apps/account-update-notifier.service';
 import { createAppGateway } from './modules/apps/app.gateway';
 import { createAppRepository } from './modules/apps/app.repository';
 import { createAppRoutes } from './modules/apps/app.routes';
@@ -36,6 +37,9 @@ import { createAppService } from './modules/apps/app.service';
 import { createRequireApp } from './modules/apps/require-app.middleware';
 import { createSecurityEventService } from './modules/apps/security-event.service';
 import { createAppConsentRepository } from './modules/consents/app-consent.repository';
+import { createCoreUpdateRoutes } from './modules/core-update/core-update.routes';
+import { createCoreUpdateService } from './modules/core-update/core-update.service';
+import type { UpdateMessage } from './modules/core-update/launcher.protocol';
 import { createDirectoryRoutes } from './modules/directory/directory.routes';
 import { createEntityRoutes, ENTITIES_PREFIX } from './modules/entities/entity.routes';
 import { createEntityService } from './modules/entities/entity.service';
@@ -120,6 +124,11 @@ export interface CoreAppOptions {
   supervisor?: Pick<AppSupervisor, 'start' | 'stop' | 'status'>;
   /** Ismou's own apps, offered without an administrator; tests start without them. */
   builtIns?: BuiltIns;
+  /**
+   * The launcher restarting the core on a new version: its IPC channel when it started the core
+   * (`config.updates.launcher`); injected in tests.
+   */
+  launcher?: { send: (message: UpdateMessage) => void };
 }
 
 /** Composition root of the core: wires repositories, services and routes. */
@@ -132,6 +141,9 @@ export function createCoreApp({
   repositoryFetch = globalThis.fetch,
   supervisor,
   builtIns = BUILT_INS,
+  launcher = config.updates?.launcher
+    ? { send: (message: UpdateMessage) => process.send?.(message) }
+    : undefined,
 }: CoreAppOptions) {
   const { publicUrl, webRoot } = config;
   // The apps the core runs are reached on the loopback interface, where they listen; every
@@ -160,6 +172,11 @@ export function createCoreApp({
   const accountDeletionNotifier = createAccountDeletionNotifier({
     apps,
     notices: createAccountDeletionNoticeRepository(database),
+    securityEvents,
+    logger: failureLogger,
+  });
+  const accountUpdateNotifier = createAccountUpdateNotifier({
+    apps,
     securityEvents,
     logger: failureLogger,
   });
@@ -198,6 +215,7 @@ export function createCoreApp({
       discard: (fileId) => storageService.discard(CORE_FILE_OWNER, fileId),
     },
     notifyAppsOfDeletion: accountDeletionNotifier.notify,
+    notifyAppsOfUpdate: accountUpdateNotifier.notify,
   });
   const consents = createAppConsentRepository(database);
   const nativeClientRecords = createNativeClientRepository(database);
@@ -225,6 +243,9 @@ export function createCoreApp({
   const installations = createInstallationRepository(database);
   const marketplaceService = createMarketplaceService({
     coreUrl: publicUrl,
+    coreVersion: config.version,
+    // Apps wait while the core is being updated: it restarts them all.
+    coreUpdating: () => coreUpdateService?.updating() ?? false,
     coreInternalUrl: `http://127.0.0.1:${config.port}`,
     repositories: createAppRepositoryRepository(database),
     installations,
@@ -248,8 +269,21 @@ export function createCoreApp({
   });
   if (runBackgroundJobs) {
     marketplaceService.startInstalled();
-    marketplaceService.scheduleAutomaticUpdates();
   }
+  const coreUpdateService =
+    config.updates && config.apps
+      ? createCoreUpdateService({
+          version: config.version,
+          home: config.updates.home,
+          releasesUrl: config.updates.releasesUrl,
+          runtimeModules: config.apps.runtimeModules,
+          fetch: repositoryFetch,
+          launcher,
+          apps: marketplaceService,
+          recordActivity,
+          logger: failureLogger,
+        })
+      : undefined;
   const requirePermissions = createRequirePermissions({ cookies, browserSessions, accountService });
   const entityTypeService = createEntityTypeService({ appService, appGateway });
   const provider = createOidcProvider({
@@ -362,6 +396,9 @@ export function createCoreApp({
       createAppRoutes({ appService, requirePermissions, requireApp }),
       createNativeClientRoutes({ nativeClientService, requirePermissions }),
       createMarketplaceRoutes({ marketplaceService, requirePermissions }),
+      ...(coreUpdateService
+        ? [createCoreUpdateRoutes({ coreUpdateService, requirePermissions })]
+        : []),
       createLauncherRoutes({ launcherService, requireAccount }),
       createDirectoryRoutes({ accountService, requireAccount }),
       createEntityTypeRoutes({ entityTypeService, entityService, requireAccount }),

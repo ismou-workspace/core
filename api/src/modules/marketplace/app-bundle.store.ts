@@ -36,6 +36,64 @@ export class InvalidBundleError extends Error {
   override readonly name = 'InvalidBundleError';
 }
 
+/**
+ * Unpacks a downloaded bundle into `target` (replaced): files and folders only, within a size,
+ * holding `required`. The runtime's modules are linked in (its `node_modules`), where its server
+ * finds them. Unpacked beside `target` first: a failure leaves nothing half done. The archive is
+ * removed either way.
+ */
+export async function unpackBundle({
+  archive,
+  target,
+  required,
+  runtimeModules,
+}: {
+  archive: string;
+  target: string;
+  required: string;
+  runtimeModules: string;
+}): Promise<void> {
+  const staging = join(dirname(target), `staging-${randomUUID()}`);
+  await mkdir(staging, { recursive: true });
+  let unpacked = 0;
+  let refused: string | undefined;
+  try {
+    await extract({
+      file: archive,
+      cwd: staging,
+      strict: true,
+      filter: (path, entry) => {
+        const { type, size } = entry as ReadEntry;
+        if (!BUNDLE_ENTRY_TYPES.has(type)) {
+          refused ??= `The bundle holds a ${type} (${path}): files and folders only.`;
+          return false;
+        }
+        unpacked += size ?? 0;
+        if (unpacked > MAX_UNPACKED_BYTES) {
+          refused ??= 'The bundle is too large once unpacked.';
+          return false;
+        }
+        return true;
+      },
+    });
+    if (refused) throw new InvalidBundleError(refused);
+    if (!existsSync(join(staging, required))) {
+      throw new InvalidBundleError(`The bundle has no ${required}.`);
+    }
+    await symlink(runtimeModules, join(staging, 'node_modules'), 'junction');
+    await rm(target, { recursive: true, force: true });
+    await renameFolder(staging, target);
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true });
+    if (error instanceof InvalidBundleError) throw error;
+    throw new InvalidBundleError(
+      `The bundle could not be unpacked: ${error instanceof Error ? error.message : error}`,
+    );
+  } finally {
+    await rm(archive, { force: true });
+  }
+}
+
 export interface AppBundleStoreOptions {
   /** Where the apps live on disk: one folder each, holding its bundle and its data. */
   appsFolder: string;
@@ -102,46 +160,12 @@ export function createAppBundleStore({ appsFolder, runtimeModules }: AppBundleSt
      * server finds them.
      */
     async unpack(appId: string, sha256: string, archive: string): Promise<void> {
-      const target = bundleFolder(appId, sha256);
-      const staging = join(appFolder(appId), `staging-${randomUUID()}`);
-      await mkdir(staging, { recursive: true });
-      let unpacked = 0;
-      let refused: string | undefined;
-      try {
-        await extract({
-          file: archive,
-          cwd: staging,
-          strict: true,
-          filter: (path, entry) => {
-            const { type, size } = entry as ReadEntry;
-            if (!BUNDLE_ENTRY_TYPES.has(type)) {
-              refused ??= `The bundle holds a ${type} (${path}): files and folders only.`;
-              return false;
-            }
-            unpacked += size ?? 0;
-            if (unpacked > MAX_UNPACKED_BYTES) {
-              refused ??= 'The bundle is too large once unpacked.';
-              return false;
-            }
-            return true;
-          },
-        });
-        if (refused) throw new InvalidBundleError(refused);
-        if (!existsSync(join(staging, APP_BUNDLE_SERVER))) {
-          throw new InvalidBundleError(`The bundle has no ${APP_BUNDLE_SERVER}.`);
-        }
-        await symlink(runtimeModules, join(staging, 'node_modules'), 'junction');
-        await rm(target, { recursive: true, force: true });
-        await renameFolder(staging, target);
-      } catch (error) {
-        await rm(staging, { recursive: true, force: true });
-        if (error instanceof InvalidBundleError) throw error;
-        throw new InvalidBundleError(
-          `The bundle could not be unpacked: ${error instanceof Error ? error.message : error}`,
-        );
-      } finally {
-        await rm(archive, { force: true });
-      }
+      await unpackBundle({
+        archive,
+        target: bundleFolder(appId, sha256),
+        required: APP_BUNDLE_SERVER,
+        runtimeModules,
+      });
     },
 
     /** Removes the app's other versions, and what an interrupted download left. */

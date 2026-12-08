@@ -172,6 +172,8 @@ describe('the search across Admin', () => {
           id: notes.id,
           name: 'Notes',
           version: '1.4.0',
+          core: '0.11.0',
+          format: 2,
           runtime: 1,
           bundle: { url: 'notes.tar.gz', sha256: 'a'.repeat(64) },
         },

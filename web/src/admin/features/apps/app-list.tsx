@@ -1,4 +1,4 @@
-import type { EnrolledApp } from '@ismou-workspace/contracts';
+import type { EnrolledApp, Installation } from '@ismou-workspace/contracts';
 import { useLocale } from '@ismou-workspace/translations/react';
 import {
   Badge,
@@ -33,6 +33,8 @@ import { useMemo, useState } from 'react';
 import { appAddress } from '../../../shared/apps/app-address';
 import { useHasPermission } from '../../../shared/session/use-current-account';
 import { useMessages } from '../../../translations';
+import { CompatibilityBadge } from '../marketplace/marketplace-list';
+import { isSettling, useUpdateInstallation } from '../marketplace/use-marketplace';
 import { matchesSearch } from '../search/matches-search';
 import { NoSearchResults } from '../search/no-search-results';
 import { useListSearch } from '../search/use-list-search';
@@ -49,8 +51,62 @@ function appSearchFields(app: EnrolledApp): string[] {
   return [app.name, app.description ?? '', appAddress(app.url)];
 }
 
+/** The update of an app Ismou runs: its button, or what it waits for. */
+function InstalledAppUpdate({
+  installation,
+  canUpdate,
+  coreUpdating,
+  onUpdated,
+}: {
+  installation: Installation;
+  canUpdate: boolean;
+  coreUpdating: boolean;
+  onUpdated: (appId: string) => void;
+}) {
+  const messages = useMessages();
+  const t = messages.admin.marketplace;
+  const update = useUpdateInstallation();
+  const offered = installation.update;
+  const settling = isSettling(installation);
+  if (!offered && !settling && installation.state !== 'incompatible') return null;
+  return (
+    <RowCell>
+      <Stack gap="xs">
+        {installation.state === 'incompatible' && (
+          <Badge variant="warning">{t.states.incompatible}</Badge>
+        )}
+        {offered && offered.compatibility !== 'compatible' && (
+          <CompatibilityBadge compatibility={offered.compatibility} core={offered.core} />
+        )}
+        {canUpdate && (settling || offered?.compatibility === 'compatible') && (
+          <Button
+            size="sm"
+            variant="outline"
+            loading={update.isPending || settling}
+            disabled={coreUpdating}
+            title={coreUpdating ? t.coreUpdating : undefined}
+            onClick={() =>
+              update.mutate(installation.appId, {
+                onSuccess: () => onUpdated(installation.appId),
+                onError: (error) => toast.error(t.failed, { description: error.message }),
+              })
+            }
+          >
+            <ArrowsClockwiseIcon />
+            {settling ? t.states[installation.state] : t.update(offered?.version ?? '')}
+          </Button>
+        )}
+      </Stack>
+    </RowCell>
+  );
+}
+
 interface AppRowProps {
   app: EnrolledApp;
+  /** Its installation, when Ismou runs it. */
+  installation: Installation | undefined;
+  coreUpdating: boolean;
+  onUpdated: (appId: string) => void;
   canRevoke: boolean;
   /** Formats the day the app was enrolled, in the language spoken. */
   enrolledOn: Intl.DateTimeFormat;
@@ -63,6 +119,9 @@ interface AppRowProps {
 
 function AppRow({
   app,
+  installation,
+  coreUpdating,
+  onUpdated,
   canRevoke,
   enrolledOn,
   assistantInUse,
@@ -159,6 +218,14 @@ function AppRow({
               <Badge variant="warning">{t.update.pending}</Badge>
             </RowCell>
           )}
+          {installation && (
+            <InstalledAppUpdate
+              installation={installation}
+              canUpdate={canRevoke}
+              coreUpdating={coreUpdating}
+              onUpdated={onUpdated}
+            />
+          )}
         </RowColumns>
         <RowAction>
           <Button asChild variant="ghost" size="sm">
@@ -193,11 +260,21 @@ function AppRow({
   );
 }
 
+export interface AppListProps {
+  /** The apps Ismou runs: their rows offer their updates. */
+  installations: readonly Installation[];
+  /** Ismou is being updated: apps wait until it is back. */
+  coreUpdating: boolean;
+  /** An app was asked to update: its new version is on its way. */
+  onUpdated: (appId: string) => void;
+}
+
 /**
- * Every enrolled app with what it may do, filtered by the page's search. Administrators put them
- * in order by their handles: the app switcher lists them the same way.
+ * Every enrolled app with what it may do, filtered by the page's search; an app Ismou runs offers
+ * its update. Administrators put them in order by their handles: the app switcher lists them the
+ * same way.
  */
-export function AppList() {
+export function AppList({ installations, coreUpdating, onUpdated }: AppListProps) {
   const translator = useTranslator();
   const t = useMessages().admin.apps;
   const locale = useLocale();
@@ -254,6 +331,9 @@ export function AppList() {
             <AppRow
               key={app.id}
               app={app}
+              installation={installations.find(({ appId }) => appId === app.id)}
+              coreUpdating={coreUpdating}
+              onUpdated={onUpdated}
               canRevoke={canManage}
               enrolledOn={enrolledOn}
               assistantInUse={app.id === assistantId}

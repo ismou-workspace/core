@@ -63,7 +63,7 @@ describe('built-in repositories', () => {
     expect(await listRepositories(started, admin)).toHaveLength(BUILT_IN.length);
   });
 
-  it('keep the ones an earlier core listed, by any address of the same files', async () => {
+  it('keep the ones an earlier core listed, by any address of the same files, first', async () => {
     const earlier = openCoreDatabase(TEST_DATABASE_CONFIG);
     closeDatabase = earlier.close;
     const records = createAppRepositoryRepository(earlier.database);
@@ -77,9 +77,10 @@ describe('built-in repositories', () => {
 
     const repositories = await listRepositories(started, admin);
     expect(repositories.map(({ id, url, builtIn }) => ({ id, url, builtIn }))).toEqual([
+      // Ismou's own first, in their file's order; then the others.
       { id: notes.id, url: notes.url, builtIn: true },
-      { id: other.id, url: other.url, builtIn: false },
       { id: expect.any(String), url: BUILT_IN[1], builtIn: true },
+      { id: other.id, url: other.url, builtIn: false },
     ]);
     expect((await removeRepository(started, admin, notes.id)).status).toBe(409);
     expect((await removeRepository(started, admin, other.id)).status).toBe(204);

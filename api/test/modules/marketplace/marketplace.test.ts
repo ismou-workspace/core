@@ -12,7 +12,6 @@ import {
   type AppPackageInput,
   type AppRepository,
   type AppRepositoryList,
-  type AppUpdatePolicy,
   CORE_API_PATHS,
   type EnrolledAppList,
   fillPath,
@@ -50,11 +49,13 @@ async function createBundle(version: string) {
   return { bytes, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
-const notesPackage = (version: string, sha256: string): AppPackageInput => ({
+const notesPackage = (version: string, sha256: string, core = '0.11.0'): AppPackageInput => ({
   id: 'notes',
   name: 'Notes',
   version,
   icon: 'icon.svg',
+  core,
+  format: 2,
   runtime: 1,
   bundle: { url: `notes-${version}.tar.gz`, sha256 },
 });
@@ -197,6 +198,7 @@ describe('the marketplace', { timeout: 20_000 }, () => {
       status: 'available',
       package: published.package,
       iconUrl: `${FILES_URL}/icon.svg`,
+      compatibility: 'compatible',
     });
     const { repositories } = await json<AppRepositoryList>(
       admin.request(core.api(MARKETPLACE_API_PATHS.repositories)),
@@ -461,61 +463,75 @@ describe('where installed apps live', { timeout: 30_000 }, () => {
   });
 });
 
-describe('automatic updates', { timeout: 30_000 }, () => {
-  const CHECK_INTERVAL_MS = 15 * 60 * 1000;
-  const realTimeout = (ms: number) => new Promise((done) => setTimeout(done, ms));
+describe('compatibility with the core', { timeout: 30_000 }, () => {
+  beforeEach(() => start());
 
-  beforeEach(async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    await start({ backgroundJobs: true });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  const publish = async (version: string) => {
+  const publish = async (version: string, core: string) => {
     const bundle = await createBundle(version);
-    published.package = notesPackage(version, bundle.sha256);
+    published.package = notesPackage(version, bundle.sha256, core);
     published.files.set(`${FILES_URL}/notes-${version}.tar.gz`, bundle.bytes);
   };
 
-  /** Lets the core look for patch releases, and gives it time to be done. */
-  const check = async () => {
-    await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS);
-    await realTimeout(300);
-  };
+  it('lists an app built for a newer core, and installs it only once the core is', async () => {
+    await publish('1.0.0', '0.11.4');
+    const repository = await addRepository();
+    expect(repository.listing).toMatchObject({
+      status: 'available',
+      compatibility: 'core-outdated',
+    });
 
-  const policy = () =>
-    json<AppUpdatePolicy>(admin.request(core.api(MARKETPLACE_API_PATHS.updatePolicy)));
-
-  it('installs patch releases by themselves, never another release', async () => {
-    expect(await policy()).toEqual({ automatic: true });
-    await install((await addRepository()).id);
-    await settled({ state: 'running', version: '1.0.0' });
-
-    await publish('1.1.0');
-    await check();
-    expect((await listInstallations())[0]?.version).toBe('1.0.0');
-
-    await publish('1.0.1');
-    await check();
-    await settled({ state: 'running', version: '1.0.1' });
-    expect(await readFile(fake.started.at(-1)?.server ?? '', 'utf8')).toBe('// Notes 1.0.1\n');
+    const refused = await install(repository.id);
+    expect(refused.status).toBe(409);
+    expect(await refused.text()).toContain('update Ismou first');
+    expect(await listInstallations()).toEqual([]);
   });
 
-  it('leaves every update to administrators once switched off, by them only', async () => {
-    const member = createTestBrowser();
-    await register(core, member, 'grace@example.com');
-    const url = core.api(MARKETPLACE_API_PATHS.updatePolicy);
-    expect((await member.sendJson(url, { automatic: false }, 'PUT')).status).toBe(403);
-    expect(await json<AppUpdatePolicy>(admin.sendJson(url, { automatic: false }, 'PUT'))).toEqual({
-      automatic: false,
+  it('lists an app built for an older breaking line as needing its own release', async () => {
+    await publish('1.0.0', '0.10.2');
+    const repository = await addRepository();
+    expect(repository.listing).toMatchObject({
+      status: 'available',
+      compatibility: 'app-outdated',
     });
+    expect((await install(repository.id)).status).toBe(409);
+  });
+
+  it('tells a package of the older format apart', async () => {
+    const { format: _format, core: _core, ...older } = published.package ?? {};
+    published.package = older as AppPackageInput;
+    const repository = await addRepository();
+    expect(repository.listing).toMatchObject({ status: 'unavailable' });
+    expect(repository.listing.status === 'unavailable' && repository.listing.reason).toContain(
+      'packed for an older Ismou',
+    );
+  });
+
+  it('offers the update of an installed app, saying whether it runs here', async () => {
     await install((await addRepository()).id);
     await settled({ state: 'running', version: '1.0.0' });
+    expect((await listInstallations())[0]).toMatchObject({ core: '0.11.0', update: null });
 
-    await publish('1.0.1');
-    await check();
-    expect((await listInstallations())[0]?.version).toBe('1.0.0');
+    // Repositories are read again every few minutes.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      await publish('1.1.0', '0.11.6');
+      vi.setSystemTime(Date.now() + 10 * 60 * 1000);
+      expect((await listInstallations())[0]?.update).toEqual({
+        version: '1.1.0',
+        core: '0.11.6',
+        compatibility: 'core-outdated',
+      });
+      const refused = await admin.request(installation(), { method: 'PUT' });
+      expect(refused.status).toBe(409);
+
+      await publish('1.0.1', '0.11.0');
+      vi.setSystemTime(Date.now() + 10 * 60 * 1000);
+      expect((await listInstallations())[0]?.update).toMatchObject({
+        version: '1.0.1',
+        compatibility: 'compatible',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

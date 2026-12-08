@@ -16,11 +16,15 @@ import type { BuiltIns } from '../../src/built-ins';
 import { createCoreApp } from '../../src/core.app';
 import type { CoreConfig } from '../../src/core.config';
 import { type CoreDatabase, openCoreDatabase } from '../../src/database/core-database';
+import type { UpdateMessage } from '../../src/modules/core-update/launcher.protocol';
 import type { AppSupervisor } from '../../src/modules/marketplace/app-process.supervisor';
 import { createInstanceSettingRepository } from '../../src/modules/settings/instance-setting.repository';
 import type { TestApp } from './test-app';
 
 export const TEST_PASSWORD = 'correct horse battery';
+
+/** The version of the core under test: the packages of its tests are built for it. */
+export const TEST_CORE_VERSION = '0.11.0';
 
 export const TEST_DATABASE_CONFIG = {
   databasePath: IN_MEMORY_DATABASE,
@@ -49,6 +53,8 @@ export interface TestCoreOptions {
   backgroundJobs?: boolean;
   /** The database of an earlier core (an upgrade); it stays open when this one closes. */
   database?: CoreDatabase;
+  /** The launcher it tells to restart on a new version (`config.updates`). */
+  launcher?: { send: (message: UpdateMessage) => void };
 }
 
 /** A core on an ephemeral port with a fresh in-memory database, serving only its API. */
@@ -62,6 +68,7 @@ export async function startTestCore({
   database: earlierDatabase,
   signUp = 'open',
   backgroundJobs = false,
+  launcher,
 }: TestCoreOptions = {}) {
   const { database, close: closeDatabase } = earlierDatabase
     ? { database: earlierDatabase, close: () => {} }
@@ -72,6 +79,7 @@ export async function startTestCore({
   const server = await startTestServer((url) => {
     const config: CoreConfig = {
       ...TEST_DATABASE_CONFIG,
+      version: TEST_CORE_VERSION,
       port: 0,
       publicUrl: named(url),
       ...extra,
@@ -84,6 +92,7 @@ export async function startTestCore({
       supervisor,
       builtIns,
       runBackgroundJobs: backgroundJobs,
+      launcher,
     }).fetch;
   });
   const url = named(server.url);

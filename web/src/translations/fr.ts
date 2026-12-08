@@ -404,16 +404,74 @@ export const fr: Translation<CoreMessages> = {
         },
       },
     },
-    marketplace: {
-      updates: {
-        title: 'Mises à jour automatiques',
-        description:
-          'Les versions correctives ne font que corriger : Ismou peut les installer de lui-même, dans l’heure. Les versions mineures et majeures vous attendent toujours.',
-        label: 'Installer d’elles-mêmes les versions correctives des applications',
-        hint: 'Une mise à jour qui demande plus de permissions attend toujours votre examen.',
-        loadFailed: 'Impossible de charger la politique de mise à jour',
-        failed: 'Les mises à jour automatiques n’ont pas changé',
+    core: {
+      title: 'Ismou',
+      loading: 'Chargement de la version d’Ismou',
+      loadFailed: 'Impossible de charger la version d’Ismou',
+      version: (version: string) => `Ismou ${version}`,
+      upToDate: 'À jour',
+      available: (version: string) => `La version ${version} est disponible.`,
+      unavailable: 'Impossible de chercher une nouvelle version.',
+      badges: { updating: 'Mise à jour', available: 'Mise à jour disponible', upToDate: 'À jour' },
+      steps: {
+        downloading: (version: string) => `Téléchargement de la version ${version}…`,
+        installing: (version: string) => `Installation de la version ${version}…`,
+        restarting: 'Redémarrage d’Ismou…',
+        reloading: 'Ismou est de retour : chargement de la nouvelle version…',
       },
+      progress: 'Avancement de la mise à jour',
+      notes: 'Notes de version',
+      check: 'Rechercher des mises à jour',
+      checked: 'Ismou est à jour',
+      checkFailed: 'Impossible de chercher une nouvelle version',
+      update: (version: string) => `Mettre à jour vers ${version}`,
+      updating: 'Mise à jour',
+      updated: (version: string) => `Ismou a été mis à jour vers ${version}`,
+      appsBusy:
+        'Des applications sont en cours d’installation ou de mise à jour : attendez qu’elles aient fini.',
+      notUpdatable: (version: string) =>
+        `La version ${version} est sortie. Cet Ismou ne se met pas à jour de lui-même : récupérez sa nouvelle image.`,
+      failed: 'Ismou n’a pas été mis à jour',
+      rolledBack: {
+        title: (to: string, from: string) =>
+          `La version ${to} n’a pas démarré : ${from} tourne de nouveau`,
+        description:
+          'Ses données ont été restaurées telles qu’avant. Ce qu’elle a dit avant de s’arrêter :',
+      },
+      confirm: {
+        title: (version: string) => `Mettre à jour Ismou vers ${version} ?`,
+        description:
+          'Ismou la télécharge, puis redémarre dessus : tout le monde le perd quelques secondes, applications comprises. Si la nouvelle version ne démarre pas, l’actuelle tourne de nouveau, avec ses données telles qu’avant.',
+        incompatibleTitle: (count: number) =>
+          count === 1 ? 'Une application va s’arrêter' : `${count} applications vont s’arrêter`,
+        incompatible: (names: string) =>
+          `${names} ne tourne pas sur cette version : elle attend sa propre mise à jour.`,
+        notes: 'Lire les notes de version',
+        action: (version: string) => `Mettre à jour vers ${version}`,
+      },
+    },
+    updates: {
+      available: (count: number) =>
+        count === 1 ? 'Une mise à jour est disponible' : `${count} mises à jour sont disponibles`,
+      description: 'Chaque application redémarre sur sa nouvelle version, en quelques secondes.',
+      updating: (done: number, total: number) => `Mise à jour : ${done} sur ${total}`,
+      needsCoreTitle: (count: number) =>
+        count === 1 ? 'Une mise à jour attend Ismou' : `${count} mises à jour attendent Ismou`,
+      needsCore: (names: string) => `${names} : mettez d’abord Ismou à jour.`,
+      waitingForCore: 'Ismou est en cours de mise à jour : les applications attendent son retour.',
+      updateOne: 'Mettre à jour',
+      updateAll: 'Tout mettre à jour',
+      updated: (name: string, version: string) => `${name} a été mise à jour vers ${version}`,
+      failedNamed: (name: string) => `${name} n’a pas démarré`,
+      failed: 'Les applications n’ont pas été mises à jour',
+    },
+    marketplace: {
+      compatibility: {
+        coreOutdated: (core: string) => `Requiert Ismou ${core}`,
+        appOutdated: 'Faite pour un Ismou plus ancien',
+      },
+      coreUpdating: 'Ismou est en cours de mise à jour : attendez son retour.',
+      installing: 'Installation',
       addressing: {
         title: 'Adresse des applications installées',
         description:
@@ -447,7 +505,6 @@ export const fr: Translation<CoreMessages> = {
       install: 'Installer',
       enroll: 'Enrôler',
       update: (version: string) => `Mettre à jour vers ${version}`,
-      updateAll: (count: number) => `Tout mettre à jour (${count})`,
       version: (version: string) => `Version ${version}`,
       restart: 'Redémarrer',
       removeRepository: 'Retirer le dépôt',
@@ -459,6 +516,7 @@ export const fr: Translation<CoreMessages> = {
         running: 'En marche',
         stopped: 'Arrêtée',
         failed: 'En échec',
+        incompatible: 'Incompatible',
         notEnrolled: 'Non enrôlée',
       },
       empty: {

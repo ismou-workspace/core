@@ -405,16 +405,71 @@ export const en = {
         },
       } satisfies Record<EnrollmentWarningCode, { title: string; description: string }>,
     },
-    marketplace: {
-      updates: {
-        title: 'Automatic updates',
-        description:
-          'Patch releases only fix things: Ismou can install them by itself, within the hour. Minor and major releases always wait for you.',
-        label: 'Install apps’ patch releases by themselves',
-        hint: 'An update that asks for more permissions still waits for your review.',
-        loadFailed: 'Unable to load the update policy',
-        failed: 'Automatic updates did not change',
+    core: {
+      title: 'Ismou',
+      loading: 'Loading Ismou’s version',
+      loadFailed: 'Unable to load Ismou’s version',
+      version: (version: string) => `Ismou ${version}`,
+      upToDate: 'Up to date',
+      available: (version: string) => `Version ${version} is available.`,
+      unavailable: 'Unable to look for a new version.',
+      badges: { updating: 'Updating', available: 'Update available', upToDate: 'Up to date' },
+      steps: {
+        downloading: (version: string) => `Downloading version ${version}…`,
+        installing: (version: string) => `Installing version ${version}…`,
+        restarting: 'Restarting Ismou…',
+        reloading: 'Ismou is back: loading the new version…',
       },
+      progress: 'Progress of the update',
+      notes: 'Release notes',
+      check: 'Check for updates',
+      checked: 'Ismou is up to date',
+      checkFailed: 'Unable to look for a new version',
+      update: (version: string) => `Update to ${version}`,
+      updating: 'Updating',
+      updated: (version: string) => `Ismou was updated to ${version}`,
+      appsBusy: 'Apps are being installed or updated: wait until they are done.',
+      notUpdatable: (version: string) =>
+        `Version ${version} is out. This Ismou doesn’t update itself: pull its new image.`,
+      failed: 'Ismou was not updated',
+      rolledBack: {
+        title: (to: string, from: string) => `Version ${to} didn’t start: ${from} runs again`,
+        description: 'Its data was restored as it was before. What it said before it stopped:',
+      },
+      confirm: {
+        title: (version: string) => `Update Ismou to ${version}?`,
+        description:
+          'Ismou downloads it, then restarts on it: everyone loses it for a few seconds, the apps included. If the new version doesn’t start, the current one runs again, with its data as it was.',
+        incompatibleTitle: (count: number) =>
+          count === 1 ? 'An app will stop' : `${count} apps will stop`,
+        incompatible: (names: string) =>
+          `${names} doesn’t run on this version: it waits for its own update.`,
+        notes: 'Read the release notes',
+        action: (version: string) => `Update to ${version}`,
+      },
+    },
+    updates: {
+      available: (count: number) =>
+        count === 1 ? 'An update is available' : `${count} updates are available`,
+      description: 'Each app restarts on its new version, in a few seconds.',
+      updating: (done: number, total: number) => `Updating: ${done} of ${total}`,
+      needsCoreTitle: (count: number) =>
+        count === 1 ? 'An update waits for Ismou' : `${count} updates wait for Ismou`,
+      needsCore: (names: string) => `${names}: update Ismou first.`,
+      waitingForCore: 'Ismou is being updated: apps wait until it is back.',
+      updateOne: 'Update',
+      updateAll: 'Update all',
+      updated: (name: string, version: string) => `${name} was updated to ${version}`,
+      failedNamed: (name: string) => `${name} didn’t start`,
+      failed: 'The apps were not updated',
+    },
+    marketplace: {
+      compatibility: {
+        coreOutdated: (core: string) => `Needs Ismou ${core}`,
+        appOutdated: 'Made for an older Ismou',
+      },
+      coreUpdating: 'Ismou is being updated: wait until it is back.',
+      installing: 'Installing',
       addressing: {
         title: 'Where installed apps live',
         description:
@@ -448,7 +503,6 @@ export const en = {
       install: 'Install',
       enroll: 'Enroll',
       update: (version: string) => `Update to ${version}`,
-      updateAll: (count: number) => `Update all (${count})`,
       version: (version: string) => `Version ${version}`,
       restart: 'Restart',
       removeRepository: 'Remove the repository',
@@ -460,6 +514,7 @@ export const en = {
         running: 'Running',
         stopped: 'Stopped',
         failed: 'Failed',
+        incompatible: 'Incompatible',
         notEnrolled: 'Not enrolled',
       },
       empty: {
