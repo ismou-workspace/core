@@ -15,6 +15,7 @@ import {
   fetchRepositories,
   installApp,
   removeRepository,
+  restartInstallation,
   setAppAddressing,
   uninstallApp,
   updateInstallation,
@@ -118,6 +119,12 @@ export function useInstallApp() {
 export function useUpdateInstallation() {
   const refresh = useRefreshMarketplace();
   return useMutation({ mutationFn: updateInstallation, onSuccess: refresh });
+}
+
+/** Starts an installed app's server again, on the version it runs. */
+export function useRestartInstallation() {
+  const refresh = useRefreshMarketplace();
+  return useMutation({ mutationFn: restartInstallation, onSuccess: refresh });
 }
 
 /**

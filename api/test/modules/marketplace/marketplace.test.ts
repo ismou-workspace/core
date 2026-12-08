@@ -326,6 +326,24 @@ describe('the marketplace', { timeout: 20_000 }, () => {
     expect(await readFile(join(appsFolder, 'notes', 'data', 'notes.db'), 'utf8')).toBe('data');
   });
 
+  it('restarts an app on the version it runs, even with a newer one published', async () => {
+    const repository = await addRepository();
+    await install(repository.id);
+    await settled({ state: 'running' });
+
+    const bundle = await createBundle('1.1.0');
+    published.package = notesPackage('1.1.0', bundle.sha256);
+    published.files.set(`${FILES_URL}/notes-1.1.0.tar.gz`, bundle.bytes);
+    const response = await admin.request(
+      core.api(fillPath(MARKETPLACE_API_PATHS.installationRestart, { appId: 'notes' })),
+      { method: 'POST' },
+    );
+    expect(response.status).toBe(202);
+    await vi.waitFor(() => expect(fake.started).toHaveLength(2));
+    await settled({ state: 'running', version: '1.0.0' });
+    expect(await readFile(fake.started[1]?.server ?? '', 'utf8')).toBe('// Notes 1.0.0\n');
+  });
+
   it('uninstalls an app, its data too when asked', async () => {
     const repository = await addRepository();
     await install(repository.id);

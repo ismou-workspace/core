@@ -45,6 +45,7 @@ import {
   useInstallations,
   useRemoveRepository,
   useRepositories,
+  useRestartInstallation,
   useUpdateInstallation,
 } from './use-marketplace';
 
@@ -97,6 +98,7 @@ function MarketplaceRow({
   const t = messages.admin.marketplace;
   const install = useInstallApp();
   const update = useUpdateInstallation();
+  const restart = useRestartInstallation();
   const remove = useRemoveRepository();
   const [uninstalling, setUninstalling] = useState(false);
   const listing = repository?.listing;
@@ -118,14 +120,14 @@ function MarketplaceRow({
           },
         ]
       : []),
-    ...(installation && canWrite && !offered
+    ...(installation && canWrite
       ? [
           {
             id: 'restart',
             label: t.restart,
             icon: <ArrowClockwiseIcon />,
             disabled: coreUpdating || isSettling(installation),
-            onSelect: () => update.mutate(installation.appId),
+            onSelect: () => restart.mutate(installation.appId),
           },
         ]
       : []),
@@ -153,7 +155,7 @@ function MarketplaceRow({
         ]
       : []),
   ];
-  const error = install.error ?? update.error ?? remove.error;
+  const error = install.error ?? update.error ?? restart.error ?? remove.error;
 
   return (
     <EntityMenu label={t.actionsFor(name)} actions={actions}>

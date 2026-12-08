@@ -566,6 +566,21 @@ export function createMarketplaceService({
     },
 
     /**
+     * Starts the installed version's server again, stopped first, never updating it (its files
+     * downloaded again if they went).
+     */
+    async restart(appId: string, restartedBy: string): Promise<Installation> {
+      requireRuntime();
+      checkCoreIdle();
+      const record = getInstallation(appId);
+      checkIdle(appId);
+      const repository = record.repositoryId ? repositories.find(record.repositoryId) : undefined;
+      jobs.set(appId, { state: 'starting', error: null });
+      void deploy(record, record.package, repository?.url, restartedBy);
+      return toInstallation(record);
+    },
+
+    /**
      * Uninstalls an app: it is revoked if enrolled, its server stops, its files go, and with
      * `deleteData` its data and its files on the core too.
      */

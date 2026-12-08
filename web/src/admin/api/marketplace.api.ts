@@ -45,6 +45,14 @@ export function updateInstallation(appId: string) {
   });
 }
 
+export function restartInstallation(appId: string) {
+  return fetchJson(
+    fillPath(MARKETPLACE_API_PATHS.installationRestart, { appId }),
+    InstallationSchema,
+    { method: 'POST' },
+  );
+}
+
 export function uninstallApp(appId: string, deleteData: boolean) {
   const query = new URLSearchParams({ deleteData: String(deleteData) });
   return fetchNoContent(`${fillPath(MARKETPLACE_API_PATHS.installation, { appId })}?${query}`, {

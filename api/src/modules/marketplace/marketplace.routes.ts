@@ -98,6 +98,13 @@ export function createMarketplaceRoutes({
       );
       return context.json(installation satisfies Installation, 202);
     })
+    .post(MARKETPLACE_API_PATHS.installationRestart, write, async (context) => {
+      const installation = await marketplaceService.restart(
+        context.req.param('appId'),
+        context.get('current').account.id,
+      );
+      return context.json(installation satisfies Installation, 202);
+    })
     .delete(
       MARKETPLACE_API_PATHS.installation,
       write,

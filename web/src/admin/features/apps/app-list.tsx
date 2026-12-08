@@ -23,6 +23,7 @@ import {
 } from '@ismou-workspace/ui';
 import { useTranslator } from '@ismou-workspace/web-kit';
 import {
+  ArrowClockwiseIcon,
   ArrowSquareOutIcon,
   ArrowsClockwiseIcon,
   CopyIcon,
@@ -34,7 +35,11 @@ import { appAddress } from '../../../shared/apps/app-address';
 import { useHasPermission } from '../../../shared/session/use-current-account';
 import { useMessages } from '../../../translations';
 import { CompatibilityBadge } from '../marketplace/marketplace-list';
-import { isSettling, useUpdateInstallation } from '../marketplace/use-marketplace';
+import {
+  isSettling,
+  useRestartInstallation,
+  useUpdateInstallation,
+} from '../marketplace/use-marketplace';
 import { matchesSearch } from '../search/matches-search';
 import { NoSearchResults } from '../search/no-search-results';
 import { useListSearch } from '../search/use-list-search';
@@ -132,6 +137,7 @@ function AppRow({
   const t = messages.admin.apps;
   const [revoking, setRevoking] = useState(false);
   const [reviewingUpdate, setReviewingUpdate] = useState(false);
+  const restart = useRestartInstallation();
   const host = appAddress(app.url);
   const { pendingUpdate } = app;
   const actions: EntityMenuAction[] = [
@@ -163,6 +169,22 @@ function AppRow({
       icon: <CopyIcon />,
       onSelect: () => void navigator.clipboard.writeText(app.url),
     },
+    // Ismou runs it: its server starts again, on the version it runs.
+    ...(canRevoke && installation
+      ? [
+          {
+            id: 'restart',
+            label: messages.admin.marketplace.restart,
+            icon: <ArrowClockwiseIcon />,
+            disabled: coreUpdating || isSettling(installation),
+            onSelect: () =>
+              restart.mutate(installation.appId, {
+                onError: (error) =>
+                  toast.error(messages.admin.marketplace.failed, { description: error.message }),
+              }),
+          },
+        ]
+      : []),
     ...(canRevoke
       ? [
           {
