@@ -197,7 +197,7 @@ describe('the marketplace page', () => {
           },
         ],
         {
-          'PUT /api/marketplace/installations/notes': () =>
+          'POST /api/marketplace/installations/notes/restart': () =>
             Response.json({ ...INSTALLATION, state: 'starting' }, { status: 202 }),
         },
       ),
@@ -210,7 +210,8 @@ describe('the marketplace page', () => {
     await vi.waitFor(() => {
       expect(
         fetchMock.mock.calls.some(
-          ([url, init]) => init?.method === 'PUT' && String(url).endsWith('/installations/notes'),
+          ([url, init]) =>
+            init?.method === 'POST' && String(url).endsWith('/installations/notes/restart'),
         ),
       ).toBe(true);
     });
