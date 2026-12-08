@@ -36,6 +36,13 @@
       "when": 1796672063058,
       "tag": "0004_peaceful_ma_gnuci",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796744817604,
+      "tag": "0005_first_hammerhead",
+      "breakpoints": true
     }
   ]
 }

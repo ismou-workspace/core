@@ -1,4 +1,4 @@
-import type { ConsentRequest } from '@ismou-workspace/contracts';
+import type { ConsentRequest, EntityTypeDefinition } from '@ismou-workspace/contracts';
 import {
   AppLogo,
   Badge,
@@ -26,15 +26,69 @@ interface ConsentFormProps {
   request: ConsentRequest;
 }
 
-/** The app, the account, what the app receives: allowed all at once, or denied. */
-function ConsentForm({ uid, request }: ConsentFormProps) {
+interface PermissionListProps {
+  /** Distinguishes the headings of one app's groups from another's. */
+  idPrefix: string;
+  /** The app receiving them. */
+  appName: string;
+  permissions: ConsentRequest['permissions'];
+  newPermissions: ConsentRequest['newPermissions'];
+  types: readonly EntityTypeDefinition[];
+  /** The types the app provides. */
+  provides: readonly string[];
+}
+
+/** What one app receives, grouped by namespace or type; the new ones marked. */
+function PermissionList({
+  idPrefix,
+  appName,
+  permissions,
+  newPermissions,
+  types,
+  provides,
+}: PermissionListProps) {
   const t = useMessages().signIn.consent;
-  const decide = useDecideConsent(uid);
-  const { app, account, permissions, newPermissions, types, provides } = request;
   const groups = usePermissionGroups(permissions, types);
   const isNew = (permission: string) =>
     newPermissions.length < permissions.length &&
     (newPermissions as readonly string[]).includes(permission);
+
+  return groups.map((group) => (
+    <Stack asChild key={group.id} gap="sm">
+      <section aria-labelledby={`${idPrefix}-${group.id}`}>
+        <Text strong asChild>
+          <h2 id={`${idPrefix}-${group.id}`}>{group.heading}</h2>
+        </Text>
+        {group.typeId !== null && provides.includes(group.typeId) && (
+          <Text muted>{t.stores(appName, group.heading)}</Text>
+        )}
+        <Checklist>
+          {group.permissions.map(({ permission, label, description }) => (
+            <ChecklistItem
+              key={permission}
+              title={
+                <Inline gap="sm">
+                  {label}
+                  {isNew(permission) && <Badge variant="info">{t.new}</Badge>}
+                </Inline>
+              }
+              description={description}
+            />
+          ))}
+        </Checklist>
+      </section>
+    </Stack>
+  ));
+}
+
+/**
+ * The app, the account, what the app receives (and, for an app installed on devices, what each
+ * app it calls receives): allowed all at once, or denied.
+ */
+function ConsentForm({ uid, request }: ConsentFormProps) {
+  const t = useMessages().signIn.consent;
+  const decide = useDecideConsent(uid);
+  const { app, account, permissions, newPermissions, types, provides, apps } = request;
 
   return (
     <Stack gap="lg">
@@ -44,29 +98,31 @@ function ConsentForm({ uid, request }: ConsentFormProps) {
         description={app.kind === 'app' ? appAddress(app.url) : t.native}
       />
       <Text muted>{t.asks(app.name)}</Text>
-      {groups.map((group) => (
-        <Stack asChild key={group.id} gap="sm">
-          <section aria-labelledby={`consent-${group.id}`}>
-            <Text strong asChild>
-              <h2 id={`consent-${group.id}`}>{group.heading}</h2>
-            </Text>
-            {group.typeId !== null && provides.includes(group.typeId) && (
-              <Text muted>{t.stores(app.name, group.heading)}</Text>
-            )}
-            <Checklist>
-              {group.permissions.map(({ permission, label, description }) => (
-                <ChecklistItem
-                  key={permission}
-                  title={
-                    <Inline gap="sm">
-                      {label}
-                      {isNew(permission) && <Badge variant="info">{t.new}</Badge>}
-                    </Inline>
-                  }
-                  description={description}
-                />
-              ))}
-            </Checklist>
+      <PermissionList
+        idPrefix="consent"
+        appName={app.name}
+        permissions={permissions}
+        newPermissions={newPermissions}
+        types={types}
+        provides={provides}
+      />
+      {apps.map((called) => (
+        <Stack asChild key={called.id} gap="lg">
+          <section aria-label={called.name}>
+            <Identity
+              media={<AppLogo src={called.iconUrl} name={called.name} />}
+              title={called.name}
+              description={called.description ?? undefined}
+            />
+            <Text muted>{t.callsApp(app.name, called.name)}</Text>
+            <PermissionList
+              idPrefix={`consent-${called.id}`}
+              appName={called.name}
+              permissions={called.permissions}
+              newPermissions={called.newPermissions}
+              types={types}
+              provides={[]}
+            />
           </section>
         </Stack>
       ))}

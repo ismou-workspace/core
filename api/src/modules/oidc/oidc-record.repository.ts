@@ -71,6 +71,19 @@ export function createOidcRecordRepository(database: CoreDatabase) {
       database.delete(oidcRecords).where(eq(oidcRecords.grantId, grantId)).run();
     },
 
+    /** Drops a grant and every token issued under it. */
+    deleteGrant(grantId: string) {
+      database
+        .delete(oidcRecords)
+        .where(
+          or(
+            eq(oidcRecords.grantId, grantId),
+            and(eq(oidcRecords.model, 'Grant'), eq(oidcRecords.id, grantId)),
+          ),
+        )
+        .run();
+    },
+
     /** Drops every session, grant and token of an account. */
     deleteByAccountId(accountId: string) {
       database.delete(oidcRecords).where(eq(oidcRecords.accountId, accountId)).run();

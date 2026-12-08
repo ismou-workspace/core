@@ -3,6 +3,7 @@ import {
   coveredPermissions,
   type DeclarablePermission,
   type DelegablePermission,
+  expandPermissions,
   formatScope,
   isDelegablePermission,
   isTypePermission,
@@ -16,6 +17,7 @@ import type Provider from 'oidc-provider';
 import type { Interaction, InteractionResults } from 'oidc-provider';
 import { type AccountService, holdsPermission } from '../accounts/account.service';
 import type { RecordActivity } from '../activity/activity-log.service';
+import type { RegisteredApp } from '../apps/app.repository';
 import type { AppService } from '../apps/app.service';
 import type { AppConsentRepository } from '../consents/app-consent.repository';
 import type { EntityTypeService } from '../entity-types/entity-type.service';
@@ -47,6 +49,18 @@ interface AskingClient {
   permissions: readonly DeclarablePermission[];
   /** The types it provides (an app only): its permissions also let it store entities. */
   provides: string[];
+  /**
+   * The enrolled apps whose own API it calls (a native client's manifest `apps`): allowing it
+   * allows them too (native sessions).
+   */
+  apps: RegisteredApp[];
+}
+
+/** An app a native client calls, and what it receives once allowed. */
+interface CalledApp {
+  registered: RegisteredApp;
+  permissions: DelegablePermission[];
+  newPermissions: DelegablePermission[];
 }
 
 const NOT_ENROLLED: InteractionResults = {
@@ -86,6 +100,7 @@ export function createInteractionService({
         },
         permissions: manifest.permissions,
         provides: Object.keys(manifest.provides),
+        apps: [],
       };
     }
     const native = nativeClients.find(clientId);
@@ -100,6 +115,10 @@ export function createInteractionService({
       },
       permissions: client.permissions,
       provides: [],
+      apps: (native.manifest.apps ?? []).flatMap((appId) => {
+        const called = appService.find(appId);
+        return called ? [called] : [];
+      }),
     };
   }
 
@@ -136,6 +155,26 @@ export function createInteractionService({
   ) {
     const consented = consents.findPermissions(accountId, clientId);
     return permissions.filter((permission) => !consented.includes(permission));
+  }
+
+  /**
+   * What each app the client calls receives, as its own sign-in would give it: what it may ask
+   * for (`*:read` expanded against the types enrolled now) that the account holds.
+   */
+  function calledAppsOf(client: AskingClient, accountId: string): CalledApp[] {
+    if (!client.apps.length) return [];
+    const current = accountService.getWithPermissions(accountId);
+    const types = entityTypes.list();
+    return client.apps.map((registered) => {
+      const permissions = expandPermissions(registered.manifest.permissions, types).filter(
+        (permission) => holdsPermission(current, permission),
+      );
+      return {
+        registered,
+        permissions,
+        newPermissions: newPermissionsOf(accountId, registered.app.id, permissions),
+      };
+    });
   }
 
   /**
@@ -186,16 +225,22 @@ export function createInteractionService({
     const client = clientOf(interaction);
     if (!client) throw new HTTPException(404, { message: 'This app is not enrolled.' });
     const permissions = effectivePermissions(interaction, client, accountId);
-    return { client, permissions };
+    return { client, permissions, apps: calledAppsOf(client, accountId) };
   }
 
   return {
-    /** Ends the interaction at once when the account already allowed everything. */
+    /**
+     * Ends the interaction at once when the account already allowed everything: the client and
+     * each app it calls.
+     */
     async resolve(interaction: Interaction, accountId: string): Promise<InteractionOutcome> {
       const client = clientOf(interaction);
       if (!client) return { kind: 'finished', result: NOT_ENROLLED };
       const permissions = effectivePermissions(interaction, client, accountId);
-      if (newPermissionsOf(accountId, client.summary.id, permissions).length > 0) {
+      if (
+        newPermissionsOf(accountId, client.summary.id, permissions).length > 0 ||
+        calledAppsOf(client, accountId).some(({ newPermissions }) => newPermissions.length > 0)
+      ) {
         return { kind: 'consent-required' };
       }
       return {
@@ -206,31 +251,51 @@ export function createInteractionService({
 
     /** What the consent screen shows. */
     consentRequest(interaction: Interaction, accountId: string): ConsentRequest {
-      const { client, permissions } = getConsentable(interaction, accountId);
+      const { client, permissions, apps } = getConsentable(interaction, accountId);
       return {
         app: client.summary,
         account: accountService.getWithPermissions(accountId).account,
         permissions,
         newPermissions: newPermissionsOf(accountId, client.summary.id, permissions),
-        types: typesOf(permissions),
+        types: typesOf([...permissions, ...apps.flatMap((called) => called.permissions)]),
         provides: client.provides,
+        apps: apps.map(({ registered: { app }, permissions, newPermissions }) => ({
+          id: app.id,
+          name: app.name,
+          description: app.description,
+          iconUrl: app.iconUrl,
+          permissions,
+          newPermissions,
+        })),
       };
     },
 
-    /** The account allows every permission asked: it is not asked again for them. */
+    /**
+     * The account allows every permission asked, the client's and those of the apps it calls: it
+     * is not asked again for them.
+     */
     async allow(interaction: Interaction, accountId: string): Promise<InteractionResults> {
-      const { client, permissions } = getConsentable(interaction, accountId);
-      consents.add(accountId, client.summary.id, permissions);
-      recordActivity({
-        action: 'app:consented',
-        accountId,
-        appId: client.summary.id,
-        details: { permissions },
-      });
+      const { client, permissions, apps } = getConsentable(interaction, accountId);
+      const allowed = [
+        { appId: client.summary.id, permissions },
+        ...apps.map((called) => ({
+          appId: called.registered.app.id,
+          permissions: called.permissions,
+        })),
+      ];
+      for (const consent of allowed) {
+        consents.add(accountId, consent.appId, consent.permissions);
+        recordActivity({
+          action: 'app:consented',
+          accountId,
+          appId: consent.appId,
+          details: { permissions: consent.permissions },
+        });
+      }
       return grant(interaction, client, accountId, permissions);
     },
 
-    /** The account refuses: the client gets `access_denied`. */
+    /** The account refuses, for the client and the apps it calls alike: `access_denied`. */
     deny(interaction: Interaction, accountId: string): InteractionResults {
       const client = clientOf(interaction);
       if (client) {

@@ -97,7 +97,7 @@ export async function startTestApp(
           target: unknown;
           permissions: TypePermission[];
         };
-        // A native client's request (an app token) has no session to exchange.
+        // No session, no token to exchange.
         const session = context.get('appSession');
         if (!session) throw new HTTPException(403, { message: 'No session to exchange.' });
         const grant = await platform.entityGrants.exchange(

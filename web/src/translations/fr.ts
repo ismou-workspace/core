@@ -33,6 +33,8 @@ export const fr: Translation<CoreMessages> = {
       stores: (app: string, plural: string) =>
         `${app} peut aussi stocker vos ${plural.toLocaleLowerCase('fr')}`,
       native: 'Installée sur vos appareils',
+      callsApp: (client: string, app: string) =>
+        `${client} fonctionne avec ${app}, qui souhaite utiliser votre compte pour :`,
       new: 'Nouveau',
       signedInAs: 'Connecté',
       allow: 'Autoriser',

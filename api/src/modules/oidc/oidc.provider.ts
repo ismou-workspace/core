@@ -2,7 +2,6 @@ import {
   ACCOUNT_CLAIM_NAMES,
   APP_KEY_ALGORITHM,
   APP_PROTOCOL_PATHS,
-  APP_TOKEN,
   appEndpoint,
   appRedirectUri,
   CORE_INTERACTION_PATHS,
@@ -12,6 +11,7 @@ import {
   fillPath,
   formatScope,
   isAnyTypePermission,
+  NATIVE_SESSION,
   type NativeClientManifest,
   OFFLINE_ACCESS_SCOPE,
   OPENID_SCOPE,
@@ -66,6 +66,11 @@ export interface OidcProviderOptions {
   cookies: CoreCookies;
   /** Outbound HTTP to apps (back-channel logout). */
   fetch: typeof globalThis.fetch;
+  /**
+   * Whether a grant is a native session's whose native client's grant ended: its tokens no
+   * longer refresh (see `createNativeSessionService`).
+   */
+  nativeSessionEnded: (grantId: string) => Promise<boolean>;
 }
 
 /** An enrolled app, described as OAuth client metadata: the manifest in force decides it all. */
@@ -99,7 +104,7 @@ export function clientMetadataOf({ app, manifest }: RegisteredApp): AdapterPaylo
  * client (RFC 8252) sent back to private-use URIs, keeping a refresh token past the browser
  * session (`offline_access`). No client credentials, no entity grant, no back-channel logout:
  * removing the account from the device revokes its tokens (RFC 7009). Token exchange only when
- * its manifest lists apps, for their app tokens (see `createAppTokenService`).
+ * its manifest lists apps, for session codes of those apps (see `createNativeSessionService`).
  */
 export function nativeClientMetadataOf(manifest: NativeClientManifest): AdapterPayload {
   return {
@@ -110,7 +115,7 @@ export function nativeClientMetadataOf(manifest: NativeClientManifest): AdapterP
     grant_types: [
       'authorization_code',
       'refresh_token',
-      ...(manifest.apps?.length ? [APP_TOKEN.grantType] : []),
+      ...(manifest.apps?.length ? [NATIVE_SESSION.grantType] : []),
     ],
     response_types: ['code'],
     token_endpoint_auth_method: 'none',
@@ -155,6 +160,7 @@ export function createOidcProvider({
   browserSessions,
   cookies,
   fetch,
+  nativeSessionEnded,
 }: OidcProviderOptions) {
   const apiResource = coreApiResource(coreUrl);
   /**
@@ -187,7 +193,9 @@ export function createOidcProvider({
         resume: 'ismou_oidc_resume',
       },
     },
-    async findAccount(_context, accountId) {
+    async findAccount(_context, accountId, token) {
+      // A native session's grant ends with its native client's: its refresh token stops there.
+      if (token?.grantId && (await nativeSessionEnded(token.grantId))) return undefined;
       const found = accountService.findWithPermissions(accountId);
       if (!found) return undefined;
       return {

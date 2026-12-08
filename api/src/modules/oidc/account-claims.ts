@@ -5,7 +5,7 @@ import {
   APP_ADMINISTRATOR_CLAIM,
 } from '@ismou-workspace/contracts';
 
-/** The claims identifying an account, as its ID tokens and app tokens carry them. */
+/** The claims identifying an account, as its ID tokens carry them. */
 export function accountClaimsOf(
   { account, permissions }: AccountWithPermissions,
   preferences: AccountPreferences | undefined,

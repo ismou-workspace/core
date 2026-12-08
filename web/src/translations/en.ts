@@ -39,6 +39,9 @@ export const en = {
         `${app} can also store your ${plural.toLocaleLowerCase('en')}`,
       /** In place of an address, for an application installed on devices (a native client). */
       native: 'Installed on your devices',
+      /** Over what an app a device application calls (an assistant) receives once allowed. */
+      callsApp: (client: string, app: string) =>
+        `${client} works with ${app}, which would like to use your account to:`,
       new: 'New',
       signedInAs: 'Signed in',
       allow: 'Allow',

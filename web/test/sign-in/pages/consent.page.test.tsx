@@ -39,6 +39,7 @@ const REQUEST: ConsentRequest = {
   newPermissions: ['calendar.event:write'],
   types: [EVENT_TYPE],
   provides: [],
+  apps: [],
 };
 
 const consentRoutes = (request: ConsentRequest = REQUEST) => ({
@@ -75,6 +76,41 @@ describe('ConsentPage', () => {
       await screen.findByText('Ismou mobile would like to use your account to:'),
     ).toBeDefined();
     expect(screen.getByText('Installed on your devices')).toBeDefined();
+  });
+
+  it('shows the apps an installed application calls, and what each receives', async () => {
+    stubFetch(
+      consentRoutes({
+        ...REQUEST,
+        app: { kind: 'native', id: 'ismou-mobile', name: 'Ismou mobile', description: null },
+        permissions: ['account:read'],
+        newPermissions: [],
+        apps: [
+          {
+            id: 'assistant',
+            name: 'Assistant',
+            description: 'Answers questions.',
+            iconUrl: 'http://assistant.test/.well-known/ismou/icon.svg',
+            permissions: ['account:read', 'calendar.event:read', 'calendar.event:write'],
+            newPermissions: ['calendar.event:write'],
+          },
+        ],
+      }),
+    );
+    renderRoute(fillPath(CORE_WEB_PATHS.consent, { uid: UID }));
+
+    const assistant = await screen.findByRole('region', { name: 'Assistant' });
+    expect(
+      within(assistant).getByText(
+        'Ismou mobile works with Assistant, which would like to use your account to:',
+      ),
+    ).toBeDefined();
+    expect(within(assistant).getByText('Answers questions.')).toBeDefined();
+    const events = within(assistant).getByRole('region', { name: 'Events' });
+    expect(within(events).getByText('Edit events')).toBeDefined();
+    expect(within(events).getByText('New')).toBeDefined();
+    // The client's own permissions are none new: none marked.
+    expect(screen.getAllByText('New')).toHaveLength(1);
   });
 
   it('groups type permissions under their type, labelled by the type', async () => {

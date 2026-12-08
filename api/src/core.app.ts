@@ -1,12 +1,12 @@
 import type { HttpBindings } from '@hono/node-server';
 import {
-  APP_TOKEN,
   CORE_ACTIVITY_PATHS,
   CORE_API_PATHS,
   CORE_PROTOCOL_PATHS,
   CORE_STORAGE_PATHS,
   coreIssuerUrl,
   ENTITY_GRANT,
+  NATIVE_SESSION,
 } from '@ismou-workspace/contracts';
 import {
   createApiApp,
@@ -67,13 +67,15 @@ import { createInstalledAppUpgrade } from './modules/marketplace/installed-app.u
 import { createMarketplaceRoutes } from './modules/marketplace/marketplace.routes';
 import { createMarketplaceService } from './modules/marketplace/marketplace.service';
 import { createMarketplaceSettingRepository } from './modules/marketplace/marketplace-setting.repository';
-import {
-  APP_TOKEN_PARAMETERS,
-  createAppTokenService,
-} from './modules/native-clients/app-token.service';
 import { createNativeClientRepository } from './modules/native-clients/native-client.repository';
 import { createNativeClientRoutes } from './modules/native-clients/native-client.routes';
 import { createNativeClientService } from './modules/native-clients/native-client.service';
+import { createNativeSessionRepository } from './modules/native-clients/native-session.repository';
+import {
+  createNativeSessionService,
+  NATIVE_SESSION_PARAMETERS,
+  type NativeSessionService,
+} from './modules/native-clients/native-session.service';
 import { createAccessTokenService } from './modules/oidc/access-token.service';
 import { createInteractionService } from './modules/oidc/interaction.service';
 import { coreApiResource, createOidcProvider } from './modules/oidc/oidc.provider';
@@ -185,6 +187,12 @@ export function createCoreApp({
     accountDeletionNotifier.scheduleRetries();
   }
   const recordActivity = activityLog.record;
+  /**
+   * Ends the native sessions bound to the grants the core revokes, once the authorization server
+   * exists: the built-in native clients enroll before it. A session whose native grant went then
+   * ends at its app's next refresh (`NativeSessionService.hasEnded`).
+   */
+  let nativeSessions: NativeSessionService | undefined;
 
   const browserSessions = createBrowserSessionService({
     sessions: createBrowserSessionRepository(database),
@@ -206,7 +214,11 @@ export function createCoreApp({
     accounts,
     admitRegistration: signUpService.admit,
     recordActivity,
-    revokeGrants: oidcRecords.deleteByAccountId,
+    // The native sessions of the account end with its grants: their apps are told.
+    revokeGrants: (accountId) => {
+      nativeSessions?.endOfAccount(accountId);
+      oidcRecords.deleteByAccountId(accountId);
+    },
     revokeOtherBrowserSessions: browserSessions.revokeOthers,
     // Account avatars are public files owned by the core itself.
     avatarFiles: {
@@ -222,7 +234,11 @@ export function createCoreApp({
   const nativeClientService = createNativeClientService({
     clients: nativeClientRecords,
     apps,
-    revokeClient: oidcRecords.deleteByClientId,
+    // The native sessions bound to its grants end with them: their apps are told.
+    revokeClient: (clientId) => {
+      nativeSessions?.endOfClient(clientId);
+      oidcRecords.deleteByClientId(clientId);
+    },
     consents,
     recordActivity,
     builtIns: builtIns.nativeClients,
@@ -233,7 +249,11 @@ export function createCoreApp({
     apps,
     appGateway,
     securityEvents,
-    revokeClient: oidcRecords.deleteByClientId,
+    // Its native sessions' grants go with its others.
+    revokeClient: (appId) => {
+      nativeSessions?.forgetApp(appId);
+      oidcRecords.deleteByClientId(appId);
+    },
     isNativeClient: (clientId) => nativeClientRecords.find(clientId) !== undefined,
     consents,
     deleteAppFiles: storageService.deleteAllOf,
@@ -299,6 +319,7 @@ export function createCoreApp({
     browserSessions,
     cookies,
     fetch,
+    nativeSessionEnded: (grantId) => nativeSessionService.hasEnded(grantId),
   });
   const accessTokens = createAccessTokenService({ provider, consents });
   const requireApp = createRequireApp({ appService, accessTokens });
@@ -343,23 +364,33 @@ export function createCoreApp({
     access: entityAccess,
     isNativeClient: (clientId) => nativeClientService.find(clientId) !== undefined,
   });
-  const appTokens = createAppTokenService({
+  const nativeSessionService = createNativeSessionService({
     provider,
+    apiResource,
+    sessions: createNativeSessionRepository(database),
+    records: oidcRecords,
     nativeClients: nativeClientService,
     appService,
     accountService,
     consents,
-    signer,
+    entityTypes: entityTypeService,
+    logger: failureLogger,
   });
-  // One grant type, two exchanges (RFC 8693): an `audience` (an app's id) asks for an app token,
-  // a native client's; otherwise an app asks for an entity grant.
+  // A native client's grant revoked (its refresh token revoked or replayed) ends its sessions.
+  nativeSessions = nativeSessionService;
+  provider.on('grant.revoked', (_context, grantId: string) =>
+    nativeSessionService.revoked(grantId),
+  );
+  // One grant type, three exchanges (RFC 8693): a session code redeemed by its app, or one a
+  // native client asks for (`audience`, an app's id); otherwise an app asks for an entity grant.
   provider.registerGrantType(
     ENTITY_GRANT.grantType,
     (context) =>
-      context.oidc.params[APP_TOKEN.audienceParam] === undefined
+      context.oidc.params[NATIVE_SESSION.audienceParam] === undefined &&
+      context.oidc.params.subject_token_type !== NATIVE_SESSION.codeType
         ? entityGrants.exchange(context)
-        : appTokens.exchange(context),
-    new Set([...ENTITY_GRANT_PARAMETERS, ...APP_TOKEN_PARAMETERS]),
+        : nativeSessionService.exchange(context),
+    new Set([...ENTITY_GRANT_PARAMETERS, ...NATIVE_SESSION_PARAMETERS]),
   );
   const entityActionService = createEntityActionService({
     entityTypes: entityTypeService,

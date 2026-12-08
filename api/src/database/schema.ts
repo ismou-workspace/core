@@ -10,6 +10,10 @@ export { appRepositories } from '../modules/marketplace/app-repository.entity';
 export { installations } from '../modules/marketplace/installation.entity';
 export { marketplaceSettings } from '../modules/marketplace/marketplace-setting.entity';
 export { nativeClients } from '../modules/native-clients/native-client.entity';
+export {
+  nativeSessionCodes,
+  nativeSessions,
+} from '../modules/native-clients/native-session.entity';
 export { oidcRecords } from '../modules/oidc/oidc-record.entity';
 export { oidcSecrets } from '../modules/oidc/oidc-secret.entity';
 export { browserSessions } from '../modules/sessions/browser-session.entity';
