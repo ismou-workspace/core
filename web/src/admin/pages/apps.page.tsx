@@ -1,7 +1,7 @@
 import { ENROLL_PARAM } from '@ismou-workspace/contracts';
-import { Button, Fab, Inline, PageHeader, SectionLabel, Stack, Text } from '@ismou-workspace/ui';
+import { Button, Inline, PageHeader, SectionLabel, Stack, Text } from '@ismou-workspace/ui';
 import { useTranslator } from '@ismou-workspace/web-kit';
-import { DeviceMobileIcon, PlugsConnectedIcon } from '@phosphor-icons/react';
+import { DeviceMobileIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useHasPermission } from '../../shared/session/use-current-account';
@@ -14,9 +14,9 @@ import { RestrictedNotice } from '../features/restricted-notice';
 import { ListSearchBox } from '../features/search/list-search-box';
 
 /**
- * The enrolled apps. An administrator enrolls one from its address (the floating button), or
- * comes from the app itself: an unenrolled app links here with its URL (`ENROLL_PARAM`), and its
- * review opens at once.
+ * The enrolled apps. An administrator enrolls one from its address (the interface's main
+ * action, `EnrollAppAction`), or comes from the app itself: an unenrolled app links here with
+ * its URL (`ENROLL_PARAM`), and its review opens at once.
  */
 export function AppsPage() {
   const translator = useTranslator();
@@ -25,11 +25,9 @@ export function AppsPage() {
   const canEnroll = useHasPermission('admin:apps:write');
   const [searchParams, setSearchParams] = useSearchParams();
   const appUrl = searchParams.get(ENROLL_PARAM) ?? undefined;
-  const [enrolling, setEnrolling] = useState(false);
   const [enrollingNative, setEnrollingNative] = useState(false);
 
   function changeEnrolling(open: boolean) {
-    setEnrolling(open);
     if (!open && appUrl) {
       setSearchParams(
         (params) => {
@@ -70,14 +68,8 @@ export function AppsPage() {
       )}
       {canEnroll && (
         <>
-          <Fab
-            label={t.enrollment.title}
-            icon={<PlugsConnectedIcon />}
-            extended
-            onClick={() => setEnrolling(true)}
-          />
           <EnrollmentSheet
-            open={enrolling || appUrl !== undefined}
+            open={appUrl !== undefined}
             onOpenChange={changeEnrolling}
             appUrl={appUrl}
           />

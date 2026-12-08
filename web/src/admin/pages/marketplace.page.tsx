@@ -1,4 +1,4 @@
-import { Fab, PageHeader, Stack } from '@ismou-workspace/ui';
+import { Button, PageHeader, Stack } from '@ismou-workspace/ui';
 import { PlusIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useHasPermission } from '../../shared/session/use-current-account';
@@ -33,7 +33,18 @@ export function MarketplacePage() {
 
   return (
     <Stack gap="xl">
-      <PageHeader title={t.title} description={t.description} />
+      <PageHeader
+        title={t.title}
+        description={t.description}
+        actions={
+          canWrite && (
+            <Button onClick={() => setAdding(true)}>
+              <PlusIcon />
+              {t.addRepository.title}
+            </Button>
+          )
+        }
+      />
       {canRead ? (
         <>
           <MarketplaceList
@@ -49,12 +60,6 @@ export function MarketplacePage() {
       )}
       {canWrite && (
         <>
-          <Fab
-            label={t.addRepository.title}
-            icon={<PlusIcon />}
-            extended
-            onClick={() => setAdding(true)}
-          />
           <AddRepositoryDialog open={adding} onOpenChange={setAdding} />
           <EnrollmentSheet
             open={enrolling !== undefined}

@@ -1,7 +1,9 @@
 import { AdminAppIcon } from '@ismou-workspace/ui';
 import { CORE_WEB_PATHS } from '../../../app.paths';
 import { CoreFrame } from '../../../shared/frame/core-frame';
+import { useHasPermission } from '../../../shared/session/use-current-account';
 import { useMessages } from '../../../translations';
+import { EnrollAppAction } from '../enrollment/enroll-app-action';
 import { AdminSearchPalette } from '../search/admin-search-palette';
 import { useAdminNavigation } from './use-admin-navigation';
 
@@ -9,6 +11,7 @@ import { useAdminNavigation } from './use-admin-navigation';
 export function AdminLayout() {
   const t = useMessages().admin;
   const navigation = useAdminNavigation();
+  const canEnroll = useHasPermission('admin:apps:write');
 
   return (
     <CoreFrame
@@ -18,6 +21,7 @@ export function AdminLayout() {
       primary="blue"
       home={CORE_WEB_PATHS.admin}
       navigation={navigation}
+      action={canEnroll ? <EnrollAppAction /> : undefined}
       search={<AdminSearchPalette />}
       showVersion
     />

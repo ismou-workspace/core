@@ -18,6 +18,8 @@ export interface CoreFrameProps {
   /** Where the brand leads while the app switcher has nothing to list. */
   home: string;
   navigation: readonly CoreNavigationItem[];
+  /** The interface's main action, at the head of the sidebar on every page: a `MainAction`. */
+  action?: ReactNode;
   /** The search across the interface, under its name: a `SearchPalette`. None for Account. */
   search?: ReactNode;
   /** Names the version of Ismou at the bottom of the sidebar, instead of crediting it. */
@@ -50,6 +52,7 @@ export function CoreFrame({
   primary,
   home,
   navigation,
+  action,
   search,
   showVersion = false,
 }: CoreFrameProps) {
@@ -64,6 +67,7 @@ export function CoreFrame({
       brandLink={<Link to={home} />}
       navigation={<CoreNavigation label={appName} items={navigation} />}
       version={showVersion ? import.meta.env.ISMOU_VERSION : undefined}
+      action={action}
       search={search}
       account={<CoreAccountMenu />}
     >
