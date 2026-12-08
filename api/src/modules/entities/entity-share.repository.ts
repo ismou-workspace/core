@@ -79,6 +79,27 @@ export function createEntityShareRepository(database: CoreDatabase) {
         .map(toRecord);
     },
 
+    /** The shares on an owner's entities of these types at one provider, whichever they are. */
+    listForOwnerTypes(
+      providerId: string,
+      ownerId: string,
+      types: readonly string[],
+    ): EntityShareRecord[] {
+      if (!types.length) return [];
+      return database
+        .select()
+        .from(entityShares)
+        .where(
+          and(
+            eq(entityShares.providerId, providerId),
+            eq(entityShares.ownerId, ownerId),
+            inArray(entityShares.type, [...types]),
+          ),
+        )
+        .all()
+        .map(toRecord);
+    },
+
     /** The shares an account holds on entities of these types. */
     listForAccount(accountId: string, types: readonly string[]): EntityShareRecord[] {
       if (!types.length) return [];

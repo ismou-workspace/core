@@ -24,7 +24,7 @@ export interface ChangeReportServiceOptions {
   hub: Pick<ChangeHub, 'publish'>;
   entityTypes: Pick<EntityTypeService, 'byId'>;
   consents: Pick<AppConsentRepository, 'findPermissions'>;
-  shares: Pick<EntityShareRepository, 'listForEntities'>;
+  shares: Pick<EntityShareRepository, 'listForEntities' | 'listForOwnerTypes'>;
   now?: () => number;
 }
 
@@ -92,6 +92,16 @@ export function createChangeReportService({
         sharedType &&
         inheritedPermissions(type, sharedType, share.permissions).includes(READ_PERMISSION);
       if (reads) accountIds.add(share.accountId);
+    }
+    // Some entities, unnamed (a calendar's events deleted with it): whoever holds a share on one
+    // of the owner's entities of the type, or of a type living in it, may be among them.
+    if (change.id === null) {
+      const within = [...types.values()]
+        .filter((known) => typeLineageOf(types, known).some((lineage) => lineage.id === type.id))
+        .map((known) => known.id);
+      for (const share of shares.listForOwnerTypes(app.id, change.ownerId, within)) {
+        if (share.permissions.includes(READ_PERMISSION)) accountIds.add(share.accountId);
+      }
     }
     publishEntity(
       { type: type.id, providerId: app.id, ownerId: change.ownerId, id: change.id },

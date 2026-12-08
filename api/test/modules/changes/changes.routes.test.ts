@@ -205,6 +205,41 @@ describe('live updates', () => {
     expect(entityOf(await graceStream.next())).toEqual({ ...linusAddress, change: 'access' });
   });
 
+  it('tell some entities unnamed to whoever shares one of the owner’s of that type', async () => {
+    const note = notes.store.seed({
+      type: NOTE_TYPE.id,
+      ownerId: adaId,
+      parentId: folder.id,
+      data: { title: 'Q1' },
+    });
+    await asAda.share({ ...folderAddress, type: NOTE_TYPE.id, id: note.id }, graceId, {
+      permissions: ['read'],
+    });
+    const graceStream = await openStream(asGrace.token);
+    const linusStream = await openStream(asLinus.token);
+
+    const reported = await report(await appTokenOf(notes.app), [
+      {
+        kind: 'entity',
+        type: NOTE_TYPE.id,
+        ownerId: adaId,
+        id: null,
+        change: 'deleted',
+        ancestors: [{ type: FOLDER_TYPE.id, id: folder.id }],
+      },
+    ]);
+
+    expect(reported.status).toBe(202);
+    expect(entityOf(await graceStream.next())).toEqual({
+      type: NOTE_TYPE.id,
+      providerId: 'notes',
+      ownerId: adaId,
+      id: null,
+      change: 'deleted',
+    });
+    await expect(linusStream.next()).rejects.toThrow('No event came.');
+  });
+
   it('resume after the last event heard, or reset when it cannot', async () => {
     const first = await openStream(asAda.token);
     await asAda.create(FOLDER_TYPE.id, 'notes', { name: 'One' });
