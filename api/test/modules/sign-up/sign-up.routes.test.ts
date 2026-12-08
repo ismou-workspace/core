@@ -1,15 +1,13 @@
+import { type ApiErrorBody, CORE_PERMISSIONS, fillPath } from '@ismou-workspace/contracts';
 import {
-  type ApiErrorBody,
-  CORE_API_PATHS,
-  CORE_PERMISSIONS,
+  CORE_WEB_API_PATHS,
   type CreatedInvitation,
   type CurrentAccountResponse,
-  fillPath,
   INVITATION_PARAM,
   type InvitationList,
   type RegistrationPolicy,
   type SignUpSetting,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { register, startTestCore, TEST_PASSWORD, type TestCore } from '../../support/test-core';
@@ -25,12 +23,12 @@ const start = async () => {
 const policy = async (token?: string) => {
   const query = token ? `?${INVITATION_PARAM}=${encodeURIComponent(token)}` : '';
   return (await (
-    await fetch(core.api(`${CORE_API_PATHS.registrationPolicy}${query}`))
+    await fetch(core.api(`${CORE_WEB_API_PATHS.registrationPolicy}${query}`))
   ).json()) as RegistrationPolicy;
 };
 
 const signUp = (email: string, invitation?: string) =>
-  createTestBrowser().sendJson(core.api(CORE_API_PATHS.registrations), {
+  createTestBrowser().sendJson(core.api(CORE_WEB_API_PATHS.registrations), {
     email,
     name: 'Someone',
     password: TEST_PASSWORD,
@@ -45,7 +43,7 @@ async function administrator(): Promise<TestBrowser> {
 }
 
 async function invite(admin: TestBrowser, body: object = {}) {
-  const response = await admin.sendJson(core.api(CORE_API_PATHS.invitations), body);
+  const response = await admin.sendJson(core.api(CORE_WEB_API_PATHS.invitations), body);
   expect(response.status).toBe(201);
   const created = (await response.json()) as CreatedInvitation;
   return { ...created, token: new URL(created.url).searchParams.get(INVITATION_PARAM) ?? '' };
@@ -58,7 +56,7 @@ describe('setting up the platform', () => {
 
     const admin = await administrator();
     const current = (await (
-      await admin.request(core.api(CORE_API_PATHS.currentSession))
+      await admin.request(core.api(CORE_WEB_API_PATHS.currentSession))
     ).json()) as CurrentAccountResponse;
 
     expect(current.current?.permissions.toSorted()).toEqual([...CORE_PERMISSIONS].sort());
@@ -76,7 +74,7 @@ describe('the sign-up setting', () => {
     const member = createTestBrowser();
 
     const opened = await admin.sendJson(
-      core.api(CORE_API_PATHS.signUpSetting),
+      core.api(CORE_WEB_API_PATHS.signUpSetting),
       { open: true },
       'PUT',
     );
@@ -86,12 +84,14 @@ describe('the sign-up setting', () => {
 
     await register(core, member, 'linus@example.com');
     const forbidden = await member.sendJson(
-      core.api(CORE_API_PATHS.signUpSetting),
+      core.api(CORE_WEB_API_PATHS.signUpSetting),
       { open: false },
       'PUT',
     );
     expect(forbidden.status).toBe(403);
-    expect(await (await member.request(core.api(CORE_API_PATHS.signUpSetting))).status).toBe(403);
+    expect(await (await member.request(core.api(CORE_WEB_API_PATHS.signUpSetting))).status).toBe(
+      403,
+    );
   });
 });
 
@@ -112,7 +112,7 @@ describe('invitations', () => {
     expect((await policy(token)).invitation).toBeNull();
 
     const { invitations } = (await (
-      await admin.request(core.api(CORE_API_PATHS.invitations))
+      await admin.request(core.api(CORE_WEB_API_PATHS.invitations))
     ).json()) as InvitationList;
     expect(invitations[0]).toMatchObject({
       id: invitation.id,
@@ -140,7 +140,7 @@ describe('invitations', () => {
     await signUp('grace@example.com', used.token);
 
     const revoke = (id: string) =>
-      admin.request(core.api(fillPath(CORE_API_PATHS.invitation, { invitationId: id })), {
+      admin.request(core.api(fillPath(CORE_WEB_API_PATHS.invitation, { invitationId: id })), {
         method: 'DELETE',
       });
     expect((await revoke(revoked.invitation.id)).status).toBe(204);
@@ -161,7 +161,7 @@ describe('invitations', () => {
     const admin = await administrator();
     const { token } = await invite(admin);
     const member = createTestBrowser();
-    const registered = await member.sendJson(core.api(CORE_API_PATHS.registrations), {
+    const registered = await member.sendJson(core.api(CORE_WEB_API_PATHS.registrations), {
       email: 'grace@example.com',
       name: 'Grace',
       password: TEST_PASSWORD,
@@ -169,7 +169,7 @@ describe('invitations', () => {
     });
     expect(registered.status).toBe(201);
 
-    const created = await member.sendJson(core.api(CORE_API_PATHS.invitations), {});
+    const created = await member.sendJson(core.api(CORE_WEB_API_PATHS.invitations), {});
     expect(created.status).toBe(403);
   });
 });

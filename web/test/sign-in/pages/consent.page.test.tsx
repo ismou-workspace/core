@@ -1,9 +1,9 @@
+import { fillPath } from '@ismou-workspace/contracts';
 import {
-  CORE_API_PATHS,
   CORE_INTERACTION_PATHS,
+  CORE_WEB_API_PATHS,
   type ConsentRequest,
-  fillPath,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -137,7 +137,7 @@ describe('ConsentPage', () => {
   it('reads the type in the language of the account', async () => {
     stubFetch({
       ...consentRoutes(),
-      [`GET ${CORE_API_PATHS.currentSession}`]: () =>
+      [`GET ${CORE_WEB_API_PATHS.currentSession}`]: () =>
         Response.json({ current: MEMBER, preferences: { locale: 'fr' } }),
     });
     renderRoute(fillPath(CORE_WEB_PATHS.consent, { uid: UID }));

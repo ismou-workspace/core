@@ -2,7 +2,7 @@ import {
   type CreatedInvitation,
   INVITATION_LIFETIMES_DAYS,
   InvitationInputSchema,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import {
   Alert,
   AlertDescription,

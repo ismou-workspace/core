@@ -1,10 +1,10 @@
 import {
-  type AccountWithPermissions,
   CORE_API_PATHS,
   CORE_PERMISSIONS,
   type EntityTypeDefinition,
   type Launcher,
 } from '@ismou-workspace/contracts';
+import { type AccountWithPermissions, CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import type { StubbedRoutes } from '@ismou-workspace/web-kit/testing';
 
 export const ADMINISTRATOR: AccountWithPermissions = {
@@ -158,7 +158,7 @@ export const LAUNCHER: Launcher = {
 /** What every signed-in page fetches: the session and the app switcher's launcher. */
 export function signedIn(current: AccountWithPermissions): StubbedRoutes {
   return {
-    [`GET ${CORE_API_PATHS.currentSession}`]: () =>
+    [`GET ${CORE_WEB_API_PATHS.currentSession}`]: () =>
       Response.json({ current, preferences: { locale: 'en' } }),
     [`GET ${CORE_API_PATHS.launcher}`]: () => Response.json(LAUNCHER),
   };

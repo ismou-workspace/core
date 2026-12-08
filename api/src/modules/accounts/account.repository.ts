@@ -1,7 +1,6 @@
 import {
   type Account,
   type AccountPreferences,
-  type AccountWithPermissions,
   type AvatarReference,
   CORE_PERMISSIONS,
   isAdminPermission,
@@ -10,6 +9,7 @@ import {
   type Permission,
   parseAvatarReference,
 } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions } from '@ismou-workspace/core-contracts';
 import { asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import type { CoreDatabase } from '../../database/core-database';
 import { publicFileUrl } from '../storage/public-file-url';

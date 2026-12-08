@@ -1,22 +1,22 @@
 import {
-  ACTIVITY_CORE_APP_ID,
-  ACTIVITY_PAGE_SIZE,
   type Account,
   type ActivityAction,
-  type ActivityApp,
   type ActivityDetails,
+  type ActivityLevel,
+  type ActivityReport,
+  activityNamespace,
+  isCoreActivityNamespace,
+} from '@ismou-workspace/contracts';
+import {
+  ACTIVITY_CORE_APP_ID,
+  ACTIVITY_PAGE_SIZE,
+  type ActivityApp,
   type ActivityEvent,
   type ActivityEventPage,
   type ActivityEventQuery,
-  type ActivityLevel,
-  type ActivityReport,
-  APP_PROTOCOL_PATHS,
   activityLevelsFrom,
-  activityNamespace,
-  appEndpoint,
   type EnrolledApp,
-  isCoreActivityNamespace,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import type { Logger } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -97,7 +97,7 @@ export function createActivityLog({
   now = () => new Date(),
 }: ActivityLogOptions) {
   function toActivityApp(app: EnrolledApp): ActivityApp {
-    return { id: app.id, name: app.name, iconUrl: appEndpoint(app.url, APP_PROTOCOL_PATHS.icon) };
+    return { id: app.id, name: app.name, iconUrl: app.iconUrl };
   }
 
   function resolve(records: ActivityRecord[]): ActivityEvent[] {

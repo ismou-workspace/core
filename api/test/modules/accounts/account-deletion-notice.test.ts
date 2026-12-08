@@ -1,4 +1,4 @@
-import { CORE_API_PATHS } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { createTestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_MANIFEST, startTestApp, type TestApp } from '../../support/test-app';
@@ -38,7 +38,7 @@ describe('account deletion notice', () => {
     const grace = await register(core, browser, 'grace@example.com');
 
     const response = await browser.sendJson(
-      core.api(CORE_API_PATHS.currentAccount),
+      core.api(CORE_WEB_API_PATHS.currentAccount),
       { password: TEST_PASSWORD },
       'DELETE',
     );
@@ -60,7 +60,7 @@ describe('account deletion notice', () => {
     await register(core, browser, 'grace@example.com');
 
     const response = await browser.sendJson(
-      core.api(CORE_API_PATHS.currentAccount),
+      core.api(CORE_WEB_API_PATHS.currentAccount),
       { password: TEST_PASSWORD },
       'DELETE',
     );

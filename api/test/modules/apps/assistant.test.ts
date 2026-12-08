@@ -6,12 +6,15 @@ import {
   type AppSessionState,
   appEndpoint,
   CORE_API_PATHS,
-  type EnrolledAppList,
-  type EnrollmentReview,
   type EntityProviderList,
   fillPath,
   type Launcher,
 } from '@ismou-workspace/contracts';
+import {
+  CORE_WEB_API_PATHS,
+  type EnrolledAppList,
+  type EnrollmentReview,
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { consumerOf, startProviderApp } from '../../support/entity-consumer';
@@ -86,7 +89,7 @@ async function sendManifest(app: TestApp, manifest: AppManifest) {
 }
 
 const approveUpdate = (appId: string) =>
-  admin.request(core.api(fillPath(CORE_API_PATHS.appPendingUpdate, { appId })), {
+  admin.request(core.api(fillPath(CORE_WEB_API_PATHS.appPendingUpdate, { appId })), {
     method: 'POST',
   });
 
@@ -129,7 +132,9 @@ describe('a permission on every type', () => {
   it('is warned about in the review', async () => {
     const helper = await startHelper();
     const manifest = await helper.manifest();
-    const review = await admin.sendJson(core.api(CORE_API_PATHS.enrollmentReviews), { manifest });
+    const review = await admin.sendJson(core.api(CORE_WEB_API_PATHS.enrollmentReviews), {
+      manifest,
+    });
     expect(((await review.json()) as EnrollmentReview).warnings).toContain('any_type_permissions');
   });
 
@@ -142,7 +147,7 @@ describe('a permission on every type', () => {
     });
 
     const { apps: enrolled } = (await (
-      await admin.request(core.api(CORE_API_PATHS.apps))
+      await admin.request(core.api(CORE_WEB_API_PATHS.apps))
     ).json()) as EnrolledAppList;
     expect(enrolled[0]).toMatchObject({
       permissions: ['account:read'],

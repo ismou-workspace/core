@@ -1,11 +1,10 @@
 import {
-  CORE_API_PATHS,
   CORE_STORAGE_PATHS,
-  type EnrolledAppList,
   fillPath,
   MAX_STORED_FILE_BYTES,
   type StoredFile,
 } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS, type EnrolledAppList } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { appTokenOf, SAMPLE_MANIFEST, startTestApp, type TestApp } from '../../support/test-app';
@@ -169,11 +168,11 @@ describe('lifecycle', () => {
   /** Revokes the first app, deleting its files when asked. */
   async function revokeFirstApp(deleteFiles: boolean) {
     const { apps: enrolled } = (await (
-      await admin.request(core.api(CORE_API_PATHS.apps))
+      await admin.request(core.api(CORE_WEB_API_PATHS.apps))
     ).json()) as EnrolledAppList;
     const appId = enrolled[0]?.id ?? '';
     const revocation = await admin.request(
-      core.api(`${fillPath(CORE_API_PATHS.app, { appId })}?deleteFiles=${deleteFiles}`),
+      core.api(`${fillPath(CORE_WEB_API_PATHS.app, { appId })}?deleteFiles=${deleteFiles}`),
       { method: 'DELETE' },
     );
     expect(revocation.status).toBe(204);

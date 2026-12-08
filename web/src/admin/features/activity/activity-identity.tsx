@@ -1,4 +1,5 @@
-import type { ActivityEvent, ActivityLevel } from '@ismou-workspace/contracts';
+import type { ActivityLevel } from '@ismou-workspace/contracts';
+import type { ActivityEvent } from '@ismou-workspace/core-contracts';
 import {
   AppLogo,
   Badge,

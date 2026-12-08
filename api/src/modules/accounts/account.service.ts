@@ -1,22 +1,24 @@
 import { randomUUID } from 'node:crypto';
 import {
   type Account,
-  type AccountDeletion,
   type AccountPreferences,
-  type AccountPreferencesUpdate,
-  type AccountUpdate,
-  type AccountWithPermissions,
   ADMIN_PERMISSIONS,
   type AdminPermission,
   type AvatarReference,
   DIRECTORY_SEARCH_LIMIT,
   isAdminPermission,
   isBaseAccountPermission,
-  type PasswordChange,
   type Permission,
-  type RegistrationInput,
-  type SignInInput,
 } from '@ismou-workspace/contracts';
+import type {
+  AccountDeletion,
+  AccountPreferencesUpdate,
+  AccountUpdate,
+  AccountWithPermissions,
+  PasswordChange,
+  RegistrationInput,
+  SignInInput,
+} from '@ismou-workspace/core-contracts';
 import { hash, verify } from '@node-rs/argon2';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';

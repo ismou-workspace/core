@@ -1,4 +1,4 @@
-import type { CoreStatus } from '@ismou-workspace/contracts';
+import type { CoreStatus } from '@ismou-workspace/core-contracts';
 import { toast } from '@ismou-workspace/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';

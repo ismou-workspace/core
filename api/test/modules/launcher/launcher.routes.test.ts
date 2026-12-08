@@ -1,10 +1,9 @@
+import { CORE_API_PATHS, type Launcher } from '@ismou-workspace/contracts';
 import {
   CORE_ACCOUNT_PAGE_PATH,
   CORE_ADMIN_PAGE_PATH,
-  CORE_API_PATHS,
   CORE_BRAND_ICON_PATHS,
-  type Launcher,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { register, startTestCore, type TestCore } from '../../support/test-core';

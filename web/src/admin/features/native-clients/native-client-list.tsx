@@ -1,4 +1,4 @@
-import type { EnrolledNativeClient } from '@ismou-workspace/contracts';
+import type { EnrolledNativeClient } from '@ismou-workspace/core-contracts';
 import { useLocale } from '@ismou-workspace/translations/react';
 import {
   AppLogo,

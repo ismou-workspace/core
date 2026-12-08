@@ -1,17 +1,17 @@
+import { fillPath } from '@ismou-workspace/contracts';
 import {
   type AppOrder,
   type AppRevocationQuery,
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   EnrolledAppListSchema,
   EnrolledAppSchema,
   type EnrollmentRequest,
   EnrollmentReviewSchema,
-  fillPath,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { fetchJson, fetchNoContent } from '@ismou-workspace/web-kit';
 
 export function fetchEnrolledApps(signal?: AbortSignal) {
-  return fetchJson(CORE_API_PATHS.apps, EnrolledAppListSchema, { signal });
+  return fetchJson(CORE_WEB_API_PATHS.apps, EnrolledAppListSchema, { signal });
 }
 
 /**
@@ -19,35 +19,35 @@ export function fetchEnrolledApps(signal?: AbortSignal) {
  * checked against the live app.
  */
 export function reviewEnrollment(request: EnrollmentRequest) {
-  return fetchJson(CORE_API_PATHS.enrollmentReviews, EnrollmentReviewSchema, {
+  return fetchJson(CORE_WEB_API_PATHS.enrollmentReviews, EnrollmentReviewSchema, {
     method: 'POST',
     body: request,
   });
 }
 
 export function enrollApp(request: EnrollmentRequest) {
-  return fetchJson(CORE_API_PATHS.apps, EnrolledAppSchema, { method: 'POST', body: request });
+  return fetchJson(CORE_WEB_API_PATHS.apps, EnrolledAppSchema, { method: 'POST', body: request });
 }
 
 export function reorderApps(order: AppOrder) {
-  return fetchNoContent(CORE_API_PATHS.appOrder, { method: 'PUT', body: order });
+  return fetchNoContent(CORE_WEB_API_PATHS.appOrder, { method: 'PUT', body: order });
 }
 
 export function approveAppUpdate(appId: string) {
-  return fetchJson(fillPath(CORE_API_PATHS.appPendingUpdate, { appId }), EnrolledAppSchema, {
+  return fetchJson(fillPath(CORE_WEB_API_PATHS.appPendingUpdate, { appId }), EnrolledAppSchema, {
     method: 'POST',
   });
 }
 
 export function declineAppUpdate(appId: string) {
-  return fetchNoContent(fillPath(CORE_API_PATHS.appPendingUpdate, { appId }), {
+  return fetchNoContent(fillPath(CORE_WEB_API_PATHS.appPendingUpdate, { appId }), {
     method: 'DELETE',
   });
 }
 
 export function revokeApp(appId: string, { deleteFiles }: Required<AppRevocationQuery>) {
   const query = new URLSearchParams({ deleteFiles });
-  return fetchNoContent(`${fillPath(CORE_API_PATHS.app, { appId })}?${query}`, {
+  return fetchNoContent(`${fillPath(CORE_WEB_API_PATHS.app, { appId })}?${query}`, {
     method: 'DELETE',
   });
 }

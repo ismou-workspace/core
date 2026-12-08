@@ -1,4 +1,5 @@
-import type { AccountWithPermissions, Permission } from '@ismou-workspace/contracts';
+import type { Permission } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions } from '@ismou-workspace/core-contracts';
 import { createContext, useContext } from 'react';
 
 export const CurrentAccountContext = createContext<AccountWithPermissions | null>(null);

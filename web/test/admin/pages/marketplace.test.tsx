@@ -1,13 +1,13 @@
 import {
   type AppAddressing,
   type AppRepository,
-  CORE_API_PATHS,
   CORE_UPDATE_API_PATHS,
+  CORE_WEB_API_PATHS,
   type CoreStatus,
   type EnrolledApp,
   type Installation,
   MARKETPLACE_API_PATHS,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { type StubbedRoutes, stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,8 +32,8 @@ const REPOSITORY: AppRepository = {
       name: 'Notes',
       description: 'Quick notes.',
       version: '1.1.0',
-      core: '0.11.0',
-      format: 2,
+      format: 3,
+      platform: '0.8.0',
       runtime: 1,
       bundle: { url: 'notes-1.1.0.tar.gz', sha256: 'a'.repeat(64) },
     },
@@ -47,8 +47,8 @@ const INSTALLATION: Installation = {
   repositoryId: 'repository-1',
   name: 'Notes',
   version: '1.0.0',
-  core: '0.11.0',
-  update: { version: '1.1.0', core: '0.11.0', compatibility: 'compatible' },
+  platform: '0.8.0',
+  update: { version: '1.1.0', platform: '0.8.0', compatibility: 'compatible' },
   url: 'https://ismou.test/apps/notes',
   state: 'running',
   error: null,
@@ -68,8 +68,8 @@ const TASKS_REPOSITORY: AppRepository = {
       name: 'Tasks',
       description: 'Things to do.',
       version: '2.1.0',
-      core: '0.11.0',
-      format: 2,
+      format: 3,
+      platform: '0.8.0',
       runtime: 1,
       bundle: { url: 'tasks-2.1.0.tar.gz', sha256: 'b'.repeat(64) },
     },
@@ -84,7 +84,7 @@ const TASKS: Installation = {
   repositoryId: 'repository-2',
   name: 'Tasks',
   version: '2.0.0',
-  update: { version: '2.1.0', core: '0.11.0', compatibility: 'compatible' },
+  update: { version: '2.1.0', platform: '0.8.0', compatibility: 'compatible' },
   url: 'https://ismou.test/apps/tasks',
   enrolled: true,
 };
@@ -162,7 +162,7 @@ describe('the marketplace page', () => {
   it('offers to enroll a revoked app again, and to update it to its repository version', async () => {
     const fetchMock = stubFetch(
       routes([INSTALLATION], {
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () =>
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () =>
           Response.json({ error: { message: 'Not reachable.' } }, { status: 502 }),
       }),
     );
@@ -177,7 +177,7 @@ describe('the marketplace page', () => {
 
     expect(await screen.findByText('Not reachable.')).toBeDefined();
     const review = fetchMock.mock.calls.find(([url]) =>
-      String(url).endsWith(CORE_API_PATHS.enrollmentReviews),
+      String(url).endsWith(CORE_WEB_API_PATHS.enrollmentReviews),
     );
     expect(JSON.parse(String(review?.[1]?.body))).toEqual({
       url: 'https://ismou.test/apps/notes',
@@ -257,7 +257,7 @@ describe('the marketplace page', () => {
         phase = 'installing';
         return Response.json({ ...INSTALLATION, state: 'installing' }, { status: 202 });
       },
-      [`GET ${CORE_API_PATHS.apps}`]: () =>
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () =>
         Response.json({
           apps: [
             phase === 'new'
@@ -316,7 +316,7 @@ describe('the marketplace page', () => {
         [`GET ${CORE_UPDATE_API_PATHS.update}`]: () =>
           Response.json({
             ...CORE,
-            release: { status: 'available', version: '0.12.0', notes: null, incompatibleApps: [] },
+            release: { status: 'available', version: '0.12.0', notes: null, apps: [] },
             update: { state: 'downloading', version: '0.12.0', error: null },
           }),
       }),
@@ -335,13 +335,13 @@ describe('the marketplace page', () => {
       routes([
         {
           ...INSTALLATION,
-          update: { version: '1.1.0', core: '0.12.0', compatibility: 'core-outdated' },
+          update: { version: '1.1.0', platform: '0.8.1', compatibility: 'core-outdated' },
         },
       ]),
     );
     renderRoute(CORE_WEB_PATHS.marketplace);
 
-    expect(await screen.findByText('Needs Ismou 0.12.0')).toBeDefined();
+    expect(await screen.findByText('Needs the Ismou update')).toBeDefined();
     expect(screen.getByText('Notes: update Ismou first.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Update to 1.1.0' })).toBeNull();
   });

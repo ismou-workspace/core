@@ -1,15 +1,16 @@
 import {
-  type AccountWithPermissions,
-  APP_PROTOCOL_PATHS,
   appEndpoint,
-  CORE_ACCOUNT_PAGE_PATH,
-  CORE_ADMIN_PAGE_PATH,
-  CORE_BRAND_ICON_PATHS,
   isAdminPermission,
   type Launcher,
   type LauncherAssistant,
   type LauncherEntry,
 } from '@ismou-workspace/contracts';
+import {
+  type AccountWithPermissions,
+  CORE_ACCOUNT_PAGE_PATH,
+  CORE_ADMIN_PAGE_PATH,
+  CORE_BRAND_ICON_PATHS,
+} from '@ismou-workspace/core-contracts';
 import type { AppService } from '../apps/app.service';
 
 export interface LauncherServiceOptions {
@@ -50,7 +51,7 @@ export function createLauncherService({ coreUrl, appService }: LauncherServiceOp
         ? {
             appId: assistantApp.id,
             name: assistantApp.name,
-            iconUrl: appEndpoint(assistantApp.url, APP_PROTOCOL_PATHS.icon),
+            iconUrl: assistantApp.iconUrl,
             embedUrl: appEndpoint(assistantApp.url, assistantApp.assistant.embed),
           }
         : null;
@@ -60,7 +61,7 @@ export function createLauncherService({ coreUrl, appService }: LauncherServiceOp
           kind: 'app',
           name: app.name,
           url: app.url,
-          iconUrl: appEndpoint(app.url, APP_PROTOCOL_PATHS.icon),
+          iconUrl: app.iconUrl,
           ...(app.listed ? {} : { more: true }),
         }),
       );

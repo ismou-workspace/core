@@ -1,16 +1,14 @@
 import type { IncomingMessage } from 'node:http';
 import type { HttpBindings } from '@hono/node-server';
 import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
+import { CORE_PROTOCOL_PATHS, fillPath, RETURN_TO_PARAM } from '@ismou-workspace/contracts';
 import {
   CORE_CONSENT_PAGE_PATH,
   CORE_INTERACTION_PATHS,
-  CORE_PROTOCOL_PATHS,
   CORE_SIGN_IN_PAGE_PATH,
   type ConsentDecisionResult,
   type ConsentRequest,
-  fillPath,
-  RETURN_TO_PARAM,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { type Context, Hono } from 'hono';
 import { csrf } from 'hono/csrf';
 import { HTTPException } from 'hono/http-exception';

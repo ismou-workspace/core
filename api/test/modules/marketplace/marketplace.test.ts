@@ -6,19 +6,23 @@ import { join, resolve } from 'node:path';
 import {
   APP_BUNDLE_SERVER,
   APP_PROTOCOL_PATHS,
+  type AppManifest,
+  type AppPackage,
+  type AppPackageInput,
+  fillPath,
+  PLATFORM_VERSION,
+} from '@ismou-workspace/contracts';
+import {
   type AppAddressing,
   type AppAddressingMode,
-  type AppManifest,
-  type AppPackageInput,
   type AppRepository,
   type AppRepositoryList,
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   type EnrolledAppList,
-  fillPath,
   type Installation,
   type InstallationList,
   MARKETPLACE_API_PATHS,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { Hono } from 'hono';
 import { c as createTar } from 'tar';
@@ -27,6 +31,7 @@ import type {
   AppProcessSpec,
   AppSupervisor,
 } from '../../../src/modules/marketplace/app-process.supervisor';
+import { installations } from '../../../src/modules/marketplace/installation.entity';
 import { fetchByHost } from '../../support/fetch-by-host';
 import { startTestApp, type TestApp } from '../../support/test-app';
 import { register, startTestCore, type TestCore } from '../../support/test-core';
@@ -49,13 +54,22 @@ async function createBundle(version: string) {
   return { bytes, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 
-const notesPackage = (version: string, sha256: string, core = '0.11.0'): AppPackageInput => ({
+/** Platform versions around the core's: a later one of its line, one of the line before. */
+const [MAJOR, MINOR, PATCH] = PLATFORM_VERSION.split('.').map(Number) as [number, number, number];
+const LATER_PLATFORM = `${MAJOR}.${MINOR}.${PATCH + 1}`;
+const OLDER_PLATFORM = `${MAJOR}.${MINOR - 1}.0`;
+
+const notesPackage = (
+  version: string,
+  sha256: string,
+  platform = PLATFORM_VERSION,
+): AppPackageInput => ({
   id: 'notes',
   name: 'Notes',
   version,
   icon: 'icon.svg',
-  core,
-  format: 2,
+  format: 3,
+  platform,
   runtime: 1,
   bundle: { url: `notes-${version}.tar.gz`, sha256 },
 });
@@ -257,7 +271,7 @@ describe('the marketplace', { timeout: 20_000 }, () => {
       fetch(`${core.url}/apps/notes${APP_PROTOCOL_PATHS.manifest}`),
     );
     expect(manifest.url).toBe(`${core.url}/apps/notes`);
-    const { apps } = await json<EnrolledAppList>(admin.request(core.api(CORE_API_PATHS.apps)));
+    const { apps } = await json<EnrolledAppList>(admin.request(core.api(CORE_WEB_API_PATHS.apps)));
     expect(apps.map(({ id, url }) => ({ id, url }))).toEqual([
       { id: 'notes', url: `${core.url}/apps/notes` },
     ]);
@@ -356,7 +370,7 @@ describe('the marketplace', { timeout: 20_000 }, () => {
     expect(fake.running.size).toBe(0);
     expect(existsSync(join(appsFolder, 'notes'))).toBe(false);
     expect(await listInstallations()).toEqual([]);
-    const { apps } = await json<EnrolledAppList>(admin.request(core.api(CORE_API_PATHS.apps)));
+    const { apps } = await json<EnrolledAppList>(admin.request(core.api(CORE_WEB_API_PATHS.apps)));
     expect(apps).toEqual([]);
   });
 });
@@ -413,7 +427,7 @@ describe('where installed apps live', { timeout: 30_000 }, () => {
       fetchByHost(`${subdomainUrl()}${APP_PROTOCOL_PATHS.manifest}`),
     );
     expect(manifest.url).toBe(subdomainUrl());
-    const { apps } = await json<EnrolledAppList>(admin.request(core.api(CORE_API_PATHS.apps)));
+    const { apps } = await json<EnrolledAppList>(admin.request(core.api(CORE_WEB_API_PATHS.apps)));
     expect(apps.map(({ url, pendingUpdate }) => ({ url, pendingUpdate }))).toEqual([
       { url: subdomainUrl(), pendingUpdate: null },
     ]);
@@ -484,14 +498,14 @@ describe('where installed apps live', { timeout: 30_000 }, () => {
 describe('compatibility with the core', { timeout: 30_000 }, () => {
   beforeEach(() => start());
 
-  const publish = async (version: string, core: string) => {
+  const publish = async (version: string, platform: string) => {
     const bundle = await createBundle(version);
-    published.package = notesPackage(version, bundle.sha256, core);
+    published.package = notesPackage(version, bundle.sha256, platform);
     published.files.set(`${FILES_URL}/notes-${version}.tar.gz`, bundle.bytes);
   };
 
-  it('lists an app built for a newer core, and installs it only once the core is', async () => {
-    await publish('1.0.0', '0.11.4');
+  it('lists an app speaking a later platform version, and installs it only once the core does', async () => {
+    await publish('1.0.0', LATER_PLATFORM);
     const repository = await addRepository();
     expect(repository.listing).toMatchObject({
       status: 'available',
@@ -500,12 +514,12 @@ describe('compatibility with the core', { timeout: 30_000 }, () => {
 
     const refused = await install(repository.id);
     expect(refused.status).toBe(409);
-    expect(await refused.text()).toContain('update Ismou first');
+    expect(await refused.text()).toContain('needs the Ismou update');
     expect(await listInstallations()).toEqual([]);
   });
 
-  it('lists an app built for an older breaking line as needing its own release', async () => {
-    await publish('1.0.0', '0.10.2');
+  it('lists an app speaking an older breaking line as needing its own release', async () => {
+    await publish('1.0.0', OLDER_PLATFORM);
     const repository = await addRepository();
     expect(repository.listing).toMatchObject({
       status: 'available',
@@ -514,8 +528,33 @@ describe('compatibility with the core', { timeout: 30_000 }, () => {
     expect((await install(repository.id)).status).toBe(409);
   });
 
+  it('brings an app that does not run here back with the release that does, by itself', async () => {
+    await install((await addRepository()).id);
+    await settled({ state: 'running', version: '1.0.0' });
+    // The core was updated past it: the version it runs speaks an older line.
+    const record = core.database.select().from(installations).all()[0];
+    core.database
+      .update(installations)
+      .set({ package: { ...record?.package, platform: OLDER_PLATFORM } as AppPackage })
+      .run();
+    published.package = undefined;
+    await admin.request(
+      core.api(fillPath(MARKETPLACE_API_PATHS.installationRestart, { appId: 'notes' })),
+      {
+        method: 'POST',
+      },
+    );
+    const waiting = await settled({ state: 'waiting' });
+    expect(waiting.error).toContain('doesn’t run on this Ismou');
+
+    // Its repository releases one that runs: installed as soon as it is read, nobody asked.
+    await publish('1.1.0', PLATFORM_VERSION);
+    await listInstallations();
+    await settled({ state: 'running', version: '1.1.0', platform: PLATFORM_VERSION });
+  });
+
   it('tells a package of the older format apart', async () => {
-    const { format: _format, core: _core, ...older } = published.package ?? {};
+    const { format: _format, platform: _platform, ...older } = published.package ?? {};
     published.package = older as AppPackageInput;
     const repository = await addRepository();
     expect(repository.listing).toMatchObject({ status: 'unavailable' });
@@ -527,22 +566,25 @@ describe('compatibility with the core', { timeout: 30_000 }, () => {
   it('offers the update of an installed app, saying whether it runs here', async () => {
     await install((await addRepository()).id);
     await settled({ state: 'running', version: '1.0.0' });
-    expect((await listInstallations())[0]).toMatchObject({ core: '0.11.0', update: null });
+    expect((await listInstallations())[0]).toMatchObject({
+      platform: PLATFORM_VERSION,
+      update: null,
+    });
 
     // Repositories are read again every few minutes.
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
-      await publish('1.1.0', '0.11.6');
+      await publish('1.1.0', LATER_PLATFORM);
       vi.setSystemTime(Date.now() + 10 * 60 * 1000);
       expect((await listInstallations())[0]?.update).toEqual({
         version: '1.1.0',
-        core: '0.11.6',
+        platform: LATER_PLATFORM,
         compatibility: 'core-outdated',
       });
       const refused = await admin.request(installation(), { method: 'PUT' });
       expect(refused.status).toBe(409);
 
-      await publish('1.0.1', '0.11.0');
+      await publish('1.0.1', PLATFORM_VERSION);
       vi.setSystemTime(Date.now() + 10 * 60 * 1000);
       expect((await listInstallations())[0]?.update).toMatchObject({
         version: '1.0.1',

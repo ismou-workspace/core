@@ -1,4 +1,4 @@
-import type { CoreStatus } from '@ismou-workspace/contracts';
+import type { CoreStatus } from '@ismou-workspace/core-contracts';
 import {
   Alert,
   AlertDescription,
@@ -55,7 +55,10 @@ interface ConfirmUpdateDialogProps {
   pending: boolean;
 }
 
-/** What updating does (Ismou restarts), and which apps a breaking release would stop. */
+/**
+ * What updating does (Ismou restarts), and to the apps: those that don't run on the release as
+ * they are update with it, or pause until their release comes; every other one keeps running.
+ */
 function ConfirmUpdateDialog({
   release,
   open,
@@ -65,7 +68,8 @@ function ConfirmUpdateDialog({
 }: ConfirmUpdateDialogProps) {
   const messages = useMessages();
   const t = messages.admin.core.confirm;
-  const names = release.incompatibleApps.map(({ name }) => name);
+  const updating = release.apps.filter(({ updatesTo }) => updatesTo !== null);
+  const pausing = release.apps.some(({ updatesTo }) => updatesTo === null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -73,12 +77,21 @@ function ConfirmUpdateDialog({
           <DialogTitle>{t.title(release.version)}</DialogTitle>
           <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
-        {names.length > 0 && (
-          <Alert variant="warning">
-            <WarningCircleIcon />
-            <AlertTitle>{t.incompatibleTitle(names.length)}</AlertTitle>
+        {release.apps.length === 0 ? (
+          <Text muted>{t.appsKeepRunning}</Text>
+        ) : (
+          <Alert variant={pausing ? 'warning' : 'info'}>
+            {pausing ? <WarningCircleIcon /> : <ArrowsClockwiseIcon />}
+            <AlertTitle>{t.appsTitle}</AlertTitle>
             <AlertDescription>
-              {t.incompatible(new Intl.ListFormat().format(names))}
+              <ul>
+                {release.apps.map(({ appId, name, updatesTo }) => (
+                  <li key={appId}>
+                    {updatesTo === null ? t.appPauses(name) : t.appUpdates(name, updatesTo)}
+                  </li>
+                ))}
+              </ul>
+              {t.othersKeepRunning}
             </AlertDescription>
           </Alert>
         )}
@@ -93,7 +106,7 @@ function ConfirmUpdateDialog({
           </DialogClose>
           <Button loading={pending} onClick={onConfirm}>
             <ArrowsClockwiseIcon />
-            {t.action(release.version)}
+            {updating.length > 0 ? t.actionWithApps(updating.length) : t.action(release.version)}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,5 +1,4 @@
 import {
-  type ConsentRequest,
   coveredPermissions,
   type DeclarablePermission,
   type DelegablePermission,
@@ -12,6 +11,7 @@ import {
   parseScope,
   parseTypePermission,
 } from '@ismou-workspace/contracts';
+import type { ConsentRequest } from '@ismou-workspace/core-contracts';
 import { HTTPException } from 'hono/http-exception';
 import type Provider from 'oidc-provider';
 import type { Interaction, InteractionResults } from 'oidc-provider';

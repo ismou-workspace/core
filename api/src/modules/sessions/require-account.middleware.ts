@@ -1,10 +1,10 @@
 import {
-  type AccountWithPermissions,
   type DelegablePermission,
   type EntityGrantTarget,
   hasPermissions,
   type Permission,
 } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions } from '@ismou-workspace/core-contracts';
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';

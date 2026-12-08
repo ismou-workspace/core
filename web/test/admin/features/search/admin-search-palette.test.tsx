@@ -1,4 +1,4 @@
-import { CORE_API_PATHS, type EnrolledApp } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS, type EnrolledApp } from '@ismou-workspace/core-contracts';
 import { type StubbedRequest, stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -71,8 +71,9 @@ function stubAdmin(current = ADMINISTRATOR) {
   const requests: URLSearchParams[] = [];
   stubFetch({
     ...signedIn(current),
-    [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [ENROLLED_CALENDAR] }),
-    [`GET ${CORE_API_PATHS.accounts}`]: () => Response.json({ accounts: [ADMINISTRATOR, MEMBER] }),
+    [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [ENROLLED_CALENDAR] }),
+    [`GET ${CORE_WEB_API_PATHS.accounts}`]: () =>
+      Response.json({ accounts: [ADMINISTRATOR, MEMBER] }),
     [`GET ${CORE_SEARCH_PATH}`]: (request) => {
       requests.push(request.url.searchParams);
       return answer(request);

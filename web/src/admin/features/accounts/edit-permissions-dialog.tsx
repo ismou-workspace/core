@@ -1,8 +1,5 @@
-import {
-  type AccountWithPermissions,
-  type AdminPermission,
-  isAdminPermission,
-} from '@ismou-workspace/contracts';
+import { type AdminPermission, isAdminPermission } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions } from '@ismou-workspace/core-contracts';
 import {
   Button,
   Dialog,

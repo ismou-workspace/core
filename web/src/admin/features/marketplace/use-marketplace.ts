@@ -2,7 +2,7 @@ import type {
   AppAddressingMode,
   AppRepositoryInput,
   Installation,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { toast } from '@ismou-workspace/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
@@ -42,8 +42,9 @@ export function useRepositories() {
 
 /**
  * The installed apps, asked again while one of them settles. Once settled, it is enrolled: the
- * apps and the launcher show it, and a toast tells how it went (one per app and version, however
- * many lists watch it).
+ * apps and the launcher show it, and a toast tells what happened, from the version it ran before
+ * settling: installed, updated or restarted (one per app and version, however many lists watch
+ * it).
  */
 export function useInstallations() {
   const t = useMessages().admin.updates;
@@ -58,6 +59,12 @@ export function useInstallations() {
   const settling = installations?.some(isSettling) ?? false;
   const wasSettling = useRef(false);
   const previous = useRef<ReadonlyMap<string, Installation>>(new Map());
+  /**
+   * By app: the version it ran when last settled, `null` for one installed while watched; none
+   * for one already settling when first seen (what it did is unknown: no toast).
+   */
+  const settledVersions = useRef(new Map<string, string | null>());
+  const loaded = useRef(false);
   useEffect(() => {
     if (wasSettling.current && !settling) {
       void queryClient.invalidateQueries({ queryKey: ENROLLED_APPS_QUERY_KEY });
@@ -67,22 +74,32 @@ export function useInstallations() {
   }, [settling, queryClient]);
   useEffect(() => {
     if (!installations) return;
+    const watched = loaded.current;
     for (const installation of installations) {
       const before = previous.current.get(installation.appId);
-      if (!before || !isSettling(before) || isSettling(installation)) continue;
-      const id = `installation-${installation.appId}-${installation.version}`;
-      if (installation.state === 'running') {
-        toast.success(t.updated(installation.name, installation.version), { id });
-      } else if (installation.state === 'failed') {
-        toast.error(t.failedNamed(installation.name), {
-          id,
-          description: installation.error ?? undefined,
-        });
+      const { appId, name, version } = installation;
+      if (watched && !before) settledVersions.current.set(appId, null);
+      if (before && isSettling(before) && !isSettling(installation)) {
+        const ranBefore = settledVersions.current.get(appId);
+        const id = `installation-${appId}-${version}`;
+        if (installation.state === 'running' && ranBefore !== undefined) {
+          const message =
+            ranBefore === null
+              ? t.installed(name)
+              : ranBefore === version
+                ? t.restarted(name)
+                : t.updated(name, version);
+          toast.success(message, { id });
+        } else if (installation.state === 'failed') {
+          toast.error(t.failedNamed(name), { id, description: installation.error ?? undefined });
+        }
       }
+      if (!isSettling(installation)) settledVersions.current.set(appId, version);
     }
     previous.current = new Map(
       installations.map((installation) => [installation.appId, installation]),
     );
+    loaded.current = true;
   }, [installations, t]);
   return query;
 }
@@ -121,10 +138,17 @@ export function useUpdateInstallation() {
   return useMutation({ mutationFn: updateInstallation, onSuccess: refresh });
 }
 
-/** Starts an installed app's server again, on the version it runs. */
+/** Starts an installed app's server again, saying so: `useInstallations` tells when it runs. */
 export function useRestartInstallation() {
+  const t = useMessages().admin.updates;
   const refresh = useRefreshMarketplace();
-  return useMutation({ mutationFn: restartInstallation, onSuccess: refresh });
+  return useMutation({
+    mutationFn: restartInstallation,
+    onSuccess: (installation) => {
+      toast(t.restarting(installation.name), { id: `installation-${installation.appId}-restart` });
+      return refresh();
+    },
+  });
 }
 
 /**

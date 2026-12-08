@@ -3,12 +3,12 @@ import {
   type AppManifest,
   appEndpoint,
   CORE_API_PATHS,
-  type EnrolledAppList,
   type EntityHandlerList,
   type EntityKindList,
   fillPath,
   type Launcher,
 } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS, type EnrolledAppList } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -51,7 +51,7 @@ afterEach(async () => {
 });
 
 const listApps = async () =>
-  ((await (await admin.request(core.api(CORE_API_PATHS.apps))).json()) as EnrolledAppList).apps;
+  ((await (await admin.request(core.api(CORE_WEB_API_PATHS.apps))).json()) as EnrolledAppList).apps;
 
 const handlersPath = (type: string) => fillPath(CORE_API_PATHS.entityHandlers, { type });
 

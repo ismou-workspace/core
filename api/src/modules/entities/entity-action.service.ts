@@ -1,6 +1,5 @@
 import {
   APP_PROTOCOL_PATHS,
-  type EnrolledApp,
   type EntityGrantTarget,
   type EntityPointer,
   type EntityRef,
@@ -10,6 +9,7 @@ import {
   type HandledActionCall,
   typePermission,
 } from '@ismou-workspace/contracts';
+import type { EnrolledApp } from '@ismou-workspace/core-contracts';
 import { HTTPException } from 'hono/http-exception';
 import type { AppService } from '../apps/app.service';
 import type { EntityTypeService } from '../entity-types/entity-type.service';

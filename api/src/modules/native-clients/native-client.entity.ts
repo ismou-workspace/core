@@ -1,4 +1,4 @@
-import type { NativeClientManifest } from '@ismou-workspace/contracts';
+import type { NativeClientManifest } from '@ismou-workspace/core-contracts';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { accounts } from '../accounts/account.entity';
 

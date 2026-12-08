@@ -1,4 +1,5 @@
-import type { EntityTypeDefinition, NativeClientManifest } from '@ismou-workspace/contracts';
+import type { EntityTypeDefinition } from '@ismou-workspace/contracts';
+import type { NativeClientManifest } from '@ismou-workspace/core-contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import {

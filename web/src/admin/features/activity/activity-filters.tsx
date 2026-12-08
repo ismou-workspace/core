@@ -1,9 +1,9 @@
 import {
   ACTIVITY_ACTIONS,
-  ACTIVITY_CORE_APP_ID,
   type ActivityLevel,
   activityNamespace,
 } from '@ismou-workspace/contracts';
+import { ACTIVITY_CORE_APP_ID } from '@ismou-workspace/core-contracts';
 import {
   Button,
   CoreAppIcon,

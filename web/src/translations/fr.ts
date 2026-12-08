@@ -450,10 +450,17 @@ export const fr: Translation<CoreMessages> = {
         title: (version: string) => `Mettre à jour Ismou vers ${version} ?`,
         description:
           'Ismou la télécharge, puis redémarre dessus : tout le monde le perd quelques secondes, applications comprises. Si la nouvelle version ne démarre pas, l’actuelle tourne de nouveau, avec ses données telles qu’avant.',
-        incompatibleTitle: (count: number) =>
-          count === 1 ? 'Une application va s’arrêter' : `${count} applications vont s’arrêter`,
-        incompatible: (names: string) =>
-          `${names} ne tourne pas sur cette version : elle attend sa propre mise à jour.`,
+        appsKeepRunning: 'Toutes les applications continuent de tourner.',
+        appsTitle: 'Certaines applications changent avec lui',
+        appUpdates: (name: string, version: string) =>
+          `${name} passe à la version ${version} en même temps.`,
+        appPauses: (name: string) =>
+          `${name} se met en pause jusqu’à sa version pour cet Ismou, qu’elle installe d’elle-même.`,
+        othersKeepRunning: 'Les autres applications continuent de tourner.',
+        actionWithApps: (count: number) =>
+          count === 1
+            ? 'Mettre à jour Ismou et 1 application'
+            : `Mettre à jour Ismou et ${count} applications`,
         notes: 'Lire les notes de version',
         action: (version: string) => `Mettre à jour vers ${version}`,
       },
@@ -470,12 +477,15 @@ export const fr: Translation<CoreMessages> = {
       updateOne: 'Mettre à jour',
       updateAll: 'Tout mettre à jour',
       updated: (name: string, version: string) => `${name} a été mise à jour vers ${version}`,
+      installed: (name: string) => `${name} a été installée`,
+      restarting: (name: string) => `Redémarrage de ${name}…`,
+      restarted: (name: string) => `${name} a redémarré`,
       failedNamed: (name: string) => `${name} n’a pas démarré`,
       failed: 'Les applications n’ont pas été mises à jour',
     },
     marketplace: {
       compatibility: {
-        coreOutdated: (core: string) => `Requiert Ismou ${core}`,
+        coreOutdated: 'Attend la mise à jour d’Ismou',
         appOutdated: 'Faite pour un Ismou plus ancien',
       },
       coreUpdating: 'Ismou est en cours de mise à jour : attendez son retour.',
@@ -524,7 +534,7 @@ export const fr: Translation<CoreMessages> = {
         running: 'En marche',
         stopped: 'Arrêtée',
         failed: 'En échec',
-        incompatible: 'Incompatible',
+        waiting: 'Attend sa nouvelle version',
         notEnrolled: 'Non enrôlée',
       },
       empty: {

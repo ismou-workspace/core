@@ -4,18 +4,20 @@ import {
   APP_PROTOCOL_PATHS,
   appEndpoint,
   appRedirectUri,
-  CORE_INTERACTION_PATHS,
-  CORE_SIGN_IN_PAGE_PATH,
   ENTITY_GRANT,
   expandPermissions,
   fillPath,
   formatScope,
   isAnyTypePermission,
   NATIVE_SESSION,
-  type NativeClientManifest,
   OFFLINE_ACCESS_SCOPE,
   OPENID_SCOPE,
 } from '@ismou-workspace/contracts';
+import {
+  CORE_INTERACTION_PATHS,
+  CORE_SIGN_IN_PAGE_PATH,
+  type NativeClientManifest,
+} from '@ismou-workspace/core-contracts';
 import { randomToken } from '@ismou-workspace/server-kit';
 import { html, raw } from 'hono/html';
 import type { HtmlEscapedString } from 'hono/utils/html';

@@ -1,9 +1,9 @@
 import {
+  ACTIVITY_LOG_API_PATHS,
   type ActivityEvent,
   type ActivityEventPage,
-  CORE_ACTIVITY_PATHS,
-  CORE_API_PATHS,
-} from '@ismou-workspace/contracts';
+  CORE_WEB_API_PATHS,
+} from '@ismou-workspace/core-contracts';
 import { type StubbedRequest, stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -63,9 +63,10 @@ function stubLogsApi(pages: Record<string, ActivityEventPage>) {
   const requests: URLSearchParams[] = [];
   stubFetch({
     ...signedIn(ADMINISTRATOR),
-    [`GET ${CORE_API_PATHS.accounts}`]: () => Response.json({ accounts: [ADMINISTRATOR, MEMBER] }),
-    [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [] }),
-    [`GET ${CORE_ACTIVITY_PATHS.events}`]: ({ url }: StubbedRequest) => {
+    [`GET ${CORE_WEB_API_PATHS.accounts}`]: () =>
+      Response.json({ accounts: [ADMINISTRATOR, MEMBER] }),
+    [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [] }),
+    [`GET ${ACTIVITY_LOG_API_PATHS.events}`]: ({ url }: StubbedRequest) => {
       requests.push(url.searchParams);
       const page = pages[url.searchParams.get('cursor') ?? ''] ?? { events: [], nextCursor: null };
       return Response.json(page);
@@ -192,7 +193,7 @@ describe('LogsPage', () => {
     ).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Logs' })).toBeNull();
     expect(
-      fetchMock.mock.calls.some(([url]) => String(url).startsWith(CORE_ACTIVITY_PATHS.events)),
+      fetchMock.mock.calls.some(([url]) => String(url).startsWith(ACTIVITY_LOG_API_PATHS.events)),
     ).toBe(false);
   });
 });

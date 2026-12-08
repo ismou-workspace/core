@@ -1,4 +1,5 @@
-import { CORE_BRAND_ICON_PATHS, type LauncherEntry } from '@ismou-workspace/contracts';
+import type { LauncherEntry } from '@ismou-workspace/contracts';
+import { CORE_BRAND_ICON_PATHS } from '@ismou-workspace/core-contracts';
 import { AppFrame, type PaletteColor, useFavicon } from '@ismou-workspace/ui';
 import { type ReactNode, useEffect } from 'react';
 import { Link, Outlet } from 'react-router';

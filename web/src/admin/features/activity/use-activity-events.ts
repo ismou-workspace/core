@@ -1,4 +1,4 @@
-import type { ActivityEventQuery } from '@ismou-workspace/contracts';
+import type { ActivityEventQuery } from '@ismou-workspace/core-contracts';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { fetchActivityEvents } from '../../api/activity-events.api';
 

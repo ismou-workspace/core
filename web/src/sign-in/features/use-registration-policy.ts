@@ -1,4 +1,4 @@
-import { INVITATION_PARAM } from '@ismou-workspace/contracts';
+import { INVITATION_PARAM } from '@ismou-workspace/core-contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import { fetchRegistrationPolicy } from '../api/sign-in.api';

@@ -1,7 +1,6 @@
 import {
   allPermissions,
   appEndpoint,
-  type EnrolledApp,
   type Entity,
   type EntityAccess,
   type EntityGrantTarget,
@@ -17,6 +16,7 @@ import {
   type TypePermission,
   typePermission,
 } from '@ismou-workspace/contracts';
+import type { EnrolledApp } from '@ismou-workspace/core-contracts';
 import type { Logger } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';

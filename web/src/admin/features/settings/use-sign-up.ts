@@ -1,4 +1,4 @@
-import type { InvitationInput, SignUpSetting } from '@ismou-workspace/contracts';
+import type { InvitationInput, SignUpSetting } from '@ismou-workspace/core-contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createInvitation,

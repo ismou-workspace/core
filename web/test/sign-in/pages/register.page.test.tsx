@@ -1,8 +1,8 @@
 import {
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   INVITATION_PARAM,
   type RegistrationPolicy,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
 import { type StubbedRoutes, stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -28,15 +28,16 @@ const PASSWORD = 'correct horse battery staple';
 /** The registration policy the API answers, and an account created on any registration. */
 function api(policy: RegistrationPolicy): StubbedRoutes {
   return {
-    [`GET ${CORE_API_PATHS.registrationPolicy}`]: () => Response.json(policy),
-    [`POST ${CORE_API_PATHS.registrations}`]: () =>
+    [`GET ${CORE_WEB_API_PATHS.registrationPolicy}`]: () => Response.json(policy),
+    [`POST ${CORE_WEB_API_PATHS.registrations}`]: () =>
       Response.json({ current: ADMINISTRATOR, preferences: { locale: 'en' } }, { status: 201 }),
   };
 }
 
 function registrationBody(fetchMock: ReturnType<typeof stubFetch>) {
   const call = fetchMock.mock.calls.find(
-    ([url, init]) => init?.method === 'POST' && String(url).endsWith(CORE_API_PATHS.registrations),
+    ([url, init]) =>
+      init?.method === 'POST' && String(url).endsWith(CORE_WEB_API_PATHS.registrations),
   );
   return JSON.parse(String(call?.[1]?.body ?? '{}')) as Record<string, unknown>;
 }

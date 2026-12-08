@@ -1,4 +1,4 @@
-import { CORE_API_PATHS } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -60,7 +60,7 @@ describe('CoreFrame', () => {
   it('brands the Admin interface: name, blue, administration pages', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.accounts}`]: () =>
+      [`GET ${CORE_WEB_API_PATHS.accounts}`]: () =>
         Response.json({ accounts: [ADMINISTRATOR, MEMBER] }),
     });
     renderRoute(CORE_WEB_PATHS.accounts);
@@ -76,7 +76,7 @@ describe('CoreFrame', () => {
   it('opens the first administration page the account may see', async () => {
     stubFetch({
       ...signedIn({ ...MEMBER, permissions: ['admin:apps:read'] }),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [] }),
     });
     const router = renderRoute(CORE_WEB_PATHS.admin);
 
@@ -97,7 +97,7 @@ describe('CoreFrame', () => {
   it('filters the users with the search of the page', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.accounts}`]: () =>
+      [`GET ${CORE_WEB_API_PATHS.accounts}`]: () =>
         Response.json({ accounts: [ADMINISTRATOR, MEMBER] }),
     });
     const router = renderRoute(CORE_WEB_PATHS.accounts);

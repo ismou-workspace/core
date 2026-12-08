@@ -1,4 +1,4 @@
-import type { EnrolledAppList, EnrollmentRequest } from '@ismou-workspace/contracts';
+import type { EnrolledAppList, EnrollmentRequest } from '@ismou-workspace/core-contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LAUNCHER_QUERY_KEY } from '../../../shared/frame/use-launcher';
 import {

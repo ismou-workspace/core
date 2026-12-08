@@ -1,9 +1,5 @@
-import type {
-  AppCapabilities,
-  EnrolledApp,
-  ProvidedType,
-  SupportedKind,
-} from '@ismou-workspace/contracts';
+import type { ProvidedType, SupportedKind } from '@ismou-workspace/contracts';
+import type { AppCapabilities, EnrolledApp } from '@ismou-workspace/core-contracts';
 import {
   Button,
   DescriptionItem,

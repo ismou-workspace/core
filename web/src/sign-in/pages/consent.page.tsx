@@ -1,4 +1,5 @@
-import type { ConsentRequest, EntityTypeDefinition } from '@ismou-workspace/contracts';
+import type { EntityTypeDefinition } from '@ismou-workspace/contracts';
+import type { ConsentRequest } from '@ismou-workspace/core-contracts';
 import {
   AppLogo,
   Badge,

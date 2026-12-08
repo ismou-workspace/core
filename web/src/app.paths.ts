@@ -1,11 +1,11 @@
+import { CORE_ADMIN_APPS_PAGE_PATH } from '@ismou-workspace/contracts';
 import {
   CORE_ACCOUNT_PAGE_PATH,
-  CORE_ADMIN_APPS_PAGE_PATH,
   CORE_ADMIN_MARKETPLACE_PAGE_PATH,
   CORE_ADMIN_PAGE_PATH,
   CORE_CONSENT_PAGE_PATH,
   CORE_SIGN_IN_PAGE_PATH,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 
 /**
  * Pages of the core web client, which hosts two interfaces (Account, Admin) and the sign-in

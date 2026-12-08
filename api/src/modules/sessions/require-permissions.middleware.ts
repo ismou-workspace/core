@@ -1,8 +1,5 @@
-import {
-  type AccountWithPermissions,
-  hasPermissions,
-  type Permission,
-} from '@ismou-workspace/contracts';
+import { hasPermissions, type Permission } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions } from '@ismou-workspace/core-contracts';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import type { AccountService } from '../accounts/account.service';

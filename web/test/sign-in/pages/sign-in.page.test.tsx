@@ -1,4 +1,4 @@
-import { CORE_API_PATHS, type RegistrationPolicy } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS, type RegistrationPolicy } from '@ismou-workspace/core-contracts';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
 import { type StubbedRoutes, stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -21,7 +21,8 @@ afterEach(() => {
 /** Who may sign up, as the API says. */
 function policy(mode: RegistrationPolicy['mode']): StubbedRoutes {
   return {
-    [`GET ${CORE_API_PATHS.registrationPolicy}`]: () => Response.json({ mode, invitation: null }),
+    [`GET ${CORE_WEB_API_PATHS.registrationPolicy}`]: () =>
+      Response.json({ mode, invitation: null }),
   };
 }
 
@@ -36,7 +37,7 @@ describe('SignInPage', () => {
   it('signs in and returns to the requested server route', async () => {
     const fetchMock = stubFetch({
       ...policy('open'),
-      [`POST ${CORE_API_PATHS.sessions}`]: () =>
+      [`POST ${CORE_WEB_API_PATHS.sessions}`]: () =>
         Response.json({ current: ADMINISTRATOR, preferences: { locale: 'en' } }),
     });
     renderRoute(`${CORE_WEB_PATHS.signIn}?return_to=%2Finteraction%2Fabc`);
@@ -53,7 +54,7 @@ describe('SignInPage', () => {
   it('never leaves the origin, whatever the return path says', async () => {
     stubFetch({
       ...policy('open'),
-      [`POST ${CORE_API_PATHS.sessions}`]: () =>
+      [`POST ${CORE_WEB_API_PATHS.sessions}`]: () =>
         Response.json({ current: ADMINISTRATOR, preferences: { locale: 'en' } }),
     });
     renderRoute(`${CORE_WEB_PATHS.signIn}?return_to=https%3A%2F%2Fevil.example%2Fphish`);
@@ -66,7 +67,7 @@ describe('SignInPage', () => {
   it('shows the API error and stays on the page', async () => {
     stubFetch({
       ...policy('open'),
-      [`POST ${CORE_API_PATHS.sessions}`]: () =>
+      [`POST ${CORE_WEB_API_PATHS.sessions}`]: () =>
         Response.json({ error: { message: 'Invalid email or password.' } }, { status: 401 }),
     });
     renderRoute(CORE_WEB_PATHS.signIn);
@@ -109,7 +110,7 @@ describe('SignInPage', () => {
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(([url]) =>
-          String(url).startsWith(CORE_API_PATHS.registrationPolicy),
+          String(url).startsWith(CORE_WEB_API_PATHS.registrationPolicy),
         ),
       ).toBe(true),
     );

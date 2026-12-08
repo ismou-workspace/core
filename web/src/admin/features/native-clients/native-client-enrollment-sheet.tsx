@@ -1,4 +1,7 @@
-import { type NativeClientManifest, NativeClientManifestSchema } from '@ismou-workspace/contracts';
+import {
+  type NativeClientManifest,
+  NativeClientManifestSchema,
+} from '@ismou-workspace/core-contracts';
 import {
   AppLogo,
   Button,

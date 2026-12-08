@@ -1,10 +1,8 @@
-import {
-  type AppManifest,
-  AppManifestSchema,
-  type EnrollmentRequest,
-  type EnrollmentReview as Review,
-  WebUrlSchema,
-} from '@ismou-workspace/contracts';
+import { type AppManifest, AppManifestSchema, WebUrlSchema } from '@ismou-workspace/contracts';
+import type {
+  EnrollmentRequest,
+  EnrollmentReview as Review,
+} from '@ismou-workspace/core-contracts';
 import {
   Button,
   ErrorAlert,

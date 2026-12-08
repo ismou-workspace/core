@@ -5,6 +5,7 @@ import {
   type EntityGrantTarget,
   fillPath,
 } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -284,7 +285,7 @@ describe('entity grants', () => {
     const { note } = seed();
     const { accessToken } = await grantOf(ada, targetOf(note), ['notes.note:read']);
 
-    await ada.request(core.api(fillPath(CORE_API_PATHS.app, { appId: 'notes' })), {
+    await ada.request(core.api(fillPath(CORE_WEB_API_PATHS.app, { appId: 'notes' })), {
       method: 'DELETE',
     });
 

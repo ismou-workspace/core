@@ -9,7 +9,7 @@ import {
   type InvitationList,
   type RegistrationPolicy,
   type SignUpSetting,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { randomToken, sha256 } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';

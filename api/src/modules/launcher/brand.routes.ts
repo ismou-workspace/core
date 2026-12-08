@@ -1,4 +1,4 @@
-import { CORE_BRAND_ICON_PATHS } from '@ismou-workspace/contracts';
+import { CORE_BRAND_ICON_PATHS } from '@ismou-workspace/core-contracts';
 import { createSvgImageRoutes } from '@ismou-workspace/server-kit';
 import { appFaviconSvg } from '@ismou-workspace/ui/brand';
 import { Hono } from 'hono';

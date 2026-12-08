@@ -7,9 +7,8 @@ import {
   APP_PACKAGE_FORMAT,
   type AppPackage,
   AppPackageSchema,
-  InvalidRepositoryUrlError,
-  repositoryFileUrl,
 } from '@ismou-workspace/contracts';
+import { InvalidRepositoryUrlError, repositoryFileUrl } from '@ismou-workspace/core-contracts';
 import type { z } from 'zod';
 
 const PACKAGE_TIMEOUT_MS = 10_000;

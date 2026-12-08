@@ -2,14 +2,17 @@ import {
   APP_PROTOCOL_PATHS,
   type AppManifest,
   CORE_API_PATHS,
-  CORE_INTERACTION_PATHS,
-  type ConsentRequest,
-  type EnrolledAppList,
   type EntityTypeDefinition,
   type EntityTypeList,
   fillPath,
   RETURN_TO_PARAM,
 } from '@ismou-workspace/contracts';
+import {
+  CORE_INTERACTION_PATHS,
+  CORE_WEB_API_PATHS,
+  type ConsentRequest,
+  type EnrolledAppList,
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { providerManifest } from '../../support/entity-consumer';
@@ -110,10 +113,14 @@ describe('the entity types', () => {
     const conflicting = await startApp('other', [FOLDER_CHANGED, NOTE_TYPE]);
     const manifest = await conflicting.manifest();
 
-    const review = await admin.sendJson(core.api(CORE_API_PATHS.enrollmentReviews), { manifest });
+    const review = await admin.sendJson(core.api(CORE_WEB_API_PATHS.enrollmentReviews), {
+      manifest,
+    });
     expect(review.status).toBe(409);
     expect(await review.text()).toContain(FOLDER_TYPE.id);
-    expect((await admin.sendJson(core.api(CORE_API_PATHS.apps), { manifest })).status).toBe(409);
+    expect((await admin.sendJson(core.api(CORE_WEB_API_PATHS.apps), { manifest })).status).toBe(
+      409,
+    );
   });
 
   it('keeps new types of an update pending, and refuses conflicting ones', async () => {
@@ -126,14 +133,14 @@ describe('the entity types', () => {
       204,
     );
     const { apps: listed } = (await (
-      await admin.request(core.api(CORE_API_PATHS.apps))
+      await admin.request(core.api(CORE_WEB_API_PATHS.apps))
     ).json()) as EnrolledAppList;
     expect(listed[0]?.pendingUpdate?.types).toEqual([FOLDER_V2, NOTE_TYPE]);
     // Pending updates are no part of the merged types.
     expect((await readTypes(admin))[0]).toEqual(FOLDER_TYPE);
 
     const approved = await admin.request(
-      core.api(fillPath(CORE_API_PATHS.appPendingUpdate, { appId: 'notes' })),
+      core.api(fillPath(CORE_WEB_API_PATHS.appPendingUpdate, { appId: 'notes' })),
       { method: 'POST' },
     );
     expect(approved.status).toBe(200);

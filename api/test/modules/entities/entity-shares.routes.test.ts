@@ -1,10 +1,9 @@
+import type { EntityList, EntitySharing } from '@ismou-workspace/contracts';
 import {
+  ACTIVITY_LOG_API_PATHS,
   type ActivityEventPage,
-  CORE_ACTIVITY_PATHS,
-  CORE_API_PATHS,
-  type EntityList,
-  type EntitySharing,
-} from '@ismou-workspace/contracts';
+  CORE_WEB_API_PATHS,
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -110,7 +109,7 @@ describe('granting', () => {
     });
 
     const events = (await (
-      await ada.request(core.api(`${CORE_ACTIVITY_PATHS.events}?action=entity:shared`))
+      await ada.request(core.api(`${ACTIVITY_LOG_API_PATHS.events}?action=entity:shared`))
     ).json()) as ActivityEventPage;
     expect(events.events[0]).toMatchObject({
       accountId: adaId,
@@ -237,7 +236,7 @@ describe('reading and removing', () => {
     expect(sharesOf(await sharingOf(await asAda.shares(folderAddress)))).toEqual([]);
 
     const events = (await (
-      await ada.request(core.api(`${CORE_ACTIVITY_PATHS.events}?action=entity:unshared`))
+      await ada.request(core.api(`${ACTIVITY_LOG_API_PATHS.events}?action=entity:unshared`))
     ).json()) as ActivityEventPage;
     expect(events.events.map(({ accountId, details }) => [accountId, details.accountId])).toEqual([
       [adaId, linusId],
@@ -278,7 +277,7 @@ describe('reading and removing', () => {
     await asGrace.share(hers, linusId, { permissions: ['read'] });
 
     const deleted = await grace.sendJson(
-      core.api(CORE_API_PATHS.currentAccount),
+      core.api(CORE_WEB_API_PATHS.currentAccount),
       { password: TEST_PASSWORD },
       'DELETE',
     );

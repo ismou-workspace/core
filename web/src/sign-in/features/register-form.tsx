@@ -2,7 +2,7 @@ import {
   PASSWORD_MIN_LENGTH,
   type RegistrationInput,
   RegistrationInputSchema,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { Button, ErrorAlert, FormField, Input, Stack } from '@ismou-workspace/ui';
 import { type FieldErrors, parseForm } from '@ismou-workspace/web-kit';
 import { type FormEvent, useState } from 'react';

@@ -3,7 +3,7 @@
  * Packs the built core for its updates (docs/architecture/core-updates.md of the SDK): its
  * bundle, a `.tar.gz` laid out like the image's `/app` (`dist/server.mjs`, `drizzle/`, `web/`,
  * `version.json`; the image gives the native modules), and its release file (`ismou-core.json`)
- * naming it. Built already (`pnpm build`).
+ * naming it, with the platform version it speaks (`PLATFORM_VERSION`: which apps run on it). Built already (`pnpm build`).
  *
  * Usage: node scripts/pack-core.mjs <output folder> --bundle-base <url> [--notes <url>]
  */
@@ -12,10 +12,10 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { PLATFORM_VERSION } from '@ismou-workspace/contracts';
+import { CORE_RUNTIME } from '@ismou-workspace/core-contracts';
 import { c as createTar } from 'tar';
 
-/** `CORE_RUNTIME` of `@ismou-workspace/contracts`: what the image gives the core's versions. */
-const RUNTIME = 1;
 const RELEASE_FILE = 'ismou-core.json';
 const API = resolve(import.meta.dirname, '..');
 const REPOSITORY = resolve(API, '..');
@@ -57,7 +57,8 @@ try {
     .digest('hex');
   const release = {
     version,
-    runtime: RUNTIME,
+    platform: PLATFORM_VERSION,
+    runtime: CORE_RUNTIME,
     ...(values.notes ? { notes: values.notes } : {}),
     bundle: {
       url: new URL(bundleName, base.endsWith('/') ? base : `${base}/`).href,
@@ -65,7 +66,9 @@ try {
     },
   };
   await writeFile(join(outFolder, RELEASE_FILE), `${JSON.stringify(release, null, 2)}\n`);
-  console.info(`Ismou ${version}: ${bundleFile} (sha256 ${sha256})`);
+  console.info(
+    `Ismou ${version}, speaking platform ${PLATFORM_VERSION}: ${bundleFile} (sha256 ${sha256})`,
+  );
 } finally {
   await rm(staging, { recursive: true, force: true });
 }

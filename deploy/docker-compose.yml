@@ -12,7 +12,7 @@
 # Office › Settings.
 services:
   ismou:
-    image: ${ISMOU_IMAGE:-ghcr.io/ismou-workspace/core:0.12.0}
+    image: ${ISMOU_IMAGE:-ghcr.io/ismou-workspace/core:0.13.0}
     build:
       context: ..
     restart: unless-stopped

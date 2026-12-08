@@ -1,10 +1,10 @@
+import { AvatarImageQuerySchema, CORE_API_PATHS } from '@ismou-workspace/contracts';
 import {
   type AccountList,
   type AccountWithPermissions,
-  AvatarImageQuerySchema,
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   PermissionsUpdateSchema,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
 import type { RequirePermissions } from '../sessions/require-permissions.middleware';
@@ -38,11 +38,11 @@ export function createAccountRoutes({
         });
       },
     )
-    .get(CORE_API_PATHS.accounts, requirePermissions('admin:accounts:read'), (context) =>
+    .get(CORE_WEB_API_PATHS.accounts, requirePermissions('admin:accounts:read'), (context) =>
       context.json({ accounts: accountService.list() } satisfies AccountList),
     )
     .put(
-      CORE_API_PATHS.accountPermissions,
+      CORE_WEB_API_PATHS.accountPermissions,
       requirePermissions('admin:accounts:write'),
       validate('json', PermissionsUpdateSchema),
       (context) => {

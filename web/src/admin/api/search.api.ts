@@ -1,4 +1,4 @@
-import { AccountWithPermissionsSchema } from '@ismou-workspace/contracts';
+import { AccountWithPermissionsSchema } from '@ismou-workspace/core-contracts';
 import { fetchJson } from '@ismou-workspace/web-kit';
 import { z } from 'zod';
 

@@ -1,4 +1,5 @@
-import { CORE_API_PATHS, type EnrolledAppList, type Launcher } from '@ismou-workspace/contracts';
+import { CORE_API_PATHS, type Launcher } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS, type EnrolledAppList } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SAMPLE_MANIFEST, startTestApp, type TestApp } from '../../support/test-app';
@@ -30,10 +31,10 @@ async function enroll(name: string) {
 }
 
 const enrolled = async () =>
-  ((await (await admin.request(core.api(CORE_API_PATHS.apps))).json()) as EnrolledAppList).apps;
+  ((await (await admin.request(core.api(CORE_WEB_API_PATHS.apps))).json()) as EnrolledAppList).apps;
 
 const reorder = (browser: TestBrowser, appIds: string[]) =>
-  browser.sendJson(core.api(CORE_API_PATHS.appOrder), { appIds }, 'PUT');
+  browser.sendJson(core.api(CORE_WEB_API_PATHS.appOrder), { appIds }, 'PUT');
 
 describe('app order', () => {
   it('lists new apps last, then in the order administrators set, launcher included', async () => {

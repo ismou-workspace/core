@@ -43,6 +43,13 @@
       "when": 1796744817604,
       "tag": "0005_first_hammerhead",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796748943295,
+      "tag": "0006_tense_lady_deathstrike",
+      "breakpoints": true
     }
   ]
 }

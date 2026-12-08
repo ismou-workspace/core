@@ -1,4 +1,4 @@
-import { CORE_API_PATHS } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -26,7 +26,8 @@ describe('SecurityPage', () => {
   it('changes the password', async () => {
     const fetchMock = stubFetch({
       ...signedIn(MEMBER),
-      [`PUT ${CORE_API_PATHS.currentAccountPassword}`]: () => new Response(null, { status: 204 }),
+      [`PUT ${CORE_WEB_API_PATHS.currentAccountPassword}`]: () =>
+        new Response(null, { status: 204 }),
     });
     renderRoute(CORE_WEB_PATHS.security);
 
@@ -61,7 +62,7 @@ describe('SecurityPage', () => {
   it('shows a wrong current password', async () => {
     stubFetch({
       ...signedIn(MEMBER),
-      [`PUT ${CORE_API_PATHS.currentAccountPassword}`]: () =>
+      [`PUT ${CORE_WEB_API_PATHS.currentAccountPassword}`]: () =>
         Response.json({ error: { message: 'The password is wrong.' } }, { status: 403 }),
     });
     renderRoute(CORE_WEB_PATHS.security);

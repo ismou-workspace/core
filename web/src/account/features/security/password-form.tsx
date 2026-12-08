@@ -1,4 +1,4 @@
-import { PASSWORD_MIN_LENGTH, PasswordChangeSchema } from '@ismou-workspace/contracts';
+import { PASSWORD_MIN_LENGTH, PasswordChangeSchema } from '@ismou-workspace/core-contracts';
 import {
   Alert,
   AlertDescription,

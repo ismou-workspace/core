@@ -1,4 +1,4 @@
-import { type SignInInput, SignInInputSchema } from '@ismou-workspace/contracts';
+import { type SignInInput, SignInInputSchema } from '@ismou-workspace/core-contracts';
 import { Button, ErrorAlert, FormField, Input, Stack } from '@ismou-workspace/ui';
 import { type FieldErrors, parseForm } from '@ismou-workspace/web-kit';
 import { type FormEvent, useState } from 'react';

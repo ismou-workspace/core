@@ -8,6 +8,7 @@ import {
   ENTITY_GRANT,
   NATIVE_SESSION,
 } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import {
   createApiApp,
   createRoutedFetch,
@@ -34,6 +35,9 @@ import { createAppGateway } from './modules/apps/app.gateway';
 import { createAppRepository } from './modules/apps/app.repository';
 import { createAppRoutes } from './modules/apps/app.routes';
 import { createAppService } from './modules/apps/app.service';
+import { createAppIconRepository } from './modules/apps/app-icon.repository';
+import { createAppIconRoutes } from './modules/apps/app-icon.routes';
+import { createAppIconService } from './modules/apps/app-icon.service';
 import { createRequireApp } from './modules/apps/require-app.middleware';
 import { createSecurityEventService } from './modules/apps/security-event.service';
 import { createAppConsentRepository } from './modules/consents/app-consent.repository';
@@ -160,10 +164,16 @@ export function createCoreApp({
   const oidcSecrets = createOidcSecretRepository(database);
   const signer = createTokenSigner({ issuer, secrets: oidcSecrets });
   const accounts = createAccountRepository(database, { coreUrl: publicUrl });
-  const apps = createAppRepository(database);
+  const apps = createAppRepository(database, { coreUrl: publicUrl });
+  const appIcons = createAppIconRepository(database);
   const appGateway = createAppGateway({ fetch });
   const securityEvents = createSecurityEventService({ signer, appGateway });
   const failureLogger = logger ?? createSilentLogger();
+  const appIconService = createAppIconService({
+    icons: appIcons,
+    appGateway,
+    logger: failureLogger,
+  });
 
   const activityLog = createActivityLog({
     events: createActivityEventRepository(database),
@@ -257,13 +267,13 @@ export function createCoreApp({
     isNativeClient: (clientId) => nativeClientRecords.find(clientId) !== undefined,
     consents,
     deleteAppFiles: storageService.deleteAllOf,
+    refreshIcon: appIconService.refresh,
     recordActivity,
     logger: failureLogger,
   });
   const installations = createInstallationRepository(database);
   const marketplaceService = createMarketplaceService({
     coreUrl: publicUrl,
-    coreVersion: config.version,
     // Apps wait while the core is being updated: it restarts them all.
     coreUpdating: () => coreUpdateService?.updating() ?? false,
     coreInternalUrl: `http://127.0.0.1:${config.port}`,
@@ -425,6 +435,7 @@ export function createCoreApp({
         requirePermissions,
       }),
       createAppRoutes({ appService, requirePermissions, requireApp }),
+      createAppIconRoutes({ apps, icons: appIcons }),
       createNativeClientRoutes({ nativeClientService, requirePermissions }),
       createMarketplaceRoutes({ marketplaceService, requirePermissions }),
       ...(coreUpdateService
@@ -479,13 +490,19 @@ export function createCoreApp({
   });
   // The apps the core runs answer at `/apps/<id>` with their own stack; the core's stays out.
   const installedApps = createInstalledAppProxy({ marketplaceService });
-  const app = new Hono<{ Bindings: HttpBindings }>().all('*', async (context) => {
-    const response = await installedApps(
-      context.req.raw,
-      context.env?.incoming?.socket.remoteAddress,
-    );
-    return response ?? api.fetch(context.req.raw, context.env);
-  });
+  const app = new Hono<{ Bindings: HttpBindings }>()
+    // Apps' switchers display the apps' icons too: `crossOriginResources` names prefixes only.
+    .use(CORE_WEB_API_PATHS.appIcon, async (context, next) => {
+      await next();
+      context.res.headers.set('cross-origin-resource-policy', 'cross-origin');
+    })
+    .all('*', async (context) => {
+      const response = await installedApps(
+        context.req.raw,
+        context.env?.incoming?.socket.remoteAddress,
+      );
+      return response ?? api.fetch(context.req.raw, context.env);
+    });
   /**
    * The WebSocket upgrades of the apps the core runs, passed on to them (the HTTP server's
    * `upgrade` event, which Hono never sees): `false` for any other, which the core refuses.

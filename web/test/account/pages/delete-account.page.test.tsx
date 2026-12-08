@@ -1,4 +1,4 @@
-import { CORE_API_PATHS } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -30,7 +30,7 @@ describe('DeleteAccountPage', () => {
   it('explains the consequences, then deletes the account with its password', async () => {
     const fetchMock = stubFetch({
       ...signedIn(MEMBER),
-      [`DELETE ${CORE_API_PATHS.currentAccount}`]: () => new Response(null, { status: 204 }),
+      [`DELETE ${CORE_WEB_API_PATHS.currentAccount}`]: () => new Response(null, { status: 204 }),
     });
     renderRoute(CORE_WEB_PATHS.accountDeletion);
 
@@ -49,7 +49,7 @@ describe('DeleteAccountPage', () => {
   it('shows why the core refused', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`DELETE ${CORE_API_PATHS.currentAccount}`]: () =>
+      [`DELETE ${CORE_WEB_API_PATHS.currentAccount}`]: () =>
         Response.json(
           { error: { message: 'This is the last account holding "admin:accounts:write".' } },
           { status: 409 },

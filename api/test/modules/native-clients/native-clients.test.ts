@@ -2,18 +2,21 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   APP_PROTOCOL_PATHS,
   CORE_API_PATHS,
-  CORE_INTERACTION_PATHS,
   CORE_PROTOCOL_PATHS,
+  coreIssuerUrl,
+  ENTITY_GRANT,
+  fillPath,
+  NATIVE_SESSION,
+} from '@ismou-workspace/contracts';
+import {
+  CORE_INTERACTION_PATHS,
+  CORE_WEB_API_PATHS,
   type ConsentDecisionResult,
   type ConsentRequest,
   type CurrentAccountResponse,
-  coreIssuerUrl,
-  ENTITY_GRANT,
   type EnrolledNativeClientList,
-  fillPath,
-  NATIVE_SESSION,
   type NativeClientManifest,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { and, eq } from 'drizzle-orm';
 import { createRemoteJWKSet, decodeJwt, jwtVerify } from 'jose';
@@ -75,7 +78,7 @@ afterEach(async () => {
 const oidc = (path: string) => core.api(`${CORE_PROTOCOL_PATHS.oidcIssuer}${path}`);
 
 const enroll = (browser: TestBrowser, manifest: unknown = MANIFEST) =>
-  browser.sendJson(core.api(CORE_API_PATHS.nativeClients), { manifest });
+  browser.sendJson(core.api(CORE_WEB_API_PATHS.nativeClients), { manifest });
 
 const postForm = (url: string, fields: Record<string, string>) =>
   fetch(url, {
@@ -169,7 +172,7 @@ describe('native clients', () => {
     expect((await enroll(member)).status).toBe(403);
 
     expect((await enroll(admin)).status).toBe(201);
-    const listed = await admin.request(core.api(CORE_API_PATHS.nativeClients));
+    const listed = await admin.request(core.api(CORE_WEB_API_PATHS.nativeClients));
     const { clients } = (await listed.json()) as EnrolledNativeClientList;
     expect(clients).toEqual([
       expect.objectContaining({ id: MANIFEST.id, redirectUris: [REDIRECT_URI] }),
@@ -240,7 +243,7 @@ describe('native clients', () => {
 
     const signOut = await admin.navigate(oidc('/session/end'));
     await admin.submitFirstForm(signOut, { logout: 'yes' });
-    const session = await admin.request(core.api(CORE_API_PATHS.currentSession));
+    const session = await admin.request(core.api(CORE_WEB_API_PATHS.currentSession));
     expect(((await session.json()) as CurrentAccountResponse).current).toBeNull();
 
     expect((await refresh(tokens.refresh_token)).status).toBe(200);
@@ -251,7 +254,7 @@ describe('native clients', () => {
     const { tokens } = await signInNatively(admin);
 
     const revoked = await admin.request(
-      core.api(fillPath(CORE_API_PATHS.nativeClient, { clientId: MANIFEST.id })),
+      core.api(fillPath(CORE_WEB_API_PATHS.nativeClient, { clientId: MANIFEST.id })),
       { method: 'DELETE' },
     );
     expect(revoked.status).toBe(204);
@@ -537,7 +540,7 @@ describe('native sessions', () => {
       await enroll(admin, CALLING);
       const { app } = await openSession();
       const revoked = await admin.request(
-        core.api(fillPath(CORE_API_PATHS.nativeClient, { clientId: MANIFEST.id })),
+        core.api(fillPath(CORE_WEB_API_PATHS.nativeClient, { clientId: MANIFEST.id })),
         { method: 'DELETE' },
       );
       expect(revoked.status).toBe(204);

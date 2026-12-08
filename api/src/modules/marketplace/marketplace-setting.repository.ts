@@ -1,4 +1,4 @@
-import { type AppAddressingMode, AppAddressingModeSchema } from '@ismou-workspace/contracts';
+import { type AppAddressingMode, AppAddressingModeSchema } from '@ismou-workspace/core-contracts';
 import { eq } from 'drizzle-orm';
 import type { CoreDatabase } from '../../database/core-database';
 import { marketplaceSettings } from './marketplace-setting.entity';

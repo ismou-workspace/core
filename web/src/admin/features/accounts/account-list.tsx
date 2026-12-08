@@ -1,4 +1,4 @@
-import type { AccountWithPermissions } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions } from '@ismou-workspace/core-contracts';
 import {
   Badge,
   Button,

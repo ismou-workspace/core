@@ -1,15 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { isLaterVersion } from '@ismou-workspace/contracts';
 import {
   CORE_RELEASE_FILE,
   CORE_RUNTIME,
   type CoreRelease,
   CoreReleaseSchema,
   type CoreStatus,
+  type CoreUpdateApp,
   type CoreUpdateState,
-  isLaterVersion,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import type { Logger } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';
@@ -53,7 +54,8 @@ export interface CoreUpdateServiceOptions {
   /** The installed apps: never updated together with the core. */
   apps: {
     busy: () => boolean;
-    incompatibleWith: (version: string) => { appId: string; name: string }[];
+    /** What a core speaking that platform version would do to the installed apps. */
+    planFor: (platform: string) => Promise<CoreUpdateApp[]>;
   };
   recordActivity: RecordActivity;
   logger: Logger;
@@ -110,7 +112,7 @@ export function createCoreUpdateService({
   }
 
   /** What the release offers this core: newer, runnable on this image, or why not. */
-  function releaseStatus(release: Release): CoreStatus['release'] {
+  async function releaseStatus(release: Release): Promise<CoreStatus['release']> {
     if ('unavailable' in release) return { status: 'unavailable', reason: release.unavailable };
     const offered = release.release;
     if (!isLaterVersion(offered.version, version)) return { status: 'up-to-date' };
@@ -124,7 +126,7 @@ export function createCoreUpdateService({
       status: 'available',
       version: offered.version,
       notes: offered.notes ?? null,
-      incompatibleApps: apps.incompatibleWith(offered.version),
+      apps: await apps.planFor(offered.platform),
     };
   }
 
@@ -161,7 +163,7 @@ export function createCoreUpdateService({
       return {
         version,
         updatable: launcher !== undefined,
-        release: releaseStatus(await readRelease(fresh)),
+        release: await releaseStatus(await readRelease(fresh)),
         update,
         lastUpdate: await lastUpdate(),
       };
@@ -186,7 +188,7 @@ export function createCoreUpdateService({
         });
       }
       const release = await readRelease(true);
-      const status = releaseStatus(release);
+      const status = await releaseStatus(release);
       if (status.status !== 'available' || !('release' in release)) {
         throw new HTTPException(409, {
           message: status.status === 'unavailable' ? status.reason : 'Ismou is up to date already.',

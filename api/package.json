@@ -13,10 +13,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hono/node-server": "catalog:",
     "@ismou-workspace/contracts": "catalog:",
+    "@ismou-workspace/core-contracts": "workspace:^",
     "@ismou-workspace/server-kit": "catalog:",
     "@ismou-workspace/ui": "catalog:",
-    "@hono/node-server": "catalog:",
     "@node-rs/argon2": "catalog:",
     "better-sqlite3": "catalog:",
     "drizzle-orm": "catalog:",

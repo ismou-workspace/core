@@ -1,8 +1,8 @@
+import type { AccountPreferences } from '@ismou-workspace/contracts';
 import type {
-  AccountPreferences,
   AccountWithPermissions,
   CurrentAccountResponse,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { fetchCurrentSession } from '../api/sessions.api';
 

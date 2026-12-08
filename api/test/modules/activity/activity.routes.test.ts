@@ -1,12 +1,11 @@
+import { type ActivityReport, CORE_ACTIVITY_PATHS, fillPath } from '@ismou-workspace/contracts';
 import {
+  ACTIVITY_LOG_API_PATHS,
   type ActivityEventPage,
   type ActivityEventQuery,
-  type ActivityReport,
-  CORE_ACTIVITY_PATHS,
-  CORE_API_PATHS,
-  fillPath,
+  CORE_WEB_API_PATHS,
   formatActivityEventQuery,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createMemoryProviders } from '../../support/memory-providers';
@@ -40,7 +39,7 @@ afterEach(async () => {
 async function readEvents(browser: TestBrowser, query: ActivityEventQuery = {}) {
   const search = formatActivityEventQuery(query);
   const response = await browser.request(
-    core.api(`${CORE_ACTIVITY_PATHS.events}${search ? `?${search}` : ''}`),
+    core.api(`${ACTIVITY_LOG_API_PATHS.events}${search ? `?${search}` : ''}`),
   );
   expect(response.status).toBe(200);
   return ((await response.json()) as ActivityEventPage).events;
@@ -74,15 +73,15 @@ describe('reading the activity log', () => {
     const member = createTestBrowser();
     await register(core, member, 'grace@example.com', 'Grace Hopper');
 
-    expect((await createTestBrowser().request(core.api(CORE_ACTIVITY_PATHS.events))).status).toBe(
-      401,
-    );
-    expect((await member.request(core.api(CORE_ACTIVITY_PATHS.events))).status).toBe(403);
-    expect((await admin.request(core.api(CORE_ACTIVITY_PATHS.events))).status).toBe(200);
+    expect(
+      (await createTestBrowser().request(core.api(ACTIVITY_LOG_API_PATHS.events))).status,
+    ).toBe(401);
+    expect((await member.request(core.api(ACTIVITY_LOG_API_PATHS.events))).status).toBe(403);
+    expect((await admin.request(core.api(ACTIVITY_LOG_API_PATHS.events))).status).toBe(200);
   });
 
   it('rejects invalid filters', async () => {
-    const response = await admin.request(core.api(`${CORE_ACTIVITY_PATHS.events}?level=loud`));
+    const response = await admin.request(core.api(`${ACTIVITY_LOG_API_PATHS.events}?level=loud`));
     expect(response.status).toBe(400);
   });
 });
@@ -90,7 +89,7 @@ describe('reading the activity log', () => {
 describe('core instrumentation', () => {
   it('records registrations and sign-ins, resolving the account', async () => {
     const browser = createTestBrowser();
-    await browser.sendJson(core.api(CORE_API_PATHS.sessions), {
+    await browser.sendJson(core.api(CORE_WEB_API_PATHS.sessions), {
       email: 'ada@example.com',
       password: TEST_PASSWORD,
     });
@@ -109,7 +108,7 @@ describe('core instrumentation', () => {
   it('records failed sign-ins as warnings, for known and unknown emails, never the password', async () => {
     const browser = createTestBrowser();
     for (const email of ['ada@example.com', 'nobody@example.com']) {
-      const response = await browser.sendJson(core.api(CORE_API_PATHS.sessions), {
+      const response = await browser.sendJson(core.api(CORE_WEB_API_PATHS.sessions), {
         email,
         password: 'wrong password',
       });
@@ -137,13 +136,13 @@ describe('core instrumentation', () => {
   it('records sign-outs and permission changes by the administrator', async () => {
     const member = await register(core, createTestBrowser(), 'grace@example.com', 'Grace Hopper');
     await admin.sendJson(
-      core.api(fillPath(CORE_API_PATHS.accountPermissions, { accountId: member.account.id })),
+      core.api(fillPath(CORE_WEB_API_PATHS.accountPermissions, { accountId: member.account.id })),
       { permissions: ['admin:apps:read'] },
       'PUT',
     );
-    await admin.request(core.api(CORE_API_PATHS.currentSession), { method: 'DELETE' });
+    await admin.request(core.api(CORE_WEB_API_PATHS.currentSession), { method: 'DELETE' });
     const reader = createTestBrowser();
-    await reader.sendJson(core.api(CORE_API_PATHS.sessions), {
+    await reader.sendJson(core.api(CORE_WEB_API_PATHS.sessions), {
       email: 'ada@example.com',
       password: TEST_PASSWORD,
     });
@@ -175,7 +174,9 @@ describe('core instrumentation', () => {
     });
     const appId = enrolled?.appId ?? '';
 
-    await admin.request(core.api(fillPath(CORE_API_PATHS.app, { appId })), { method: 'DELETE' });
+    await admin.request(core.api(fillPath(CORE_WEB_API_PATHS.app, { appId })), {
+      method: 'DELETE',
+    });
 
     const events = await readEvents(admin, { appId });
     expect(events).toMatchObject([
@@ -261,7 +262,7 @@ describe('CSRF', () => {
     });
     expect(reporting.status).toBe(401);
 
-    const reading = await fetch(core.api(CORE_ACTIVITY_PATHS.events), {
+    const reading = await fetch(core.api(ACTIVITY_LOG_API_PATHS.events), {
       method: 'POST',
       headers: crossSite,
       body: '{}',

@@ -1,4 +1,4 @@
-import type { EnrollmentReview as Review } from '@ismou-workspace/contracts';
+import type { EnrollmentReview as Review } from '@ismou-workspace/core-contracts';
 import {
   Badge,
   Button,

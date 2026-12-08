@@ -1,4 +1,4 @@
-import { CORE_API_PATHS } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,8 @@ describe('AppearancePage', () => {
   it('switches the language, and the page with it', async () => {
     const fetchMock = stubFetch({
       ...signedIn(MEMBER),
-      [`PATCH ${CORE_API_PATHS.currentAccountPreferences}`]: () => Response.json({ locale: 'fr' }),
+      [`PATCH ${CORE_WEB_API_PATHS.currentAccountPreferences}`]: () =>
+        Response.json({ locale: 'fr' }),
     });
     renderRoute(CORE_WEB_PATHS.appearance);
 

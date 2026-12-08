@@ -2,7 +2,7 @@ import {
   CORE_UPDATE_API_PATHS,
   type CoreStatus,
   CoreStatusQuerySchema,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
 import type { RequirePermissions } from '../sessions/require-permissions.middleware';

@@ -1,4 +1,4 @@
-import type { EnrolledApp } from '@ismou-workspace/contracts';
+import type { EnrolledApp } from '@ismou-workspace/core-contracts';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import { type AccessTokenService, readBearerToken } from '../oidc/access-token.service';

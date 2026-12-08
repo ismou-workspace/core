@@ -1,15 +1,13 @@
 import { resolve } from 'node:path';
+import { APP_PROTOCOL_PATHS, fillPath, RETURN_TO_PARAM } from '@ismou-workspace/contracts';
 import {
   type AccountWithPermissions,
-  APP_PROTOCOL_PATHS,
-  CORE_API_PATHS,
   CORE_INTERACTION_PATHS,
+  CORE_WEB_API_PATHS,
   type ConsentDecisionResult,
   type CurrentAccountResponse,
   type EnrolledApp,
-  fillPath,
-  RETURN_TO_PARAM,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { IN_MEMORY_DATABASE } from '@ismou-workspace/server-kit';
 import { startTestServer, type TestBrowser } from '@ismou-workspace/test-kit';
 import type { BuiltIns } from '../../src/built-ins';
@@ -116,7 +114,7 @@ export async function register(
   email: string,
   name = 'Ada Lovelace',
 ): Promise<AccountWithPermissions> {
-  const response = await browser.sendJson(core.api(CORE_API_PATHS.registrations), {
+  const response = await browser.sendJson(core.api(CORE_WEB_API_PATHS.registrations), {
     email,
     name,
     password: TEST_PASSWORD,
@@ -129,7 +127,7 @@ export async function register(
 
 /** Enrolls the app as an administrator does: its manifest, pasted into the core. */
 export async function enrollApp(core: TestCore, admin: TestBrowser, app: TestApp) {
-  const response = await admin.sendJson(core.api(CORE_API_PATHS.apps), {
+  const response = await admin.sendJson(core.api(CORE_WEB_API_PATHS.apps), {
     manifest: await app.manifest(),
   });
   if (response.status !== 201) {

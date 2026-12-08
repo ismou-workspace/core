@@ -1,9 +1,9 @@
+import type { PlatformCompatibility } from '@ismou-workspace/contracts';
 import type {
   AppRepository,
-  CoreCompatibility,
   Installation,
   InstallationState,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import {
   AppLogo,
   Badge,
@@ -56,22 +56,16 @@ const STATE_BADGES: Record<InstallationState, 'info' | 'subtle' | 'tag' | 'warni
   running: 'tag',
   stopped: 'subtle',
   failed: 'subtle',
-  incompatible: 'warning',
+  waiting: 'subtle',
 };
 
 /** Why a package doesn't run on this core, beside it: what would fix it. */
-export function CompatibilityBadge({
-  compatibility,
-  core,
-}: {
-  compatibility: CoreCompatibility;
-  core: string | null;
-}) {
+export function CompatibilityBadge({ compatibility }: { compatibility: PlatformCompatibility }) {
   const t = useMessages().admin.marketplace.compatibility;
   if (compatibility === 'compatible') return null;
   return (
     <Badge variant={compatibility === 'core-outdated' ? 'warning' : 'subtle'}>
-      {compatibility === 'core-outdated' ? t.coreOutdated(core ?? '') : t.appOutdated}
+      {compatibility === 'core-outdated' ? t.coreOutdated : t.appOutdated}
     </Badge>
   );
 }
@@ -211,14 +205,9 @@ function MarketplaceRow({
               )}
               {repository?.builtIn && <Badge variant="subtle">{t.builtIn}</Badge>}
               {!installation && available && (
-                <CompatibilityBadge
-                  compatibility={available.compatibility}
-                  core={available.package.core}
-                />
+                <CompatibilityBadge compatibility={available.compatibility} />
               )}
-              {offered && (
-                <CompatibilityBadge compatibility={offered.compatibility} core={offered.core} />
-              )}
+              {offered && <CompatibilityBadge compatibility={offered.compatibility} />}
               {(installation?.version ?? available?.package.version) && (
                 <Badge variant="subtle">
                   {t.version(installation?.version ?? available?.package.version ?? '')}

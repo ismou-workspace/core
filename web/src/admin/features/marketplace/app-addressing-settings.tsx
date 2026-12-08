@@ -1,4 +1,4 @@
-import type { AppAddressingMode } from '@ismou-workspace/contracts';
+import type { AppAddressingMode } from '@ismou-workspace/core-contracts';
 import {
   Button,
   Dialog,

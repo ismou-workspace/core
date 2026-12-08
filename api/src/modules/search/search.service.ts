@@ -1,4 +1,4 @@
-import type { AccountWithPermissions, EnrolledApp } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions, EnrolledApp } from '@ismou-workspace/core-contracts';
 import type { AccountRepository } from '../accounts/account.repository';
 import type { AppService } from '../apps/app.service';
 import type { InstallationRepository } from '../marketplace/installation.repository';

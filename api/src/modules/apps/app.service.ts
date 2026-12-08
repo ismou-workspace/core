@@ -1,11 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
   type AppManifest,
-  type EnrolledApp,
-  type EnrollmentRequest,
-  type EnrollmentReview,
-  type EnrollmentWarningCode,
-  INSTALLED_APPS_PATH,
   InvalidAppUrlError,
   isAnyTypePermission,
   isLoopbackUrl,
@@ -16,6 +11,13 @@ import {
   READ_PERMISSION,
   SECURITY_EVENTS,
 } from '@ismou-workspace/contracts';
+import {
+  type EnrolledApp,
+  type EnrollmentRequest,
+  type EnrollmentReview,
+  type EnrollmentWarningCode,
+  INSTALLED_APPS_PATH,
+} from '@ismou-workspace/core-contracts';
 import type { Logger } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';
@@ -39,6 +41,11 @@ export interface AppServiceOptions {
   consents: Pick<AppConsentRepository, 'deleteByApp' | 'deletePermissionsOutside'>;
   /** Deletes the files an app stored on the core. */
   deleteAppFiles: (appId: string) => void;
+  /**
+   * Copies the icon the app at a URL serves (`AppIconService.refresh`): never throws, a failure
+   * keeps the previous copy.
+   */
+  refreshIcon: (appId: string, appUrl: string) => Promise<void>;
   /** Writes to the activity log (never throws). */
   recordActivity: RecordActivity;
   /** Where an app that could not be told it was revoked is logged. */
@@ -153,6 +160,7 @@ export function createAppService({
   isNativeClient,
   consents,
   deleteAppFiles,
+  refreshIcon,
   recordActivity,
   logger,
 }: AppServiceOptions) {
@@ -270,9 +278,16 @@ export function createAppService({
 
   /**
    * The manifest an enrolled app sends at each start. What widens no trust applies at once;
-   * the rest waits for an administrator.
+   * the rest waits for an administrator. Its icon is copied again meanwhile, from the address in
+   * force: the app's start isn't kept waiting for it.
    */
   function receiveManifest(appId: string, manifest: AppManifest) {
+    applyReceivedManifest(appId, manifest);
+    const url = apps.find(appId)?.app.url;
+    if (url) void refreshIcon(appId, url);
+  }
+
+  function applyReceivedManifest(appId: string, manifest: AppManifest) {
     if (manifest.id !== appId) {
       throw new HTTPException(403, { message: 'An app sends its own manifest only.' });
     }
@@ -338,7 +353,9 @@ export function createAppService({
         appId: app.id,
         details: activityDetails(manifest),
       });
-      return app;
+      // The core shows its copy of the icon from now on: the app's own only while it has none.
+      await refreshIcon(app.id, app.url);
+      return apps.find(app.id)?.app ?? app;
     },
 
     receiveManifest,

@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { EnrolledNativeClient, NativeClientManifest } from '@ismou-workspace/contracts';
+import type { EnrolledNativeClient, NativeClientManifest } from '@ismou-workspace/core-contracts';
 import type { Logger } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';

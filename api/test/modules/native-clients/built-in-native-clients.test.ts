@@ -1,9 +1,9 @@
+import { fillPath } from '@ismou-workspace/contracts';
 import {
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   type EnrolledNativeClientList,
-  fillPath,
   type NativeClientManifest,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type CoreDatabase, openCoreDatabase } from '../../../src/database/core-database';
@@ -39,7 +39,7 @@ async function startCore(manifest: NativeClientManifest, database?: CoreDatabase
 }
 
 async function listClients(started: TestCore, admin: TestBrowser) {
-  const response = await admin.request(started.api(CORE_API_PATHS.nativeClients));
+  const response = await admin.request(started.api(CORE_WEB_API_PATHS.nativeClients));
   expect(response.status).toBe(200);
   return ((await response.json()) as EnrolledNativeClientList).clients;
 }
@@ -54,11 +54,11 @@ describe('built-in native clients', () => {
       { id: BUILT_IN.id, permissions: BUILT_IN.permissions, builtIn: true },
     ]);
     const revoked = await admin.request(
-      started.api(fillPath(CORE_API_PATHS.nativeClient, { clientId: BUILT_IN.id })),
+      started.api(fillPath(CORE_WEB_API_PATHS.nativeClient, { clientId: BUILT_IN.id })),
       { method: 'DELETE' },
     );
     expect(revoked.status).toBe(409);
-    const enrolled = await admin.sendJson(started.api(CORE_API_PATHS.nativeClients), {
+    const enrolled = await admin.sendJson(started.api(CORE_WEB_API_PATHS.nativeClients), {
       manifest: { ...BUILT_IN, permissions: ['directory:read', 'account:read'] },
     });
     expect(enrolled.status).toBe(409);

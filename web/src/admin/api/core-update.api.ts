@@ -1,4 +1,4 @@
-import { CORE_UPDATE_API_PATHS, CoreStatusSchema } from '@ismou-workspace/contracts';
+import { CORE_UPDATE_API_PATHS, CoreStatusSchema } from '@ismou-workspace/core-contracts';
 import { fetchJson } from '@ismou-workspace/web-kit';
 
 /** The core's version and its latest release (`fresh`: its repository read again). */

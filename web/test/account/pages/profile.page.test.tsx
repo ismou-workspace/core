@@ -1,4 +1,4 @@
-import { CORE_API_PATHS } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -29,7 +29,7 @@ describe('ProfilePage', () => {
   it('saves a new name in place', async () => {
     const fetchMock = stubFetch({
       ...signedIn(MEMBER),
-      [`PATCH ${CORE_API_PATHS.currentAccount}`]: () =>
+      [`PATCH ${CORE_WEB_API_PATHS.currentAccount}`]: () =>
         Response.json({ ...MEMBER, account: { ...MEMBER.account, name: 'Alan M. Turing' } }),
     });
     renderRoute(CORE_WEB_PATHS.profile);
@@ -44,7 +44,7 @@ describe('ProfilePage', () => {
   it('validates the email before saving, and shows the API refusal', async () => {
     const fetchMock = stubFetch({
       ...signedIn(MEMBER),
-      [`PATCH ${CORE_API_PATHS.currentAccount}`]: () =>
+      [`PATCH ${CORE_WEB_API_PATHS.currentAccount}`]: () =>
         Response.json(
           { error: { message: 'An account already uses this email.' } },
           { status: 409 },
@@ -66,7 +66,7 @@ describe('ProfilePage', () => {
     const url = 'http://core.test/files/5a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
     const fetchMock = stubFetch({
       ...signedIn(MEMBER),
-      [`PUT ${CORE_API_PATHS.currentAccountAvatarPhoto}`]: () =>
+      [`PUT ${CORE_WEB_API_PATHS.currentAccountAvatarPhoto}`]: () =>
         Response.json({
           ...MEMBER,
           account: {
@@ -107,7 +107,7 @@ describe('ProfilePage', () => {
   it('generates a new avatar', async () => {
     const fetchMock = stubFetch({
       ...signedIn(MEMBER),
-      [`POST ${CORE_API_PATHS.currentAccountAvatarRegeneration}`]: () =>
+      [`POST ${CORE_WEB_API_PATHS.currentAccountAvatarRegeneration}`]: () =>
         Response.json({
           ...MEMBER,
           account: {

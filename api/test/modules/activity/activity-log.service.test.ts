@@ -1,11 +1,6 @@
 import { resolve } from 'node:path';
-import {
-  ACTIVITY_PAGE_SIZE,
-  type Account,
-  APP_PROTOCOL_PATHS,
-  appEndpoint,
-  type EnrolledApp,
-} from '@ismou-workspace/contracts';
+import { type Account, APP_PROTOCOL_PATHS, appEndpoint } from '@ismou-workspace/contracts';
+import { ACTIVITY_PAGE_SIZE, type EnrolledApp } from '@ismou-workspace/core-contracts';
 import { createSilentLogger, IN_MEMORY_DATABASE } from '@ismou-workspace/server-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openCoreDatabase } from '../../../src/database/core-database';

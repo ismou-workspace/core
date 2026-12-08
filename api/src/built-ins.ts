@@ -1,4 +1,7 @@
-import { type NativeClientManifest, NativeClientManifestSchema } from '@ismou-workspace/contracts';
+import {
+  type NativeClientManifest,
+  NativeClientManifestSchema,
+} from '@ismou-workspace/core-contracts';
 import repositories from './modules/marketplace/built-in-repositories.json' with { type: 'json' };
 import nativeClients from './modules/native-clients/built-in-native-clients.json' with {
   type: 'json',

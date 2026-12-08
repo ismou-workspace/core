@@ -1,16 +1,19 @@
 import {
-  type AccountWithPermissions,
   APP_PROTOCOL_PATHS,
   type AppSessionState,
-  CORE_ACCOUNT_PAGE_PATH,
   CORE_API_PATHS,
-  CORE_SIGN_IN_PAGE_PATH,
-  type CurrentAccountResponse,
-  type EnrolledAppList,
-  type EnrollmentReview,
   fillPath,
   type Launcher,
 } from '@ismou-workspace/contracts';
+import {
+  type AccountWithPermissions,
+  CORE_ACCOUNT_PAGE_PATH,
+  CORE_SIGN_IN_PAGE_PATH,
+  CORE_WEB_API_PATHS,
+  type CurrentAccountResponse,
+  type EnrolledAppList,
+  type EnrollmentReview,
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { createTestImage } from '@ismou-workspace/test-kit/images';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -53,7 +56,7 @@ const sessionOf = async (browser: TestBrowser, of: TestApp = app) =>
   ).json()) as AppSessionState;
 
 const listApps = async () =>
-  ((await (await admin.request(core.api(CORE_API_PATHS.apps))).json()) as EnrolledAppList).apps;
+  ((await (await admin.request(core.api(CORE_WEB_API_PATHS.apps))).json()) as EnrolledAppList).apps;
 
 /** Waits for what the app does in the background (a manifest sent, a logout handled). */
 async function eventually(check: () => boolean | Promise<boolean>) {
@@ -80,7 +83,7 @@ describe('enrollment', () => {
     const member = createTestBrowser();
     await register(core, member, 'grace@example.com');
     const review = (browser: TestBrowser, body: unknown) =>
-      browser.sendJson(core.api(CORE_API_PATHS.enrollmentReviews), body);
+      browser.sendJson(core.api(CORE_WEB_API_PATHS.enrollmentReviews), body);
 
     expect((await review(member, { manifest })).status).toBe(403);
     const reviewed = await review(admin, { manifest });
@@ -119,8 +122,8 @@ describe('enrollment', () => {
     const member = createTestBrowser();
     await register(core, member, 'grace@example.com');
 
-    expect((await member.request(core.api(CORE_API_PATHS.apps))).status).toBe(403);
-    expect((await admin.request(core.api(CORE_API_PATHS.apps))).status).toBe(200);
+    expect((await member.request(core.api(CORE_WEB_API_PATHS.apps))).status).toBe(403);
+    expect((await admin.request(core.api(CORE_WEB_API_PATHS.apps))).status).toBe(200);
   });
 
   it('grants the app its own tokens only once enrolled, and only with its key', async () => {
@@ -161,7 +164,7 @@ describe('enrollment', () => {
     expect(pending?.pendingUpdate?.permissions).toContain('notes.folder:read');
 
     const approve = await admin.request(
-      core.api(fillPath(CORE_API_PATHS.appPendingUpdate, { appId: 'notes' })),
+      core.api(fillPath(CORE_WEB_API_PATHS.appPendingUpdate, { appId: 'notes' })),
       { method: 'POST' },
     );
     expect(approve.status).toBe(200);
@@ -232,9 +235,12 @@ describe('sign-in and consent', () => {
         permissions: [...manifest.permissions, 'notes.folder:read'],
       }),
     });
-    await admin.request(core.api(fillPath(CORE_API_PATHS.appPendingUpdate, { appId: 'notes' })), {
-      method: 'POST',
-    });
+    await admin.request(
+      core.api(fillPath(CORE_WEB_API_PATHS.appPendingUpdate, { appId: 'notes' })),
+      {
+        method: 'POST',
+      },
+    );
 
     // The app still asks for its own manifest's permissions: nothing new to allow.
     expect((await signInToApp(admin, app)).consentAsked).toBe(false);
@@ -258,9 +264,12 @@ describe('sign-in and consent', () => {
       manifest.permissions.filter((permission) => permission !== 'notes.note:write'),
     );
     await sendManifest(manifest.permissions);
-    await admin.request(core.api(fillPath(CORE_API_PATHS.appPendingUpdate, { appId: 'notes' })), {
-      method: 'POST',
-    });
+    await admin.request(
+      core.api(fillPath(CORE_WEB_API_PATHS.appPendingUpdate, { appId: 'notes' })),
+      {
+        method: 'POST',
+      },
+    );
     expect((await signInToApp(admin, app)).consentAsked).toBe(true);
 
     // Enrolled again, maybe another client behind the same id: every consent goes.
@@ -271,7 +280,7 @@ describe('sign-in and consent', () => {
   it('releases the avatar in the ID token: its seed, else the URL of its picture', async () => {
     await signInToApp(admin, app);
     const { current } = (await (
-      await admin.request(core.api(CORE_API_PATHS.currentSession))
+      await admin.request(core.api(CORE_WEB_API_PATHS.currentSession))
     ).json()) as CurrentAccountResponse;
     const seed = current?.account.avatar.kind === 'generated' && current.account.avatar.seed;
     expect(seed).toBeTruthy();
@@ -280,7 +289,7 @@ describe('sign-in and consent', () => {
     expect(generated).not.toHaveProperty('picture');
     expect(generated).toHaveProperty('sid');
 
-    const upload = await admin.request(core.api(CORE_API_PATHS.currentAccountAvatarPhoto), {
+    const upload = await admin.request(core.api(CORE_WEB_API_PATHS.currentAccountAvatarPhoto), {
       method: 'PUT',
       body: uploadForm(await createTestImage({ width: 10, height: 10 })),
     });
@@ -337,7 +346,7 @@ describe('sign-in and consent', () => {
 
     // Deleting the account drops every token issued for it, and tells the app.
     await member.sendJson(
-      core.api(CORE_API_PATHS.currentAccount),
+      core.api(CORE_WEB_API_PATHS.currentAccount),
       { password: TEST_PASSWORD },
       'DELETE',
     );
@@ -355,7 +364,7 @@ describe('sign-in and consent', () => {
     expect((await readLauncher()).status).toBe(200);
 
     const revoked = await admin.request(
-      core.api(fillPath(CORE_API_PATHS.app, { appId: 'notes' })),
+      core.api(fillPath(CORE_WEB_API_PATHS.app, { appId: 'notes' })),
       { method: 'DELETE' },
     );
     expect(revoked.status).toBe(204);
@@ -386,7 +395,9 @@ describe('sign-in and consent', () => {
       expect((await sessionOf(admin)).status).toBe('unauthenticated');
       // The other app learnt it from the core (back-channel logout).
       expect(other.sessionCount()).toBe(0);
-      const current = await (await admin.request(core.api(CORE_API_PATHS.currentSession))).json();
+      const current = await (
+        await admin.request(core.api(CORE_WEB_API_PATHS.currentSession))
+      ).json();
       expect(current).toEqual({ current: null, preferences: null });
     } finally {
       await other.close();
@@ -396,14 +407,14 @@ describe('sign-in and consent', () => {
 
 describe('enrollment from the app URL', () => {
   const review = (url: string) =>
-    admin.sendJson(core.api(CORE_API_PATHS.enrollmentReviews), { url });
+    admin.sendJson(core.api(CORE_WEB_API_PATHS.enrollmentReviews), { url });
 
   it('reads the manifest from the app itself', async () => {
     const response = await review(`${app.url}/`);
     expect(response.status).toBe(200);
     expect(((await response.json()) as EnrollmentReview).manifest).toEqual(await app.manifest());
 
-    const enrolled = await admin.sendJson(core.api(CORE_API_PATHS.apps), { url: app.url });
+    const enrolled = await admin.sendJson(core.api(CORE_WEB_API_PATHS.apps), { url: app.url });
     expect(enrolled.status).toBe(201);
     expect((await listApps()).map(({ url }) => url)).toEqual([app.url]);
   });
@@ -429,7 +440,7 @@ describe('an app living under a base path', () => {
 
   it('enrolls, signs in and comes back under its base path', async () => {
     expect((await based.manifest()).url).toBe(based.url);
-    const enrolled = await admin.sendJson(core.api(CORE_API_PATHS.apps), { url: based.url });
+    const enrolled = await admin.sendJson(core.api(CORE_WEB_API_PATHS.apps), { url: based.url });
     expect(enrolled.status).toBe(201);
     await eventually(async () => (await sessionOf(admin, based)).status === 'unauthenticated');
 
@@ -439,19 +450,19 @@ describe('an app living under a base path', () => {
   });
 
   it('keeps sign-in returns within the app', async () => {
-    await admin.sendJson(core.api(CORE_API_PATHS.apps), { url: based.url });
+    await admin.sendJson(core.api(CORE_WEB_API_PATHS.apps), { url: based.url });
     await eventually(async () => (await sessionOf(admin, based)).status === 'unauthenticated');
     const { url } = await signInToApp(admin, based, { returnTo: '/elsewhere' });
     expect(url).toBe(`${based.url}/`);
   });
 
   it('may not hold, nor lie within, another app', async () => {
-    const enrolled = await admin.sendJson(core.api(CORE_API_PATHS.apps), { url: based.url });
+    const enrolled = await admin.sendJson(core.api(CORE_WEB_API_PATHS.apps), { url: based.url });
     expect(enrolled.status).toBe(201);
     const manifest = await app.manifest();
     const within = { ...manifest, url: `${based.url}/inner` };
     expect(
-      (await admin.sendJson(core.api(CORE_API_PATHS.enrollmentReviews), { manifest: within }))
+      (await admin.sendJson(core.api(CORE_WEB_API_PATHS.enrollmentReviews), { manifest: within }))
         .status,
     ).toBe(409);
   });
@@ -459,7 +470,7 @@ describe('an app living under a base path', () => {
   it('lives on the core host under /apps/<its id> only', async () => {
     const manifest = await based.manifest();
     const atCore = (url: string) =>
-      admin.sendJson(core.api(CORE_API_PATHS.enrollmentReviews), {
+      admin.sendJson(core.api(CORE_WEB_API_PATHS.enrollmentReviews), {
         manifest: { ...manifest, url },
       });
     expect((await atCore(`${core.url}/admin`)).status).toBe(400);

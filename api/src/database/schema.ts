@@ -4,6 +4,7 @@ export { accountPermissions } from '../modules/accounts/account-permission.entit
 export { activityEvents } from '../modules/activity/activity-event.entity';
 export { accountDeletionNotices } from '../modules/apps/account-deletion-notice.entity';
 export { apps } from '../modules/apps/app.entity';
+export { appIcons } from '../modules/apps/app-icon.entity';
 export { appConsents } from '../modules/consents/app-consent.entity';
 export { entityShares } from '../modules/entities/entity-share.entity';
 export { appRepositories } from '../modules/marketplace/app-repository.entity';

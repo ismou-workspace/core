@@ -1,4 +1,4 @@
-import type { EnrolledApp, Installation } from '@ismou-workspace/contracts';
+import type { EnrolledApp, Installation } from '@ismou-workspace/core-contracts';
 import { useLocale } from '@ismou-workspace/translations/react';
 import {
   Badge,
@@ -72,14 +72,16 @@ function InstalledAppUpdate({
   const update = useUpdateInstallation();
   const offered = installation.update;
   const settling = isSettling(installation);
-  if (!offered && !settling && installation.state !== 'incompatible') return null;
+  if (!offered && !settling && installation.state !== 'waiting') return null;
   return (
     <RowCell size="content">
-      {installation.state === 'incompatible' && (
-        <Badge variant="warning">{t.states.incompatible}</Badge>
+      {installation.state === 'waiting' && (
+        <Badge variant="subtle" title={installation.error ?? undefined}>
+          {t.states.waiting}
+        </Badge>
       )}
       {offered && offered.compatibility !== 'compatible' && (
-        <CompatibilityBadge compatibility={offered.compatibility} core={offered.core} />
+        <CompatibilityBadge compatibility={offered.compatibility} />
       )}
       {canUpdate && (settling || offered?.compatibility === 'compatible') && (
         <Button

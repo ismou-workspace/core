@@ -1,4 +1,4 @@
-import type { ActivityEvent } from '@ismou-workspace/contracts';
+import type { ActivityEvent } from '@ismou-workspace/core-contracts';
 import {
   Button,
   Code,

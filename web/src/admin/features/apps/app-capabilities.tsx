@@ -1,6 +1,5 @@
 import {
   type AppAssistant,
-  type AppCapabilities,
   actionLabel,
   appEndpoint,
   type EntityTypeDefinition,
@@ -8,6 +7,7 @@ import {
   type ProvidedType,
   type SupportedKind,
 } from '@ismou-workspace/contracts';
+import type { AppCapabilities } from '@ismou-workspace/core-contracts';
 import { useLocale } from '@ismou-workspace/translations/react';
 import {
   Badge,

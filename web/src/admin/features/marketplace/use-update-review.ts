@@ -1,4 +1,4 @@
-import type { EnrolledApp, Installation } from '@ismou-workspace/contracts';
+import type { EnrolledApp, Installation } from '@ismou-workspace/core-contracts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useEnrolledApps } from '../apps/use-enrolled-apps';
 

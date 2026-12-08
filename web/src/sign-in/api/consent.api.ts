@@ -1,9 +1,9 @@
+import { fillPath } from '@ismou-workspace/contracts';
 import {
   CORE_INTERACTION_PATHS,
   ConsentDecisionResultSchema,
   ConsentRequestSchema,
-  fillPath,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { fetchJson } from '@ismou-workspace/web-kit';
 
 export function fetchConsentRequest(uid: string, signal?: AbortSignal) {

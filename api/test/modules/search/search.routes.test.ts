@@ -1,4 +1,5 @@
-import { CORE_API_PATHS, fillPath } from '@ismou-workspace/contracts';
+import { fillPath, PLATFORM_VERSION } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { installations } from '../../../src/modules/marketplace/installation.entity';
@@ -57,7 +58,7 @@ function summary({ groups }: SearchResults) {
 
 async function grant(accountId: string, permissions: string[]) {
   const response = await admin.sendJson(
-    core.api(fillPath(CORE_API_PATHS.accountPermissions, { accountId })),
+    core.api(fillPath(CORE_WEB_API_PATHS.accountPermissions, { accountId })),
     { permissions },
     'PUT',
   );
@@ -172,8 +173,8 @@ describe('the search across Admin', () => {
           id: notes.id,
           name: 'Notes',
           version: '1.4.0',
-          core: '0.11.0',
-          format: 2,
+          format: 3,
+          platform: PLATFORM_VERSION,
           runtime: 1,
           bundle: { url: 'notes.tar.gz', sha256: 'a'.repeat(64) },
         },

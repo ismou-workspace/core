@@ -1,9 +1,9 @@
+import { fillPath } from '@ismou-workspace/contracts';
 import {
   type AccountWithPermissions,
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   type CurrentAccountResponse,
-  fillPath,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { register, startTestCore, TEST_PASSWORD, type TestCore } from '../../support/test-core';
@@ -17,10 +17,10 @@ afterEach(() => core.close());
 const NEW_PASSWORD = 'a brand new passphrase';
 
 const signIn = (browser: TestBrowser, email: string, password = TEST_PASSWORD) =>
-  browser.sendJson(core.api(CORE_API_PATHS.sessions), { email, password });
+  browser.sendJson(core.api(CORE_WEB_API_PATHS.sessions), { email, password });
 
 async function isSignedIn(browser: TestBrowser): Promise<boolean> {
-  const response = await browser.request(core.api(CORE_API_PATHS.currentSession));
+  const response = await browser.request(core.api(CORE_WEB_API_PATHS.currentSession));
   return ((await response.json()) as CurrentAccountResponse).current !== null;
 }
 
@@ -30,7 +30,7 @@ describe('profile', () => {
     await register(core, browser, 'ada@example.com');
 
     const response = await browser.sendJson(
-      core.api(CORE_API_PATHS.currentAccount),
+      core.api(CORE_WEB_API_PATHS.currentAccount),
       { name: ' Ada King ', email: ' Countess@Example.com ' },
       'PATCH',
     );
@@ -46,7 +46,7 @@ describe('profile', () => {
     await register(core, createTestBrowser(), 'grace@example.com');
 
     const update = (email: string) =>
-      browser.sendJson(core.api(CORE_API_PATHS.currentAccount), { email }, 'PATCH');
+      browser.sendJson(core.api(CORE_WEB_API_PATHS.currentAccount), { email }, 'PATCH');
     expect((await update('grace@example.com')).status).toBe(409);
     expect((await update('ada@example.com')).status).toBe(200);
   });
@@ -54,7 +54,7 @@ describe('profile', () => {
   it('requires at least one valid field and a signed-in account', async () => {
     const browser = createTestBrowser();
     await register(core, browser, 'ada@example.com');
-    const url = core.api(CORE_API_PATHS.currentAccount);
+    const url = core.api(CORE_WEB_API_PATHS.currentAccount);
 
     expect((await browser.sendJson(url, {}, 'PATCH')).status).toBe(400);
     expect((await browser.sendJson(url, { name: '  ' }, 'PATCH')).status).toBe(400);
@@ -65,7 +65,7 @@ describe('profile', () => {
 describe('password change', () => {
   const changePassword = (browser: TestBrowser, currentPassword: string) =>
     browser.sendJson(
-      core.api(CORE_API_PATHS.currentAccountPassword),
+      core.api(CORE_WEB_API_PATHS.currentAccountPassword),
       { currentPassword, newPassword: NEW_PASSWORD },
       'PUT',
     );
@@ -101,7 +101,7 @@ describe('password change', () => {
     await register(core, browser, 'ada@example.com');
 
     const response = await browser.sendJson(
-      core.api(CORE_API_PATHS.currentAccountPassword),
+      core.api(CORE_WEB_API_PATHS.currentAccountPassword),
       { currentPassword: TEST_PASSWORD, newPassword: 'short' },
       'PUT',
     );
@@ -111,7 +111,7 @@ describe('password change', () => {
 
 describe('account deletion', () => {
   const deleteAccount = (browser: TestBrowser, password = TEST_PASSWORD) =>
-    browser.sendJson(core.api(CORE_API_PATHS.currentAccount), { password }, 'DELETE');
+    browser.sendJson(core.api(CORE_WEB_API_PATHS.currentAccount), { password }, 'DELETE');
 
   it('deletes the account, signs it out everywhere and frees its email', async () => {
     await register(core, createTestBrowser(), 'ada@example.com');
@@ -148,7 +148,7 @@ describe('account deletion', () => {
 
     // Once another account can edit grants, the first one may leave.
     await admin.sendJson(
-      core.api(fillPath(CORE_API_PATHS.accountPermissions, { accountId: member.account.id })),
+      core.api(fillPath(CORE_WEB_API_PATHS.accountPermissions, { accountId: member.account.id })),
       { permissions: ['admin:accounts:write'] },
       'PUT',
     );

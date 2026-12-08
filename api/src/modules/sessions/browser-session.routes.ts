@@ -1,10 +1,10 @@
 import {
   type AccountWithPermissions,
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   type CurrentAccountResponse,
   RegistrationInputSchema,
   SignInInputSchema,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
 import type { AccountService } from '../accounts/account.service';
@@ -31,7 +31,7 @@ export function createBrowserSessionRoutes({
 
   return new Hono()
     .post(
-      CORE_API_PATHS.registrations,
+      CORE_WEB_API_PATHS.registrations,
       validate('json', RegistrationInputSchema),
       async (context) => {
         const current = await accountService.register(context.req.valid('json'));
@@ -40,13 +40,13 @@ export function createBrowserSessionRoutes({
       },
     )
 
-    .post(CORE_API_PATHS.sessions, validate('json', SignInInputSchema), async (context) => {
+    .post(CORE_WEB_API_PATHS.sessions, validate('json', SignInInputSchema), async (context) => {
       const current = await accountService.authenticate(context.req.valid('json'));
       cookies.session.write(context, browserSessions.start(current.account.id));
       return context.json(responseFor(current));
     })
 
-    .get(CORE_API_PATHS.currentSession, (context) => {
+    .get(CORE_WEB_API_PATHS.currentSession, (context) => {
       const token = cookies.session.read(context);
       const accountId = token ? browserSessions.findAccountId(token) : undefined;
       const current = accountId ? accountService.findWithPermissions(accountId) : undefined;
@@ -54,7 +54,7 @@ export function createBrowserSessionRoutes({
       return context.json(responseFor(current));
     })
 
-    .delete(CORE_API_PATHS.currentSession, (context) => {
+    .delete(CORE_WEB_API_PATHS.currentSession, (context) => {
       const token = cookies.session.read(context);
       if (token) browserSessions.revoke(token);
       cookies.session.clear(context);

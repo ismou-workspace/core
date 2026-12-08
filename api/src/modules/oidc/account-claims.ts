@@ -1,9 +1,9 @@
 import {
   type AccountClaims,
   type AccountPreferences,
-  type AccountWithPermissions,
   APP_ADMINISTRATOR_CLAIM,
 } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions } from '@ismou-workspace/core-contracts';
 
 /** The claims identifying an account, as its ID tokens carry them. */
 export function accountClaimsOf(

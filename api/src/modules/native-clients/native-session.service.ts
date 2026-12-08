@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import {
-  type AccountWithPermissions,
   type DelegablePermission,
   expandPermissions,
   formatScope,
@@ -8,6 +7,7 @@ import {
   NATIVE_SESSION,
   OPENID_SCOPE,
 } from '@ismou-workspace/contracts';
+import type { AccountWithPermissions } from '@ismou-workspace/core-contracts';
 import { type Logger, randomToken, sha256 } from '@ismou-workspace/server-kit';
 import type Provider from 'oidc-provider';
 import { errors, type TokenEndpointGrantContext } from 'oidc-provider';

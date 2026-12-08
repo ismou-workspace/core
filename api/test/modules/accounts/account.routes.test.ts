@@ -1,9 +1,5 @@
-import {
-  type AccountList,
-  CORE_API_PATHS,
-  DELEGABLE_CORE_PERMISSIONS,
-  fillPath,
-} from '@ismou-workspace/contracts';
+import { DELEGABLE_CORE_PERMISSIONS, fillPath } from '@ismou-workspace/contracts';
+import { type AccountList, CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { createTestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { register, startTestCore, type TestCore } from '../../support/test-core';
@@ -15,7 +11,7 @@ beforeEach(async () => {
 afterEach(() => core.close());
 
 const permissionsUrl = (accountId: string) =>
-  core.api(fillPath(CORE_API_PATHS.accountPermissions, { accountId }));
+  core.api(fillPath(CORE_WEB_API_PATHS.accountPermissions, { accountId }));
 
 describe('account management', () => {
   it('is reserved to accounts holding admin:accounts:read', async () => {
@@ -24,9 +20,9 @@ describe('account management', () => {
     await register(core, admin, 'ada@example.com');
     await register(core, member, 'grace@example.com', 'Grace Hopper');
 
-    expect((await member.request(core.api(CORE_API_PATHS.accounts))).status).toBe(403);
+    expect((await member.request(core.api(CORE_WEB_API_PATHS.accounts))).status).toBe(403);
     const { accounts } = (await (
-      await admin.request(core.api(CORE_API_PATHS.accounts))
+      await admin.request(core.api(CORE_WEB_API_PATHS.accounts))
     ).json()) as AccountList;
     expect(accounts.map(({ account }) => account.email)).toEqual([
       'ada@example.com',
@@ -73,12 +69,14 @@ describe('account management', () => {
     const response = await admin.sendJson(permissionsUrl(account.id), { permissions: [] }, 'PUT');
     expect(response.status).toBe(403);
     const { accounts } = (await (
-      await admin.request(core.api(CORE_API_PATHS.accounts))
+      await admin.request(core.api(CORE_WEB_API_PATHS.accounts))
     ).json()) as AccountList;
     expect(accounts[0]?.permissions).toContain('admin:accounts:write');
   });
 
   it('rejects unauthenticated requests', async () => {
-    expect((await createTestBrowser().request(core.api(CORE_API_PATHS.accounts))).status).toBe(401);
+    expect((await createTestBrowser().request(core.api(CORE_WEB_API_PATHS.accounts))).status).toBe(
+      401,
+    );
   });
 });

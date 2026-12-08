@@ -1,13 +1,12 @@
+import { type AccountPreferences, AvatarRegenerationSchema } from '@ismou-workspace/contracts';
 import {
   AccountDeletionSchema,
-  type AccountPreferences,
   AccountPreferencesUpdateSchema,
   AccountUpdateSchema,
   type AccountWithPermissions,
-  AvatarRegenerationSchema,
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   PasswordChangeSchema,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -32,7 +31,7 @@ export function createCurrentAccountRoutes({
 }: CurrentAccountRoutesOptions) {
   return new Hono()
     .patch(
-      CORE_API_PATHS.currentAccount,
+      CORE_WEB_API_PATHS.currentAccount,
       requirePermissions(),
       validate('json', AccountUpdateSchema),
       (context) => {
@@ -43,7 +42,7 @@ export function createCurrentAccountRoutes({
     )
 
     .patch(
-      CORE_API_PATHS.currentAccountPreferences,
+      CORE_WEB_API_PATHS.currentAccountPreferences,
       requirePermissions(),
       validate('json', AccountPreferencesUpdateSchema),
       (context) => {
@@ -54,7 +53,7 @@ export function createCurrentAccountRoutes({
     )
 
     .put(
-      CORE_API_PATHS.currentAccountPassword,
+      CORE_WEB_API_PATHS.currentAccountPassword,
       requirePermissions(),
       validate('json', PasswordChangeSchema),
       async (context) => {
@@ -69,7 +68,7 @@ export function createCurrentAccountRoutes({
     )
 
     .put(
-      CORE_API_PATHS.currentAccountAvatarPhoto,
+      CORE_WEB_API_PATHS.currentAccountAvatarPhoto,
       requirePermissions(),
       limitUploadSize,
       validate('form', AvatarUploadFormSchema),
@@ -82,7 +81,7 @@ export function createCurrentAccountRoutes({
     )
 
     .post(
-      CORE_API_PATHS.currentAccountAvatarRegeneration,
+      CORE_WEB_API_PATHS.currentAccountAvatarRegeneration,
       requirePermissions(),
       validate('json', AvatarRegenerationSchema),
       (context) => {
@@ -94,7 +93,7 @@ export function createCurrentAccountRoutes({
     )
 
     .delete(
-      CORE_API_PATHS.currentAccount,
+      CORE_WEB_API_PATHS.currentAccount,
       requirePermissions(),
       validate('json', AccountDeletionSchema),
       async (context) => {

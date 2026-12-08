@@ -1,9 +1,9 @@
+import { ActivityReportSchema, CORE_ACTIVITY_PATHS } from '@ismou-workspace/contracts';
 import {
+  ACTIVITY_LOG_API_PATHS,
   type ActivityEventPage,
   ActivityEventQuerySchema,
-  ActivityReportSchema,
-  CORE_ACTIVITY_PATHS,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
 import type { RequireApp } from '../apps/require-app.middleware';
@@ -24,7 +24,7 @@ export function createActivityRoutes({
 }: ActivityRoutesOptions) {
   return new Hono()
     .get(
-      CORE_ACTIVITY_PATHS.events,
+      ACTIVITY_LOG_API_PATHS.events,
       requirePermissions('admin:logs:read'),
       validate('query', ActivityEventQuerySchema),
       (context) => {

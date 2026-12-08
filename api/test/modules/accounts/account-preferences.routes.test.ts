@@ -1,4 +1,4 @@
-import { CORE_API_PATHS, type CurrentAccountResponse } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS, type CurrentAccountResponse } from '@ismou-workspace/core-contracts';
 import { createTestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { register, startTestCore, type TestCore } from '../../support/test-core';
@@ -15,13 +15,13 @@ describe('account preferences', () => {
     await register(core, browser, 'ada@example.com');
     const session = async () =>
       (await (
-        await browser.request(core.api(CORE_API_PATHS.currentSession))
+        await browser.request(core.api(CORE_WEB_API_PATHS.currentSession))
       ).json()) as CurrentAccountResponse;
 
     expect((await session()).preferences).toEqual({ locale: 'en' });
 
     const response = await browser.sendJson(
-      core.api(CORE_API_PATHS.currentAccountPreferences),
+      core.api(CORE_WEB_API_PATHS.currentAccountPreferences),
       { locale: 'fr' },
       'PATCH',
     );
@@ -36,12 +36,12 @@ describe('account preferences', () => {
     await register(core, browser, 'ada@example.com');
 
     const unknown = await browser.sendJson(
-      core.api(CORE_API_PATHS.currentAccountPreferences),
+      core.api(CORE_WEB_API_PATHS.currentAccountPreferences),
       { locale: 'de' },
       'PATCH',
     );
     const anonymous = await createTestBrowser().sendJson(
-      core.api(CORE_API_PATHS.currentAccountPreferences),
+      core.api(CORE_WEB_API_PATHS.currentAccountPreferences),
       { locale: 'fr' },
       'PATCH',
     );

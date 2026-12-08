@@ -1,12 +1,12 @@
+import { fillPath } from '@ismou-workspace/contracts';
 import {
-  CORE_API_PATHS,
   CORE_UPDATE_API_PATHS,
+  CORE_WEB_API_PATHS,
   type CoreStatus,
   type EnrolledApp,
-  fillPath,
   type Installation,
   MARKETPLACE_API_PATHS,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -87,7 +87,7 @@ const CORE: CoreStatus = {
     status: 'available',
     version: '0.12.0',
     notes: 'https://github.com/ismou-workspace/core/releases/tag/v0.12.0',
-    incompatibleApps: [{ appId: 'notes', name: 'Notes' }],
+    apps: [{ appId: 'notes', name: 'Notes', updatesTo: null }],
   },
   update: { state: 'idle', version: null, error: null },
   lastUpdate: null,
@@ -99,8 +99,8 @@ const NOTES_INSTALLATION: Installation = {
   repositoryId: 'repository-1',
   name: 'Notes',
   version: '1.0.0',
-  core: '0.11.0',
-  update: { version: '1.1.0', core: '0.11.0', compatibility: 'compatible' },
+  platform: '0.8.0',
+  update: { version: '1.1.0', platform: '0.8.0', compatibility: 'compatible' },
   url: NOTES.url,
   state: 'running',
   error: null,
@@ -114,7 +114,7 @@ describe('AppsPage', () => {
   it('lists the enrolled apps, read-only without admin:apps:write', async () => {
     stubFetch({
       ...signedIn(READER),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
 
@@ -140,7 +140,7 @@ describe('AppsPage', () => {
   it('shows the details of an app: permissions, entity types, what it provides', async () => {
     stubFetch({
       ...signedIn(READER),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR] }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
 
@@ -164,7 +164,7 @@ describe('AppsPage', () => {
   it('shows the kinds an app supports, what it handles, and that it is not in the app switcher', async () => {
     stubFetch({
       ...signedIn(READER),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, OFFICE] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, OFFICE] }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
 
@@ -219,7 +219,7 @@ describe('AppsPage', () => {
     };
     stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [pending] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [pending] }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
 
@@ -244,7 +244,7 @@ describe('AppsPage', () => {
   it('filters the apps with the search of the page, kept in the address', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
     });
     const router = renderRoute(CORE_WEB_PATHS.apps);
     expect(await screen.findByRole('link', { name: 'Notes' })).toBeDefined();
@@ -262,7 +262,7 @@ describe('AppsPage', () => {
   it('opens the details of the app the address names', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
     });
     const router = renderRoute(`${CORE_WEB_PATHS.apps}?app=notes`);
 
@@ -293,8 +293,8 @@ describe('AppsPage', () => {
     };
     const fetchMock = stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [pending] }),
-      [`POST ${fillPath(CORE_API_PATHS.appPendingUpdate, { appId: 'calendar' })}`]: () =>
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [pending] }),
+      [`POST ${fillPath(CORE_WEB_API_PATHS.appPendingUpdate, { appId: 'calendar' })}`]: () =>
         Response.json({ ...CALENDAR, permissions: pending.pendingUpdate?.permissions }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
@@ -322,8 +322,8 @@ describe('AppsPage', () => {
   it('revokes an app, deleting its files only when asked', async () => {
     const fetchMock = stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR] }),
-      [`DELETE ${fillPath(CORE_API_PATHS.app, { appId: 'calendar' })}`]: () =>
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR] }),
+      [`DELETE ${fillPath(CORE_WEB_API_PATHS.app, { appId: 'calendar' })}`]: () =>
         new Response(null, { status: 204 }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
@@ -347,7 +347,9 @@ describe('AppsPage', () => {
     renderRoute(CORE_WEB_PATHS.apps);
 
     expect(await screen.findByText('Only an administrator can view applications.')).toBeDefined();
-    expect(fetchMock.mock.calls.some(([url]) => String(url) === CORE_API_PATHS.apps)).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === CORE_WEB_API_PATHS.apps)).toBe(
+      false,
+    );
   });
 });
 
@@ -371,7 +373,8 @@ describe('AppsPage, assistants', () => {
   it('marks each app offering itself as the assistant, and the one in use', async () => {
     stubFetch({
       ...signedIn(READER),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES, HELPER, OTHER_HELPER] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () =>
+        Response.json({ apps: [NOTES, HELPER, OTHER_HELPER] }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
 
@@ -386,7 +389,7 @@ describe('AppsPage, assistants', () => {
   it('says in its details that it offers itself, and which page', async () => {
     stubFetch({
       ...signedIn(READER),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [HELPER] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [HELPER] }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
 
@@ -404,7 +407,7 @@ describe('AppsPage, assistants', () => {
   it('shows Ismou’s version first, and updates it once confirmed', async () => {
     const fetchMock = stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
       [`GET ${MARKETPLACE_API_PATHS.installations}`]: () => Response.json({ installations: [] }),
       [`GET ${CORE_UPDATE_API_PATHS.update}`]: () => Response.json(CORE),
       [`POST ${CORE_UPDATE_API_PATHS.update}`]: () =>
@@ -419,8 +422,13 @@ describe('AppsPage, assistants', () => {
     expect(screen.getByText('Version 0.12.0 is available.')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Update to 0.12.0' }));
     const dialog = await screen.findByRole('dialog', { name: 'Update Ismou to 0.12.0?' });
-    // A breaking release names the apps it stops.
-    expect(within(dialog).getByText('An app will stop')).toBeDefined();
+    // The plan: what happens to the apps that don't run on the release as they are.
+    expect(within(dialog).getByText('Some apps change with it')).toBeDefined();
+    expect(
+      within(dialog).getByText(
+        'Notes pauses until it releases a version for this Ismou, then installs it by itself.',
+      ),
+    ).toBeDefined();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Update to 0.12.0' }));
 
     await waitFor(() =>
@@ -439,7 +447,7 @@ describe('AppsPage, assistants', () => {
     let installation = NOTES_INSTALLATION;
     const fetchMock = stubFetch({
       ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
       [`GET ${MARKETPLACE_API_PATHS.installations}`]: () =>
         Response.json({ installations: [installation] }),
       [`GET ${CORE_UPDATE_API_PATHS.update}`]: () => Response.json(CORE),

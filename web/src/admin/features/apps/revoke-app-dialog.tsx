@@ -1,4 +1,4 @@
-import type { EnrolledApp } from '@ismou-workspace/contracts';
+import type { EnrolledApp } from '@ismou-workspace/core-contracts';
 import {
   Button,
   CheckboxField,

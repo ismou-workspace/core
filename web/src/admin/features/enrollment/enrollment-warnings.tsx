@@ -1,4 +1,4 @@
-import type { EnrollmentWarningCode } from '@ismou-workspace/contracts';
+import type { EnrollmentWarningCode } from '@ismou-workspace/core-contracts';
 import { Alert, AlertDescription, AlertTitle, Stack, Text } from '@ismou-workspace/ui';
 import { ShieldCheckIcon, WarningIcon } from '@phosphor-icons/react';
 import { useMessages } from '../../../translations';

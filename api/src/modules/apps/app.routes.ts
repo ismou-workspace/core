@@ -1,14 +1,13 @@
+import { AppManifestSchema, type AppOrigins, CORE_API_PATHS } from '@ismou-workspace/contracts';
 import {
-  AppManifestSchema,
   AppOrderSchema,
-  type AppOrigins,
   AppRevocationQuerySchema,
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   type EnrolledApp,
   type EnrolledAppList,
   EnrollmentRequestSchema,
   type EnrollmentReview,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
 import type { RequirePermissions } from '../sessions/require-permissions.middleware';
@@ -24,11 +23,11 @@ export interface AppRoutesOptions {
 export function createAppRoutes({ appService, requirePermissions, requireApp }: AppRoutesOptions) {
   return (
     new Hono()
-      .get(CORE_API_PATHS.apps, requirePermissions('admin:apps:read'), (context) =>
+      .get(CORE_WEB_API_PATHS.apps, requirePermissions('admin:apps:read'), (context) =>
         context.json({ apps: appService.list() } satisfies EnrolledAppList),
       )
       .post(
-        CORE_API_PATHS.enrollmentReviews,
+        CORE_WEB_API_PATHS.enrollmentReviews,
         requirePermissions('admin:apps:write'),
         validate('json', EnrollmentRequestSchema),
         async (context) => {
@@ -37,7 +36,7 @@ export function createAppRoutes({ appService, requirePermissions, requireApp }: 
         },
       )
       .post(
-        CORE_API_PATHS.apps,
+        CORE_WEB_API_PATHS.apps,
         requirePermissions('admin:apps:write'),
         validate('json', EnrollmentRequestSchema),
         async (context) => {
@@ -49,7 +48,7 @@ export function createAppRoutes({ appService, requirePermissions, requireApp }: 
         },
       )
       .put(
-        CORE_API_PATHS.appOrder,
+        CORE_WEB_API_PATHS.appOrder,
         requirePermissions('admin:apps:write'),
         validate('json', AppOrderSchema),
         (context) => {
@@ -58,15 +57,19 @@ export function createAppRoutes({ appService, requirePermissions, requireApp }: 
           return context.body(null, 204);
         },
       )
-      .post(CORE_API_PATHS.appPendingUpdate, requirePermissions('admin:apps:write'), (context) => {
-        const app = appService.approveUpdate(
-          context.req.param('appId'),
-          context.get('current').account.id,
-        );
-        return context.json(app satisfies EnrolledApp);
-      })
+      .post(
+        CORE_WEB_API_PATHS.appPendingUpdate,
+        requirePermissions('admin:apps:write'),
+        (context) => {
+          const app = appService.approveUpdate(
+            context.req.param('appId'),
+            context.get('current').account.id,
+          );
+          return context.json(app satisfies EnrolledApp);
+        },
+      )
       .delete(
-        CORE_API_PATHS.appPendingUpdate,
+        CORE_WEB_API_PATHS.appPendingUpdate,
         requirePermissions('admin:apps:write'),
         (context) => {
           appService.declineUpdate(context.req.param('appId'), context.get('current').account.id);
@@ -74,7 +77,7 @@ export function createAppRoutes({ appService, requirePermissions, requireApp }: 
         },
       )
       .delete(
-        CORE_API_PATHS.app,
+        CORE_WEB_API_PATHS.app,
         requirePermissions('admin:apps:write'),
         validate('query', AppRevocationQuerySchema),
         (context) => {

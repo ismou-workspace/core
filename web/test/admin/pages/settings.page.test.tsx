@@ -1,4 +1,5 @@
-import { CORE_API_PATHS, fillPath, type Invitation } from '@ismou-workspace/contracts';
+import { fillPath } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS, type Invitation } from '@ismou-workspace/core-contracts';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -37,13 +38,13 @@ function stubSignUpApi(invitations: Invitation[] = []) {
   let open = false;
   return stubFetch({
     ...signedIn(ADMINISTRATOR),
-    [`GET ${CORE_API_PATHS.signUpSetting}`]: () => Response.json({ open }),
-    [`PUT ${CORE_API_PATHS.signUpSetting}`]: ({ init }) => {
+    [`GET ${CORE_WEB_API_PATHS.signUpSetting}`]: () => Response.json({ open }),
+    [`PUT ${CORE_WEB_API_PATHS.signUpSetting}`]: ({ init }) => {
       open = (JSON.parse(String(init?.body)) as { open: boolean }).open;
       return Response.json({ open });
     },
-    [`GET ${CORE_API_PATHS.invitations}`]: () => Response.json({ invitations }),
-    [`POST ${CORE_API_PATHS.invitations}`]: () =>
+    [`GET ${CORE_WEB_API_PATHS.invitations}`]: () => Response.json({ invitations }),
+    [`POST ${CORE_WEB_API_PATHS.invitations}`]: () =>
       Response.json(
         {
           invitation: PENDING,
@@ -51,7 +52,7 @@ function stubSignUpApi(invitations: Invitation[] = []) {
         },
         { status: 201 },
       ),
-    [`DELETE ${fillPath(CORE_API_PATHS.invitation, { invitationId: PENDING.id })}`]: () =>
+    [`DELETE ${fillPath(CORE_WEB_API_PATHS.invitation, { invitationId: PENDING.id })}`]: () =>
       new Response(null, { status: 204 }),
   });
 }
@@ -71,7 +72,7 @@ describe('SignUpSettingsPage', () => {
     fireEvent.click(toggle);
 
     await waitFor(() =>
-      expect(sentTo(fetchMock, 'PUT', CORE_API_PATHS.signUpSetting)?.body).toBe(
+      expect(sentTo(fetchMock, 'PUT', CORE_WEB_API_PATHS.signUpSetting)?.body).toBe(
         JSON.stringify({ open: true }),
       ),
     );
@@ -95,7 +96,7 @@ describe('SignUpSettingsPage', () => {
 
     expect(await within(dialog).findByText('Invitation created')).toBeDefined();
     expect(within(dialog).getByText(/\/register\?invitation=a{43}/)).toBeDefined();
-    expect(sentTo(fetchMock, 'POST', CORE_API_PATHS.invitations)?.body).toBe(
+    expect(sentTo(fetchMock, 'POST', CORE_WEB_API_PATHS.invitations)?.body).toBe(
       JSON.stringify({ email: 'grace@example.com', expiresInDays: 30 }),
     );
   });
@@ -112,7 +113,7 @@ describe('SignUpSettingsPage', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create the link' }));
 
     expect(await within(dialog).findByText('Enter a valid email address.')).toBeDefined();
-    expect(sentTo(fetchMock, 'POST', CORE_API_PATHS.invitations)).toBeUndefined();
+    expect(sentTo(fetchMock, 'POST', CORE_WEB_API_PATHS.invitations)).toBeUndefined();
   });
 
   it('lists the invitations, and revokes a pending one', async () => {
@@ -136,7 +137,7 @@ describe('SignUpSettingsPage', () => {
         sentTo(
           fetchMock,
           'DELETE',
-          fillPath(CORE_API_PATHS.invitation, { invitationId: PENDING.id }),
+          fillPath(CORE_WEB_API_PATHS.invitation, { invitationId: PENDING.id }),
         ),
       ).toBeDefined(),
     );

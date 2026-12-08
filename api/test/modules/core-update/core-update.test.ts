@@ -3,12 +3,13 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { PLATFORM_VERSION } from '@ismou-workspace/contracts';
 import {
   CORE_UPDATE_API_PATHS,
   type CoreReleaseSchema,
   type CoreStatus,
   MARKETPLACE_API_PATHS,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { c as createTar } from 'tar';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -49,13 +50,19 @@ let release: z.input<typeof CoreReleaseSchema> | undefined;
 let bundle: Uint8Array;
 let sent: UpdateMessage[];
 
-async function start({ launcher = true, releaseVersion = '0.11.2', runtime = 1 } = {}) {
+async function start({
+  launcher = true,
+  releaseVersion = '0.11.2',
+  runtime = 1,
+  platform = PLATFORM_VERSION,
+} = {}) {
   home = await mkdtemp(join(tmpdir(), 'ismou-core-home-'));
   appsFolder = await mkdtemp(join(tmpdir(), 'ismou-apps-'));
   const created = await createBundle(releaseVersion);
   bundle = created.bytes;
   release = {
     version: releaseVersion,
+    platform,
     runtime,
     notes: 'https://github.com/ismou-workspace/core/releases/tag/v0.11.2',
     bundle: { url: BUNDLE_URL, sha256: created.sha256 },
@@ -104,7 +111,7 @@ describe('the core’s status', () => {
         status: 'available',
         version: '0.11.2',
         notes: 'https://github.com/ismou-workspace/core/releases/tag/v0.11.2',
-        incompatibleApps: [],
+        apps: [],
       },
       update: { state: 'idle', version: null, error: null },
       lastUpdate: null,
@@ -122,29 +129,33 @@ describe('the core’s status', () => {
     expect(offered.status === 'unavailable' && offered.reason).toContain('needs a new image');
   });
 
-  it('names the installed apps a breaking release would stop', async () => {
-    await start({ releaseVersion: '0.12.0' });
+  it('names the installed apps a release speaking another platform line would change', async () => {
+    const [major, minor] = PLATFORM_VERSION.split('.').map(Number);
+    await start({ releaseVersion: '0.12.0', platform: `${major}.${(minor ?? 0) + 1}.0` });
+    const installed = (appId: string, platform: string) => ({
+      appId,
+      repositoryId: null,
+      package: {
+        id: appId,
+        name: appId === 'notes' ? 'Notes' : 'Mail',
+        version: '1.0.0',
+        format: 3 as const,
+        platform,
+        runtime: 1,
+        bundle: { url: `${appId}.tar.gz`, sha256: 'a'.repeat(64) },
+      },
+      installedBy: null,
+      installedAt: new Date(),
+    });
+    core.database.insert(installations).values(installed('notes', PLATFORM_VERSION)).run();
     core.database
       .insert(installations)
-      .values({
-        appId: 'notes',
-        repositoryId: null,
-        package: {
-          id: 'notes',
-          name: 'Notes',
-          version: '1.0.0',
-          core: '0.11.0',
-          format: 2,
-          runtime: 1,
-          bundle: { url: 'notes.tar.gz', sha256: 'a'.repeat(64) },
-        },
-        installedBy: null,
-        installedAt: new Date(),
-      })
+      .values(installed('mail', `${major}.${(minor ?? 0) + 1}.0`))
       .run();
+    // Notes, with no repository offering a release for that line, waits for one; Mail runs on.
     expect((await status()).release).toMatchObject({
       status: 'available',
-      incompatibleApps: [{ appId: 'notes', name: 'Notes' }],
+      apps: [{ appId: 'notes', name: 'Notes', updatesTo: null }],
     });
   });
 

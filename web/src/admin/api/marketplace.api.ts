@@ -1,14 +1,14 @@
+import { fillPath } from '@ismou-workspace/contracts';
 import {
   type AppAddressingMode,
   AppAddressingSchema,
   type AppRepositoryInput,
   AppRepositoryListSchema,
   AppRepositorySchema,
-  fillPath,
   InstallationListSchema,
   InstallationSchema,
   MARKETPLACE_API_PATHS,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { fetchJson, fetchNoContent } from '@ismou-workspace/web-kit';
 
 export function fetchRepositories(signal?: AbortSignal) {

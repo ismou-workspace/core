@@ -15,6 +15,25 @@ const TEMPLATE_TIMEOUT_MS = 30_000;
 /** The largest template the core passes on: no larger than a file the drive accepts. */
 export const MAX_TEMPLATE_BYTES = MAX_ENTITY_BODY_BYTES;
 
+/** The largest icon the core keeps a copy of. */
+export const MAX_APP_ICON_BYTES = 256 * 1024;
+/** The icons the core keeps: SVG documents and pictures browsers show. */
+const APP_ICON_TYPES: readonly string[] = [
+  'image/svg+xml',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+];
+
+/** The app's icon, as it serves it. */
+export interface AppIcon {
+  bytes: Uint8Array<ArrayBuffer>;
+  /** One of the accepted types, without parameters (`image/svg+xml`). */
+  contentType: string;
+}
+
 /** A template, as the app serves it. */
 export interface AppTemplate {
   bytes: Uint8Array<ArrayBuffer>;
@@ -28,10 +47,13 @@ export interface AppGatewayOptions {
   maxTemplateBytes?: number;
 }
 
-const tooLarge = () => new HTTPException(502, { message: 'The app serves too large a template.' });
-
 /** The whole body, or a 502 once it goes past `limit` bytes (read no further). */
-async function readLimited(response: Response, limit: number): Promise<Uint8Array<ArrayBuffer>> {
+async function readLimited(
+  response: Response,
+  limit: number,
+  what = 'template',
+): Promise<Uint8Array<ArrayBuffer>> {
+  const tooLarge = () => new HTTPException(502, { message: `The app serves too large a ${what}.` });
   const declared = Number(response.headers.get('content-length'));
   if (declared > limit) {
     await response.body?.cancel();
@@ -53,7 +75,7 @@ async function readLimited(response: Response, limit: number): Promise<Uint8Arra
     }
   } catch (error) {
     if (error instanceof HTTPException) throw error;
-    throw new HTTPException(502, { message: 'The app did not finish serving its template.' });
+    throw new HTTPException(502, { message: `The app did not finish serving its ${what}.` });
   }
   const bytes = new Uint8Array(size);
   let offset = 0;
@@ -99,6 +121,33 @@ export function createAppGateway({
         throw new HTTPException(502, { message: 'The app serves an invalid manifest.' });
       }
       return manifest.data;
+    },
+
+    /**
+     * The icon the app serves now (`APP_PROTOCOL_PATHS.icon`), for the core's copy: an SVG or a
+     * picture of at most `MAX_APP_ICON_BYTES`, no redirect followed; anything else is a 502.
+     */
+    async fetchIcon(appUrl: string): Promise<AppIcon> {
+      const response = await request(appEndpoint(appUrl, APP_PROTOCOL_PATHS.icon));
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new HTTPException(502, {
+          message: `The app did not serve its icon (${response.status}).`,
+        });
+      }
+      const contentType =
+        response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ?? '';
+      if (!APP_ICON_TYPES.includes(contentType)) {
+        await response.body?.cancel();
+        throw new HTTPException(502, {
+          message: `The app serves its icon as ${contentType || 'no type'}, not an image.`,
+        });
+      }
+      const bytes = await readLimited(response, MAX_APP_ICON_BYTES, 'icon');
+      if (contentType === 'image/svg+xml' && !new TextDecoder().decode(bytes).includes('<svg')) {
+        throw new HTTPException(502, { message: 'The app serves an icon that is no SVG.' });
+      }
+      return { bytes, contentType };
     },
 
     /** Pushes a signed Security Event Token (RFC 8935). Throws unless the app accepted it. */

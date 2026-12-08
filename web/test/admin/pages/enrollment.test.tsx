@@ -1,10 +1,9 @@
+import { type AppManifest, ENROLL_PARAM } from '@ismou-workspace/contracts';
 import {
-  type AppManifest,
-  CORE_API_PATHS,
-  ENROLL_PARAM,
+  CORE_WEB_API_PATHS,
   type EnrolledApp,
   type EnrollmentReview,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { type StubbedRoutes, stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -55,7 +54,7 @@ const ENROLLED: EnrolledApp = {
 
 const adminRoutes = (extra: StubbedRoutes = {}): StubbedRoutes => ({
   ...signedIn(ADMINISTRATOR),
-  [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [] }),
+  [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [] }),
   ...extra,
 });
 
@@ -72,7 +71,7 @@ describe('enrollment (the floating button of the applications page)', () => {
   it('reviews the app at the address given: the core reads its manifest', async () => {
     const fetchMock = stubFetch(
       adminRoutes({
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
       }),
     );
     renderRoute(CORE_WEB_PATHS.apps);
@@ -85,7 +84,7 @@ describe('enrollment (the floating button of the applications page)', () => {
 
     expect(await screen.findByText('Your address book.')).toBeDefined();
     const review = fetchMock.mock.calls.find(([url]) =>
-      String(url).endsWith(CORE_API_PATHS.enrollmentReviews),
+      String(url).endsWith(CORE_WEB_API_PATHS.enrollmentReviews),
     );
     expect(JSON.parse(String(review?.[1]?.body))).toEqual({ url: 'http://contacts.test' });
   });
@@ -93,7 +92,7 @@ describe('enrollment (the floating button of the applications page)', () => {
   it('opens the review of an app linking here with its URL', async () => {
     const fetchMock = stubFetch(
       adminRoutes({
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
       }),
     );
     renderRoute(
@@ -102,7 +101,7 @@ describe('enrollment (the floating button of the applications page)', () => {
 
     expect(await screen.findByRole('button', { name: 'Enroll Contacts' })).toBeDefined();
     const review = fetchMock.mock.calls.find(([url]) =>
-      String(url).endsWith(CORE_API_PATHS.enrollmentReviews),
+      String(url).endsWith(CORE_WEB_API_PATHS.enrollmentReviews),
     );
     expect(JSON.parse(String(review?.[1]?.body))).toEqual({ url: 'http://contacts.test' });
   });
@@ -110,7 +109,7 @@ describe('enrollment (the floating button of the applications page)', () => {
   it('reviews the pasted manifest: permissions, entity types, what it provides, warnings', async () => {
     const fetchMock = stubFetch(
       adminRoutes({
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
       }),
     );
     renderRoute(CORE_WEB_PATHS.apps);
@@ -134,7 +133,7 @@ describe('enrollment (the floating button of the applications page)', () => {
     expect(screen.getByText('Unencrypted connection')).toBeDefined();
     expect(screen.getByText('Already enrolled')).toBeDefined();
     const review = fetchMock.mock.calls.find(([url]) =>
-      String(url).endsWith(CORE_API_PATHS.enrollmentReviews),
+      String(url).endsWith(CORE_WEB_API_PATHS.enrollmentReviews),
     );
     expect(JSON.parse(String(review?.[1]?.body))).toEqual({ manifest: MANIFEST });
   });
@@ -158,7 +157,7 @@ describe('enrollment (the floating button of the applications page)', () => {
     };
     stubFetch(
       adminRoutes({
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () =>
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () =>
           Response.json({ manifest: office, warnings: [] } satisfies EnrollmentReview),
       }),
     );
@@ -178,7 +177,7 @@ describe('enrollment (the floating button of the applications page)', () => {
   it('keeps the pasted manifest when going back from the review', async () => {
     stubFetch(
       adminRoutes({
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
       }),
     );
     renderRoute(CORE_WEB_PATHS.apps);
@@ -204,7 +203,7 @@ describe('enrollment (the floating button of the applications page)', () => {
   it('shows why the core refused to review it', async () => {
     stubFetch(
       adminRoutes({
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () =>
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () =>
           Response.json(
             { error: { message: 'This manifest is not the one the app serves.' } },
             { status: 422 },
@@ -221,8 +220,8 @@ describe('enrollment (the floating button of the applications page)', () => {
   it('enrolls the app and closes', async () => {
     const fetchMock = stubFetch(
       adminRoutes({
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
-        [`POST ${CORE_API_PATHS.apps}`]: () => Response.json(ENROLLED, { status: 201 }),
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () => Response.json(REVIEW),
+        [`POST ${CORE_WEB_API_PATHS.apps}`]: () => Response.json(ENROLLED, { status: 201 }),
       }),
     );
     renderRoute(CORE_WEB_PATHS.apps);
@@ -232,7 +231,7 @@ describe('enrollment (the floating button of the applications page)', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     const enrollment = fetchMock.mock.calls.find(
-      ([url, init]) => init?.method === 'POST' && String(url).endsWith(CORE_API_PATHS.apps),
+      ([url, init]) => init?.method === 'POST' && String(url).endsWith(CORE_WEB_API_PATHS.apps),
     );
     expect(JSON.parse(String(enrollment?.[1]?.body))).toEqual({ manifest: MANIFEST });
   });
@@ -243,7 +242,7 @@ describe('enrollment (the floating button of the applications page)', () => {
         ...MEMBER,
         permissions: [...MEMBER.permissions, 'admin:apps:read'],
       }),
-      [`GET ${CORE_API_PATHS.apps}`]: () => Response.json({ apps: [] }),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [] }),
     });
     renderRoute(CORE_WEB_PATHS.apps);
 
@@ -268,7 +267,7 @@ describe('enrollment of an assistant', () => {
   it('says it offers itself as the assistant, and warns about its permissions on every type', async () => {
     stubFetch(
       adminRoutes({
-        [`POST ${CORE_API_PATHS.enrollmentReviews}`]: () =>
+        [`POST ${CORE_WEB_API_PATHS.enrollmentReviews}`]: () =>
           Response.json({
             manifest: ASSISTANT,
             warnings: ['any_type_permissions'],

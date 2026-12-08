@@ -1,8 +1,5 @@
-import {
-  type AppRepositoryList,
-  fillPath,
-  MARKETPLACE_API_PATHS,
-} from '@ismou-workspace/contracts';
+import { fillPath } from '@ismou-workspace/contracts';
+import { type AppRepositoryList, MARKETPLACE_API_PATHS } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type CoreDatabase, openCoreDatabase } from '../../../src/database/core-database';

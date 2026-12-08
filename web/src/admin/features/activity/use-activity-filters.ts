@@ -1,9 +1,9 @@
 import {
   ActivityActionSchema,
-  type ActivityEventQuery,
   type ActivityLevel,
   ActivityLevelSchema,
 } from '@ismou-workspace/contracts';
+import type { ActivityEventQuery } from '@ismou-workspace/core-contracts';
 import { useSearchParams } from 'react-router';
 
 /** The filters of the Logs page, as the URL search params keep them. */

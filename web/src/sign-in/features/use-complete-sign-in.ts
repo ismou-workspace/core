@@ -1,4 +1,4 @@
-import type { CurrentAccountResponse } from '@ismou-workspace/contracts';
+import type { CurrentAccountResponse } from '@ismou-workspace/core-contracts';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';

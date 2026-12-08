@@ -1,4 +1,5 @@
 import { CORE_API_PATHS, fillPath } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { createTestImage, inspectImage } from '@ismou-workspace/test-kit/images';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -31,7 +32,7 @@ describe('account avatar images', () => {
 
   it('serves an uploaded photo as a PNG of the asked size', async () => {
     const { account } = await register(core, browser, 'ada@example.com');
-    const uploaded = await browser.request(core.api(CORE_API_PATHS.currentAccountAvatarPhoto), {
+    const uploaded = await browser.request(core.api(CORE_WEB_API_PATHS.currentAccountAvatarPhoto), {
       method: 'PUT',
       body: uploadForm(await createTestImage({ width: 300, height: 200 })),
     });

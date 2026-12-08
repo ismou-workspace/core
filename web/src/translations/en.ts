@@ -1,4 +1,4 @@
-import type { EnrollmentWarningCode } from '@ismou-workspace/contracts';
+import type { EnrollmentWarningCode } from '@ismou-workspace/core-contracts';
 
 /**
  * The core web client's own texts, in English: the source of every other language. Shared
@@ -449,10 +449,14 @@ export const en = {
         title: (version: string) => `Update Ismou to ${version}?`,
         description:
           'Ismou downloads it, then restarts on it: everyone loses it for a few seconds, the apps included. If the new version doesn’t start, the current one runs again, with its data as it was.',
-        incompatibleTitle: (count: number) =>
-          count === 1 ? 'An app will stop' : `${count} apps will stop`,
-        incompatible: (names: string) =>
-          `${names} doesn’t run on this version: it waits for its own update.`,
+        appsKeepRunning: 'Every app keeps running.',
+        appsTitle: 'Some apps change with it',
+        appUpdates: (name: string, version: string) => `${name} updates to ${version} with it.`,
+        appPauses: (name: string) =>
+          `${name} pauses until it releases a version for this Ismou, then installs it by itself.`,
+        othersKeepRunning: 'Every other app keeps running.',
+        actionWithApps: (count: number) =>
+          count === 1 ? 'Update Ismou and 1 app' : `Update Ismou and ${count} apps`,
         notes: 'Read the release notes',
         action: (version: string) => `Update to ${version}`,
       },
@@ -469,12 +473,15 @@ export const en = {
       updateOne: 'Update',
       updateAll: 'Update all',
       updated: (name: string, version: string) => `${name} was updated to ${version}`,
+      installed: (name: string) => `${name} was installed`,
+      restarting: (name: string) => `Restarting ${name}…`,
+      restarted: (name: string) => `${name} restarted`,
       failedNamed: (name: string) => `${name} didn’t start`,
       failed: 'The apps were not updated',
     },
     marketplace: {
       compatibility: {
-        coreOutdated: (core: string) => `Needs Ismou ${core}`,
+        coreOutdated: 'Needs the Ismou update',
         appOutdated: 'Made for an older Ismou',
       },
       coreUpdating: 'Ismou is being updated: wait until it is back.',
@@ -523,7 +530,7 @@ export const en = {
         running: 'Running',
         stopped: 'Stopped',
         failed: 'Failed',
-        incompatible: 'Incompatible',
+        waiting: 'Waiting for its release',
         notEnrolled: 'Not enrolled',
       },
       empty: {

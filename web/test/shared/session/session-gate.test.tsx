@@ -1,4 +1,4 @@
-import { CORE_API_PATHS } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,7 @@ afterEach(() => {
 describe('SessionGate', () => {
   it('sends a signed-out browser to sign in, remembering where it was going', async () => {
     stubFetch({
-      [`GET ${CORE_API_PATHS.currentSession}`]: () =>
+      [`GET ${CORE_WEB_API_PATHS.currentSession}`]: () =>
         Response.json({ current: null, preferences: null }),
     });
     const router = renderRoute(`${CORE_WEB_PATHS.accounts}?tab=all`);

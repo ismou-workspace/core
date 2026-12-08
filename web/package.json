@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@ismou-workspace/contracts": "catalog:",
+    "@ismou-workspace/core-contracts": "workspace:^",
     "@ismou-workspace/translations": "catalog:",
     "@ismou-workspace/ui": "catalog:",
     "@ismou-workspace/web-kit": "catalog:",

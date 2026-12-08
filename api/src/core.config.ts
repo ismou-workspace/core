@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { CORE_RELEASES_REPOSITORY } from '@ismou-workspace/contracts';
+import { CORE_RELEASES_REPOSITORY } from '@ismou-workspace/core-contracts';
 import {
   originVariable,
   parseEnvironment,

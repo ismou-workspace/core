@@ -1,9 +1,5 @@
-import {
-  CORE_API_PATHS,
-  CORE_PERMISSIONS,
-  type CurrentAccountResponse,
-  DELEGABLE_CORE_PERMISSIONS,
-} from '@ismou-workspace/contracts';
+import { CORE_PERMISSIONS, DELEGABLE_CORE_PERMISSIONS } from '@ismou-workspace/contracts';
+import { CORE_WEB_API_PATHS, type CurrentAccountResponse } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { register, startTestCore, TEST_PASSWORD, type TestCore } from '../../support/test-core';
@@ -17,7 +13,7 @@ afterEach(() => core.close());
 const currentAccount = async (browser: TestBrowser) =>
   (
     (await (
-      await browser.request(core.api(CORE_API_PATHS.currentSession))
+      await browser.request(core.api(CORE_WEB_API_PATHS.currentSession))
     ).json()) as CurrentAccountResponse
   ).current;
 
@@ -34,20 +30,26 @@ describe('registration', () => {
     const { account } = await register(core, createTestBrowser(), '  Ada@Example.COM ');
     expect(account.email).toBe('ada@example.com');
 
-    const duplicate = await createTestBrowser().sendJson(core.api(CORE_API_PATHS.registrations), {
-      email: 'ada@example.com',
-      name: 'Other',
-      password: TEST_PASSWORD,
-    });
+    const duplicate = await createTestBrowser().sendJson(
+      core.api(CORE_WEB_API_PATHS.registrations),
+      {
+        email: 'ada@example.com',
+        name: 'Other',
+        password: TEST_PASSWORD,
+      },
+    );
     expect(duplicate.status).toBe(409);
   });
 
   it('validates input', async () => {
-    const response = await createTestBrowser().sendJson(core.api(CORE_API_PATHS.registrations), {
-      email: 'not an email',
-      name: '',
-      password: 'short',
-    });
+    const response = await createTestBrowser().sendJson(
+      core.api(CORE_WEB_API_PATHS.registrations),
+      {
+        email: 'not an email',
+        name: '',
+        password: 'short',
+      },
+    );
     expect(response.status).toBe(400);
   });
 });
@@ -58,14 +60,14 @@ describe('browser session', () => {
     const browser = createTestBrowser();
     expect(await currentAccount(browser)).toBeNull();
 
-    const signIn = await browser.sendJson(core.api(CORE_API_PATHS.sessions), {
+    const signIn = await browser.sendJson(core.api(CORE_WEB_API_PATHS.sessions), {
       email: 'ada@example.com',
       password: TEST_PASSWORD,
     });
     expect(signIn.status).toBe(200);
     expect((await currentAccount(browser))?.account.email).toBe('ada@example.com');
 
-    const signOut = await browser.request(core.api(CORE_API_PATHS.currentSession), {
+    const signOut = await browser.request(core.api(CORE_WEB_API_PATHS.currentSession), {
       method: 'DELETE',
     });
     expect(signOut.status).toBe(204);
@@ -75,7 +77,10 @@ describe('browser session', () => {
   it('answers the same way for a wrong password and an unknown email', async () => {
     await register(core, createTestBrowser(), 'ada@example.com');
     const attempt = (email: string) =>
-      createTestBrowser().sendJson(core.api(CORE_API_PATHS.sessions), { email, password: 'wrong' });
+      createTestBrowser().sendJson(core.api(CORE_WEB_API_PATHS.sessions), {
+        email,
+        password: 'wrong',
+      });
 
     const wrongPassword = await attempt('ada@example.com');
     const unknownEmail = await attempt('nobody@example.com');

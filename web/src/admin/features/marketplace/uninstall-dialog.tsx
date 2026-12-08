@@ -1,4 +1,4 @@
-import type { Installation } from '@ismou-workspace/contracts';
+import type { Installation } from '@ismou-workspace/core-contracts';
 import {
   Button,
   CheckboxField,

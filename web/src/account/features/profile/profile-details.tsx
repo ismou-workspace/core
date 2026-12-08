@@ -1,9 +1,5 @@
-import {
-  ACCEPTED_IMAGE_TYPES,
-  type AccountUpdate,
-  AccountUpdateSchema,
-  MAX_IMAGE_UPLOAD_BYTES,
-} from '@ismou-workspace/contracts';
+import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_UPLOAD_BYTES } from '@ismou-workspace/contracts';
+import { type AccountUpdate, AccountUpdateSchema } from '@ismou-workspace/core-contracts';
 import { AvatarPickerDialog, EditableAvatar, EntityAvatar, InlineField } from '@ismou-workspace/ui';
 import { useState } from 'react';
 import { accountAvatarProps } from '../../../shared/avatar/account-avatar';

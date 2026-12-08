@@ -1,9 +1,9 @@
 import {
-  CORE_API_PATHS,
+  CORE_WEB_API_PATHS,
   type EnrolledNativeClient,
   type EnrolledNativeClientList,
   NativeClientEnrollmentSchema,
-} from '@ismou-workspace/contracts';
+} from '@ismou-workspace/core-contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
 import type { RequirePermissions } from '../sessions/require-permissions.middleware';
@@ -19,11 +19,11 @@ export function createNativeClientRoutes({
   requirePermissions,
 }: NativeClientRoutesOptions) {
   return new Hono()
-    .get(CORE_API_PATHS.nativeClients, requirePermissions('admin:apps:read'), (context) =>
+    .get(CORE_WEB_API_PATHS.nativeClients, requirePermissions('admin:apps:read'), (context) =>
       context.json({ clients: nativeClientService.list() } satisfies EnrolledNativeClientList),
     )
     .post(
-      CORE_API_PATHS.nativeClients,
+      CORE_WEB_API_PATHS.nativeClients,
       requirePermissions('admin:apps:write'),
       validate('json', NativeClientEnrollmentSchema),
       (context) => {
@@ -34,7 +34,7 @@ export function createNativeClientRoutes({
         return context.json(client satisfies EnrolledNativeClient, 201);
       },
     )
-    .delete(CORE_API_PATHS.nativeClient, requirePermissions('admin:apps:write'), (context) => {
+    .delete(CORE_WEB_API_PATHS.nativeClient, requirePermissions('admin:apps:write'), (context) => {
       nativeClientService.revoke(context.req.param('clientId'), context.get('current').account.id);
       return context.body(null, 204);
     });

@@ -1,4 +1,4 @@
-import type { EnrolledNativeClient, NativeClientManifest } from '@ismou-workspace/contracts';
+import type { EnrolledNativeClient, NativeClientManifest } from '@ismou-workspace/core-contracts';
 import { asc, eq } from 'drizzle-orm';
 import type { CoreDatabase } from '../../database/core-database';
 import { nativeClients } from './native-client.entity';
