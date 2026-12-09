@@ -16,6 +16,7 @@ import {
 import {
   CORE_INTERACTION_PATHS,
   CORE_SIGN_IN_PAGE_PATH,
+  isBrowserExtensionOriginOf,
   type NativeClientManifest,
 } from '@ismou-workspace/core-contracts';
 import { randomToken } from '@ismou-workspace/server-kit';
@@ -230,6 +231,18 @@ export function createOidcProvider({
     responseTypes: ['code'],
     // Apps authenticate with their key; native clients are public (PKCE binds their codes).
     clientAuthMethods: ['private_key_jwt', 'none'],
+    /*
+     * Who may call the endpoints from a browser: the library's rule (a public client, or any at
+     * `userinfo`, from the origin of one of its redirect URIs), and a browser extension from its
+     * own origin, which its claimed HTTPS redirect URI never is.
+     */
+    clientBasedCORS(context, origin, client) {
+      if (origin === 'null') return false;
+      if (context.oidc.route !== 'userinfo' && client.clientAuthMethod !== 'none') return false;
+      return (client.redirectUris ?? []).some(
+        (uri) => URL.parse(uri)?.origin === origin || isBrowserExtensionOriginOf(uri, origin),
+      );
+    },
     enabledJWA: { clientAuthSigningAlgValues: [APP_KEY_ALGORITHM] },
     pkce: { required: () => true },
     issueRefreshToken: async (_context, client) => client.grantTypeAllowed('refresh_token'),

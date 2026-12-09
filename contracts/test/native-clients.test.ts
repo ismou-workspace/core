@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { NativeClientManifestSchema, NativeRedirectUriSchema } from '../src/native-clients.ts';
+import {
+  isBrowserExtensionOriginOf,
+  NativeClientManifestSchema,
+  NativeRedirectUriSchema,
+} from '../src/native-clients.ts';
 
 describe('native redirect URIs', () => {
   it('are private-use schemes in reverse domain order, with a single-slash path', () => {
@@ -31,6 +35,33 @@ describe('native redirect URIs', () => {
       'net.ismou.drive:oauth',
     ]) {
       expect(NativeRedirectUriSchema.safeParse(uri).success, uri).toBe(false);
+    }
+  });
+});
+
+describe("browser extensions' origins", () => {
+  const chromium = 'https://bkkhmjadciohmapinhnpochajdginfim.chromiumapp.org/oauth';
+  const firefox = 'https://37a100d55660164522fedf379bac51a1c1d2b642.extensions.allizom.org/';
+  const firefoxOrigin = 'moz-extension://8a061e67-e8fe-4c45-ba55-f31ab00c9766';
+
+  it("are Chromium's extension of the redirect URI, or any of Firefox's", () => {
+    expect(
+      isBrowserExtensionOriginOf(chromium, 'chrome-extension://bkkhmjadciohmapinhnpochajdginfim'),
+    ).toBe(true);
+    expect(isBrowserExtensionOriginOf(firefox, firefoxOrigin)).toBe(true);
+  });
+
+  it('refuse another extension, the web, and extensions of other browsers or apps', () => {
+    for (const [uri, origin] of [
+      [chromium, 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'],
+      [chromium, firefoxOrigin],
+      [chromium, 'https://bkkhmjadciohmapinhnpochajdginfim.chromiumapp.org'],
+      [firefox, 'chrome-extension://bkkhmjadciohmapinhnpochajdginfim'],
+      [firefox, `${firefoxOrigin}.example.com`],
+      [firefox, 'https://evil.example'],
+      ['net.ismou.drive:/oauth', firefoxOrigin],
+    ] as const) {
+      expect(isBrowserExtensionOriginOf(uri, origin), `${uri} ${origin}`).toBe(false);
     }
   });
 });

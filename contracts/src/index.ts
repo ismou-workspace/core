@@ -121,6 +121,7 @@ export {
   type EnrolledNativeClientList,
   EnrolledNativeClientListSchema,
   EnrolledNativeClientSchema,
+  isBrowserExtensionOriginOf,
   type NativeClientEnrollment,
   NativeClientEnrollmentSchema,
   type NativeClientManifest,

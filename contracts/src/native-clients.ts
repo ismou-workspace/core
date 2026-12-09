@@ -18,6 +18,22 @@ export const NativeRedirectUriSchema = z
     "Expected a private-use URI scheme (reverse domain name) and a single-slash path, or a browser extension's own address",
   );
 
+const CHROMIUM_REDIRECT = /^https:\/\/([a-p]{32})\.chromiumapp\.org\//;
+const FIREFOX_REDIRECT = /^https:\/\/[0-9a-f]{40}\.extensions\.allizom\.org\//;
+const FIREFOX_EXTENSION_ORIGIN = /^moz-extension:\/\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/**
+ * Whether a request's `Origin` is the browser extension a redirect URI is the address of: a
+ * browser extension calls the authorization server from its own origin. Chromium's names the
+ * extension (`chrome-extension://<id>`). Firefox's is a UUID drawn at each install
+ * (`moz-extension://<uuid>`), which no redirect URI can name: any of them.
+ */
+export function isBrowserExtensionOriginOf(redirectUri: string, origin: string): boolean {
+  const chromium = CHROMIUM_REDIRECT.exec(redirectUri);
+  if (chromium) return origin === `chrome-extension://${chromium[1]}`;
+  return FIREFOX_REDIRECT.test(redirectUri) && FIREFOX_EXTENSION_ORIGIN.test(origin);
+}
+
 /** Everything a core needs to enroll a native client: an administrator pastes it into the core. */
 export const NativeClientManifestSchema = z.strictObject({
   kind: z.literal('native'),

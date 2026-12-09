@@ -192,6 +192,50 @@ describe('native clients', () => {
     await impostor.close();
   });
 
+  it("are called from a browser extension's own origin, no other", async () => {
+    const extension = {
+      ...MANIFEST,
+      id: 'ismou-extension',
+      redirectUris: [
+        'https://bkkhmjadciohmapinhnpochajdginfim.chromiumapp.org/oauth',
+        'https://37a100d55660164522fedf379bac51a1c1d2b642.extensions.allizom.org/oauth',
+      ],
+    };
+    expect((await enroll(admin, extension)).status).toBe(201);
+    const push = (clientId: string, origin: string) =>
+      fetch(oidc('/request'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', origin },
+        body: new URLSearchParams({
+          client_id: clientId,
+          response_type: 'code',
+          redirect_uri:
+            clientId === extension.id ? (extension.redirectUris[0] as string) : REDIRECT_URI,
+          scope: 'openid directory:read',
+          code_challenge: createHash('sha256').update('verifier').digest('base64url'),
+          code_challenge_method: 'S256',
+        }),
+      });
+
+    const chromium = await push(
+      extension.id,
+      'chrome-extension://bkkhmjadciohmapinhnpochajdginfim',
+    );
+    expect(chromium.status).toBe(201);
+    expect(chromium.headers.get('access-control-allow-origin')).toBe(
+      'chrome-extension://bkkhmjadciohmapinhnpochajdginfim',
+    );
+    const firefox = 'moz-extension://8a061e67-e8fe-4c45-ba55-f31ab00c9766';
+    expect((await push(extension.id, firefox)).status).toBe(201);
+
+    expect(
+      (await push(extension.id, 'chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')).status,
+    ).toBe(400);
+    expect((await push(extension.id, 'https://evil.example')).status).toBe(400);
+    await enroll(admin);
+    expect((await push(MANIFEST.id, firefox)).status).toBe(400);
+  });
+
   it('sign an account in as public clients, and reach the core API with its token', async () => {
     await enroll(admin);
     const { tokens, consent } = await signInNatively(admin, { inspect: true });
