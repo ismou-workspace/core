@@ -1,10 +1,10 @@
 {
-  "version": "0.14.8",
+  "version": "0.14.9",
   "platform": "0.8.2",
   "runtime": 1,
-  "notes": "https://github.com/ismou-workspace/core/releases/tag/v0.14.8",
+  "notes": "https://github.com/ismou-workspace/core/releases/tag/v0.14.9",
   "bundle": {
-    "url": "https://github.com/ismou-workspace/core/releases/download/v0.14.8/ismou-core-0.14.8.tar.gz",
-    "sha256": "512da28d3fe49ff92ed1e6990230ef73cfda647658b4a9b4c1499acd74cdc52e"
+    "url": "https://github.com/ismou-workspace/core/releases/download/v0.14.9/ismou-core-0.14.9.tar.gz",
+    "sha256": "242b246770b72a4260e63cb46377e8080766ca8198f568963d1aa6f81a5b20c5"
   }
 }
