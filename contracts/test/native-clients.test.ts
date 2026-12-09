@@ -8,9 +8,22 @@ describe('native redirect URIs', () => {
     }
   });
 
+  it("are a browser extension's own claimed HTTPS address", () => {
+    for (const uri of [
+      'https://bkkhmjadciohmapinhnpochajdginfim.chromiumapp.org/oauth',
+      'https://37a100d55660164522fedf379bac51a1c1d2b642.extensions.allizom.org/',
+    ]) {
+      expect(NativeRedirectUriSchema.safeParse(uri).success, uri).toBe(true);
+    }
+  });
+
   it('refuses web addresses, schemes without a domain and authorities', () => {
     for (const uri of [
       'https://example.com/callback',
+      'https://bkkhmjadciohmapinhnpochajdginfim.chromiumapp.org.example.com/oauth',
+      'https://evil.chromiumapp.org/oauth',
+      'https://37a100d55660164522fedf379bac51a1c1d2b642.extensions.allizom.org.example.com/',
+      'http://bkkhmjadciohmapinhnpochajdginfim.chromiumapp.org/oauth',
       'http://127.0.0.1/callback',
       'ismou:/oauth',
       'net.ismou.drive://oauth',

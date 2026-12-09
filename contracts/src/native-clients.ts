@@ -4,15 +4,18 @@ import { z } from 'zod';
 /* Native clients as a core enrolls them (the platform's `NATIVE_SESSION` is how they sign in to apps). */
 
 /**
- * A redirect URI of a native client: a private-use URI scheme, reverse domain name of something
- * its publisher controls, then a single-slash path (RFC 8252 §7.1): `net.ismou.drive:/oauth`.
+ * A redirect URI of a native client, exact. An app on a device: a private-use URI scheme, reverse
+ * domain name of something its publisher controls, then a single-slash path (RFC 8252 §7.1):
+ * `net.ismou.drive:/oauth`. A browser extension: the claimed HTTPS address its browser intercepts
+ * for it (RFC 8252 §7.2), never a page of the web: Chromium's `https://<extension id>.chromiumapp.org/…`
+ * (32 letters a to p), Firefox's `https://<SHA-1 of the add-on id>.extensions.allizom.org/…`.
  */
 export const NativeRedirectUriSchema = z
   .string()
   .max(200)
   .regex(
-    /^[a-z][a-z0-9+-]*(\.[a-z0-9+-]+)+:\/(?!\/)[A-Za-z0-9._~/-]*$/,
-    'Expected a private-use URI scheme (reverse domain name) and a single-slash path',
+    /^(?:[a-z][a-z0-9+-]*(\.[a-z0-9+-]+)+:\/(?!\/)|https:\/\/(?:[a-p]{32}\.chromiumapp\.org|[0-9a-f]{40}\.extensions\.allizom\.org)\/)[A-Za-z0-9._~/-]*$/,
+    "Expected a private-use URI scheme (reverse domain name) and a single-slash path, or a browser extension's own address",
   );
 
 /** Everything a core needs to enroll a native client: an administrator pastes it into the core. */
