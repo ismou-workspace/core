@@ -11,8 +11,8 @@
   {
     "kind": "native",
     "id": "ismou-pass-browser",
-    "name": "Pass for browsers",
-    "description": "Pass in Chrome and Firefox: fills in your passwords, codes and passkeys, signed in with your Ismou account.",
+    "name": "Ismou Pass",
+    "description": "Pass, Ismou's password manager, in Chrome and Firefox: fills in your passwords, codes and passkeys, signed in with your Ismou account.",
     "permissions": ["account:read"],
     "apps": ["pass"],
     "redirectUris": [
