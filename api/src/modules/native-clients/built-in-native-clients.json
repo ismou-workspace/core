@@ -4,9 +4,9 @@
     "id": "ismou-mobile",
     "name": "Ismou mobile",
     "description": "Artemis on Android: the assistant in an app of its own, signed in with your Ismou account.",
-    "permissions": ["account:read"],
+    "permissions": ["account:read", "contacts.contact:read", "contacts.contact:write"],
     "apps": ["artemis"],
-    "redirectUris": ["net.ismou.artemis:/oauth"]
+    "redirectUris": ["net.ismou.artemis:/oauth", "net.ismou.contacts:/oauth"]
   },
   {
     "kind": "native",
