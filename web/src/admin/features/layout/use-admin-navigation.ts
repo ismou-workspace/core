@@ -42,6 +42,7 @@ export function useAdminNavigation(): CoreNavigationItem[] {
       label: t.settings,
       icon: GearSixIcon,
       section: CORE_WEB_PATHS.settings,
+      footer: true,
     });
   }
   if (canReadLogs) {

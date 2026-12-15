@@ -25,6 +25,10 @@ export interface CoreFrameProps {
   search?: ReactNode;
   /** Names the version of Ismou at the bottom of the sidebar, instead of crediting it. */
   showVersion?: boolean;
+  /** The page shown, e.g. the router's path: when it changes, the page enters (see `pageDirection`). */
+  pageKey?: string;
+  /** Which way the page enters: `forward` (default) from the right, `back` from the left. */
+  pageDirection?: 'forward' | 'back';
 }
 
 /**
@@ -56,9 +60,13 @@ export function CoreFrame({
   action,
   search,
   showVersion = false,
+  pageKey,
+  pageDirection,
 }: CoreFrameProps) {
   const apps = useAppSwitcherEntries(coreInterface);
   useInterfaceBranding(coreInterface, primary);
+  const pinned = navigation.filter((item) => item.footer);
+  const listed = navigation.filter((item) => !item.footer);
 
   return (
     <AppFrame
@@ -66,11 +74,16 @@ export function CoreFrame({
       appName={appName}
       apps={apps}
       brandLink={<Link to={home} />}
-      navigation={<CoreNavigation label={appName} items={navigation} />}
+      navigation={<CoreNavigation label={appName} items={listed} />}
+      sidebarFooter={
+        pinned.length > 0 ? <CoreNavigation label={appName} items={pinned} /> : undefined
+      }
       version={showVersion ? import.meta.env.ISMOU_VERSION : undefined}
       action={action}
       search={search}
       account={<CoreAccountMenu />}
+      pageKey={pageKey}
+      pageDirection={pageDirection}
     >
       <Outlet />
     </AppFrame>

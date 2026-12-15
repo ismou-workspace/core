@@ -8,6 +8,8 @@ export interface CoreNavigationItem {
   icon: Icon;
   /** The address its pages share, when it has several (tabs): any of them marks it. */
   section?: string;
+  /** Pinned at the bottom of the sidebar, above the account (the settings), not in the list. */
+  footer?: boolean;
 }
 
 export interface CoreNavigationProps {
