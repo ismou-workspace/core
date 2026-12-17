@@ -70,6 +70,8 @@ export interface CoreConfig {
   publicUrl: string;
   databasePath: string;
   migrationsFolder: string;
+  /** Argon2 cost of new password hashes, lowered by tests (defaults when absent). */
+  passwordHashing?: { memoryCost: number; timeCost: number; parallelism: number };
   /** Built web client to serve. Absent in tests, which only exercise the API. */
   webRoot?: string;
   /** How the core runs the apps of the marketplace. Absent in tests of other modules. */

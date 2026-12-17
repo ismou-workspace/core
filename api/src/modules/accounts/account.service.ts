@@ -19,7 +19,7 @@ import type {
   RegistrationInput,
   SignInInput,
 } from '@ismou-workspace/core-contracts';
-import { hash, verify } from '@node-rs/argon2';
+import { hash as argonHash, type Options, verify } from '@node-rs/argon2';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';
 import type { Admission } from '../sign-up/sign-up.service';
@@ -76,6 +76,8 @@ export interface AccountServiceOptions {
    * and what to use up once it is (an invitation). Called with no await before the creation.
    */
   admitRegistration: (request: { email: string; invitation: string | undefined }) => Admission;
+  /** Argon2's cost for new password hashes (its defaults when absent: tests lower it). */
+  passwordHashing?: Options;
 }
 
 export function createAccountService({
@@ -88,7 +90,9 @@ export function createAccountService({
   forgetShares,
   notifyAppsOfUpdate,
   recordActivity,
+  passwordHashing,
 }: AccountServiceOptions) {
+  const hash = (password: string) => argonHash(password, passwordHashing);
   /** Verified against for unknown emails too, so timing does not reveal which emails exist. */
   const decoyPasswordHash = hash('decoy password');
 

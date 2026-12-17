@@ -27,6 +27,8 @@ export const TEST_CORE_VERSION = '0.11.0';
 export const TEST_DATABASE_CONFIG = {
   databasePath: IN_MEMORY_DATABASE,
   migrationsFolder: resolve(import.meta.dirname, '../../drizzle'),
+  // Argon2 at its smallest: a test registers accounts in each of its cases.
+  passwordHashing: { memoryCost: 8, timeCost: 1, parallelism: 1 },
 } satisfies Partial<CoreConfig>;
 
 export interface TestCoreOptions {

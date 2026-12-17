@@ -51,6 +51,10 @@ jobs:
           # The checkout above: Docker can't fetch a SHA-256 repository either.
           context: .
           push: true
+          # The layers a release shares with the last one (toolchain, fetched packages) come from
+          # the Actions cache.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           tags: |
             ghcr.io/${{ github.repository }}:${{ env.TAG }}
             ghcr.io/${{ github.repository }}:latest

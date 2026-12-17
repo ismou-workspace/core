@@ -232,6 +232,7 @@ export function createCoreApp({
   const accountService = createAccountService({
     accounts,
     admitRegistration: signUpService.admit,
+    passwordHashing: config.passwordHashing,
     recordActivity,
     // The native sessions of the account end with its grants: their apps are told.
     revokeGrants: (accountId) => {
