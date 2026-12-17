@@ -10,13 +10,13 @@ The web client only assembles `@ismou-workspace/ui` components; anything visual 
 
 ## Toolchain
 
-Node 26 LTS (`.node-version`), pnpm 11. On this Windows machine Node 26 isn't the default; run pnpm from PowerShell, prefixing commands with:
+Node 26 LTS (`.node-version`), pnpm 11. On this Windows machine Node 26 isn't the default. In Git Bash, `source ../scripts/env.sh` (the workspace folder's) puts it first, and pnpm works; in PowerShell, prefix commands with:
 
 ```powershell
 $env:PATH="$env:APPDATA\fnm\node-versions\v26.14.0\installation;$env:PATH"
 ```
 
-The Git Bash shell can't run pnpm (its PATH points at the wrong Node): use it for git and file work only.
+The workspace folder also has `scripts/status.sh` (every repository's state), `scripts/ship.sh` (push `main`, then the tag) and `scripts/bump-catalog.sh`; see its `CLAUDE.md`.
 
 ## Commands
 
