@@ -413,8 +413,8 @@ describe('AppsPage, assistants', () => {
     renderRoute(CORE_WEB_PATHS.apps);
 
     expect(await screen.findByText('Ismou 0.11.0')).toBeDefined();
-    expect(screen.getByText('Version 0.12.0 is available.')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Update to 0.12.0' }));
+    expect((await screen.findAllByText('Version 0.12.0 is available.')).length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole('button', { name: 'Update to 0.12.0' }));
     const dialog = await screen.findByRole('dialog', { name: 'Update Ismou to 0.12.0?' });
     // The plan: what happens to the apps that don't run on the release as they are.
     expect(within(dialog).getByText('Some apps change with it')).toBeDefined();

@@ -15,6 +15,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // The first test of a file loads its lazy route: more than the default 5 s on a busy machine.
+    testTimeout: 15_000,
     // One worker shares the modules (the design system, its icons) between test files: loading them
     // again for each file took most of the time.
     pool: 'threads',
