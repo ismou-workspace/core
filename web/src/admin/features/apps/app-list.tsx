@@ -205,15 +205,10 @@ function AppRow({
               media={<EnrolledAppIcon appUrl={app.url} name={app.name} />}
               title={
                 <TextLink href={app.url} external>
-                  <span className="truncate">{app.name}</span>
+                  <span className="truncate">
+                    {installation ? `${app.name} ${installation.version}` : app.name}
+                  </span>
                 </TextLink>
-              }
-              badge={
-                installation && (
-                  <Badge variant="subtle">
-                    {messages.admin.marketplace.version(installation.version)}
-                  </Badge>
-                )
               }
               description={
                 <span title={app.url}>

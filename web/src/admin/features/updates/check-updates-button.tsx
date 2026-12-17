@@ -8,13 +8,7 @@ export function CheckUpdatesButton() {
   const t = useMessages().admin.core;
   const check = useCheckForUpdates();
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="w-full"
-      loading={check.isPending}
-      onClick={() => check.mutate()}
-    >
+    <Button variant="outline" size="sm" loading={check.isPending} onClick={() => check.mutate()}>
       <ArrowClockwiseIcon />
       {t.check}
     </Button>

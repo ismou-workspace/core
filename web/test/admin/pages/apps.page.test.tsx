@@ -241,22 +241,16 @@ describe('AppsPage', () => {
     );
   });
 
-  it('filters the apps with the search of the page, kept in the address', async () => {
+  it('filters the apps by the query its address names', async () => {
     stubFetch({
       ...signedIn(ADMINISTRATOR),
       [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [CALENDAR, NOTES] }),
     });
-    const router = renderRoute(CORE_WEB_PATHS.apps);
-    expect(await screen.findByRole('link', { name: 'Notes' })).toBeDefined();
+    renderRoute(`${CORE_WEB_PATHS.apps}?q=agenda`);
 
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search applications' }), {
-      target: { value: 'agenda' },
-    });
-
-    expect(screen.getByRole('link', { name: 'Calendar' })).toBeDefined();
+    expect(await screen.findByRole('link', { name: 'Calendar' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Notes' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Open Calendar' })).toBeDefined();
-    expect(router.state.location.search).toBe('?q=agenda');
   });
 
   it('opens the details of the app the address names', async () => {
@@ -475,7 +469,7 @@ describe('AppsPage, assistants', () => {
 });
 
 describe('the installed version and the check for updates', () => {
-  it('names the version an app Ismou runs has, after its name', async () => {
+  it('names the version an app Ismou runs has, in its name', async () => {
     stubFetch({
       ...signedIn(READER),
       [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
@@ -485,8 +479,7 @@ describe('the installed version and the check for updates', () => {
     });
     renderRoute(CORE_WEB_PATHS.apps);
 
-    await screen.findByRole('link', { name: 'Notes' });
-    expect(screen.getByText('Version 1.0.0')).toBeDefined();
+    expect(await screen.findByRole('link', { name: 'Notes 1.0.0' })).toBeDefined();
   });
 
   it('looks for the updates of Ismou and of its apps again, from the top bar', async () => {

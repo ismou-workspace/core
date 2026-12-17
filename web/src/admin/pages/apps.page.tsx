@@ -17,7 +17,7 @@ import { useUpdateReview } from '../features/marketplace/use-update-review';
 import { NativeClientEnrollmentSheet } from '../features/native-clients/native-client-enrollment-sheet';
 import { NativeClientList } from '../features/native-clients/native-client-list';
 import { RestrictedNotice } from '../features/restricted-notice';
-import { ListSearchBox } from '../features/search/list-search-box';
+import { CheckUpdatesButton } from '../features/updates/check-updates-button';
 
 /**
  * Ismou and its apps. Ismou's version comes first, with its update; then the apps' updates, from
@@ -57,7 +57,7 @@ export function AppsPage() {
       <PageHeader
         title={translator.entity('app', 2)}
         description={t.apps.description}
-        actions={canRead && <ListSearchBox label={t.search.apps} />}
+        actions={canRead && <CheckUpdatesButton />}
       />
       {canRead ? (
         <>
