@@ -24,7 +24,7 @@ import { ENROLLED_APPS_QUERY_KEY } from '../apps/use-enrolled-apps';
 
 const MARKETPLACE_QUERY_KEY = ['marketplace'] as const;
 const REPOSITORIES_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'repositories'] as const;
-const INSTALLATIONS_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'installations'] as const;
+export const INSTALLATIONS_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'installations'] as const;
 const ADDRESSING_QUERY_KEY = [...MARKETPLACE_QUERY_KEY, 'addressing'] as const;
 /** While an app is being installed or starts, how often its state is asked again. */
 const INSTALLING_REFRESH_MS = 2_000;
@@ -51,7 +51,7 @@ export function useInstallations() {
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: INSTALLATIONS_QUERY_KEY,
-    queryFn: ({ signal }) => fetchInstallations(signal),
+    queryFn: ({ signal }) => fetchInstallations({ signal }),
     refetchInterval: (query) =>
       query.state.data?.installations.some(isSettling) ? INSTALLING_REFRESH_MS : false,
   });

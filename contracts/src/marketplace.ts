@@ -183,6 +183,10 @@ export type Installation = z.infer<typeof InstallationSchema>;
 export const InstallationListSchema = z.object({ installations: z.array(InstallationSchema) });
 export type InstallationList = z.infer<typeof InstallationListSchema>;
 
+/** GET `MARKETPLACE_API_PATHS.installations`: `fresh` reads every installed app's repository again. */
+export const InstallationsQuerySchema = z.object({ fresh: z.stringbool().default(false) });
+export type InstallationsQuery = z.input<typeof InstallationsQuerySchema>;
+
 export const InstallationRequestSchema = z.object({ repositoryId: z.string().min(1) });
 export type InstallationRequest = z.infer<typeof InstallationRequestSchema>;
 

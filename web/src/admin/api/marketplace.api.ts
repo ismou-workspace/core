@@ -28,8 +28,19 @@ export function removeRepository(repositoryId: string) {
   });
 }
 
-export function fetchInstallations(signal?: AbortSignal) {
-  return fetchJson(MARKETPLACE_API_PATHS.installations, InstallationListSchema, { signal });
+/** The installed apps; `fresh`: each one's repository read again, for its update. */
+export function fetchInstallations({
+  fresh = false,
+  signal,
+}: {
+  fresh?: boolean;
+  signal?: AbortSignal;
+} = {}) {
+  return fetchJson(
+    `${MARKETPLACE_API_PATHS.installations}${fresh ? '?fresh=true' : ''}`,
+    InstallationListSchema,
+    { signal },
+  );
 }
 
 export function installApp(repositoryId: string) {

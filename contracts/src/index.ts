@@ -108,6 +108,7 @@ export {
   InstallationSchema,
   type InstallationState,
   InstallationStateSchema,
+  InstallationsQuerySchema,
   InvalidRepositoryUrlError,
   installedAppUrl,
   MARKETPLACE_API_PATHS,

@@ -41,13 +41,6 @@ export function useCoreUpdate({ enabled = true }: { enabled?: boolean } = {}) {
         ? UPDATING_REFRESH_MS
         : false,
   });
-  const check = useMutation({
-    mutationFn: () => fetchCoreStatus({ fresh: true }),
-    onSuccess: (fresh) => {
-      queryClient.setQueryData(CORE_STATUS_QUERY_KEY, fresh);
-      if (fresh.release.status === 'up-to-date') toast.success(t.checked);
-    },
-  });
   const update = useMutation({
     mutationFn: updateCore,
     onSuccess: (updating) => {
@@ -87,7 +80,6 @@ export function useCoreUpdate({ enabled = true }: { enabled?: boolean } = {}) {
 
   return {
     status,
-    check,
     update,
     phase,
     /** The core is being updated: apps are neither installed nor updated meanwhile. */

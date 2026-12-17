@@ -432,7 +432,7 @@ export const en = {
       progress: 'Progress of the update',
       notes: 'Release notes',
       check: 'Check for updates',
-      checked: 'Ismou is up to date',
+      checked: 'Ismou and its apps are up to date',
       checkFailed: 'Unable to look for a new version',
       update: (version: string) => `Update to ${version}`,
       updating: 'Updating',

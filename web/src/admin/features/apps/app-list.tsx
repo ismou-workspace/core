@@ -208,6 +208,13 @@ function AppRow({
                   <span className="truncate">{app.name}</span>
                 </TextLink>
               }
+              badge={
+                installation && (
+                  <Badge variant="subtle">
+                    {messages.admin.marketplace.version(installation.version)}
+                  </Badge>
+                )
+              }
               description={
                 <span title={app.url}>
                   {t.enrolled(host, enrolledOn.format(new Date(app.enrolledAt)))}

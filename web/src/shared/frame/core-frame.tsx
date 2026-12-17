@@ -23,8 +23,6 @@ export interface CoreFrameProps {
   action?: ReactNode;
   /** The search across the interface, under its name: a `SearchPalette`. None for Account. */
   search?: ReactNode;
-  /** Names the version of Ismou at the bottom of the sidebar, instead of crediting it. */
-  showVersion?: boolean;
   /** The page shown, e.g. the router's path: when it changes, the page enters (see `pageDirection`). */
   pageKey?: string;
   /** Which way the page enters: `forward` (default) from the right, `back` from the left. */
@@ -59,7 +57,6 @@ export function CoreFrame({
   navigation,
   action,
   search,
-  showVersion = false,
   pageKey,
   pageDirection,
 }: CoreFrameProps) {
@@ -78,7 +75,6 @@ export function CoreFrame({
       sidebarFooter={
         pinned.length > 0 ? <CoreNavigation label={appName} items={pinned} /> : undefined
       }
-      version={showVersion ? import.meta.env.ISMOU_VERSION : undefined}
       action={action}
       search={search}
       account={<CoreAccountMenu />}

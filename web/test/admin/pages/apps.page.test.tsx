@@ -473,3 +473,46 @@ describe('AppsPage, assistants', () => {
     await waitFor(() => expect(core.hasAttribute('disabled')).toBe(true));
   });
 });
+
+describe('the installed version and the check for updates', () => {
+  it('names the version an app Ismou runs has, after its name', async () => {
+    stubFetch({
+      ...signedIn(READER),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
+      [`GET ${MARKETPLACE_API_PATHS.installations}`]: () =>
+        Response.json({ installations: [{ ...NOTES_INSTALLATION, update: null }] }),
+      [`GET ${CORE_UPDATE_API_PATHS.update}`]: () => Response.json(CORE),
+    });
+    renderRoute(CORE_WEB_PATHS.apps);
+
+    await screen.findByRole('link', { name: 'Notes' });
+    expect(screen.getByText('Version 1.0.0')).toBeDefined();
+  });
+
+  it('looks for the updates of Ismou and of its apps again, from the top bar', async () => {
+    const fresh: string[] = [];
+    const record = (url: URL) => {
+      if (url.searchParams.get('fresh') === 'true') fresh.push(url.pathname);
+    };
+    stubFetch({
+      ...signedIn(READER),
+      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
+      [`GET ${MARKETPLACE_API_PATHS.installations}`]: ({ url }) => {
+        record(url);
+        return Response.json({ installations: [NOTES_INSTALLATION] });
+      },
+      [`GET ${CORE_UPDATE_API_PATHS.update}`]: ({ url }) => {
+        record(url);
+        return Response.json(CORE);
+      },
+    });
+    renderRoute(CORE_WEB_PATHS.apps);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Check for updates' }));
+
+    await waitFor(() =>
+      expect(fresh).toEqual([CORE_UPDATE_API_PATHS.update, MARKETPLACE_API_PATHS.installations]),
+    );
+    expect((await screen.findAllByText('Version 0.12.0 is available.')).length).toBeGreaterThan(0);
+  });
+});

@@ -8,6 +8,7 @@ import {
   type Installation,
   type InstallationList,
   InstallationRequestSchema,
+  InstallationsQuerySchema,
   MARKETPLACE_API_PATHS,
   UninstallQuerySchema,
 } from '@ismou-workspace/core-contracts';
@@ -73,12 +74,19 @@ export function createMarketplaceRoutes({
       );
       return context.body(null, 204);
     })
-    .get(MARKETPLACE_API_PATHS.installations, read, async (context) => {
-      context.header('Cache-Control', 'no-store');
-      return context.json({
-        installations: await marketplaceService.listInstallations(),
-      } satisfies InstallationList);
-    })
+    .get(
+      MARKETPLACE_API_PATHS.installations,
+      read,
+      validate('query', InstallationsQuerySchema),
+      async (context) => {
+        context.header('Cache-Control', 'no-store');
+        return context.json({
+          installations: await marketplaceService.listInstallations(
+            context.req.valid('query').fresh,
+          ),
+        } satisfies InstallationList);
+      },
+    )
     .post(
       MARKETPLACE_API_PATHS.installations,
       write,

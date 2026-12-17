@@ -29,12 +29,7 @@ import {
   Text,
   TextLink,
 } from '@ismou-workspace/ui';
-import {
-  ArrowClockwiseIcon,
-  ArrowsClockwiseIcon,
-  InfoIcon,
-  WarningCircleIcon,
-} from '@phosphor-icons/react';
+import { ArrowsClockwiseIcon, InfoIcon, WarningCircleIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useMessages } from '../../../translations';
 import type { CoreUpdatePhase, useCoreUpdate } from './use-core-update';
@@ -130,7 +125,7 @@ export interface CoreUpdateSectionProps {
 export function CoreUpdateSection({ canWrite, appsBusy, core }: CoreUpdateSectionProps) {
   const t = useMessages().admin.core;
   const [confirming, setConfirming] = useState(false);
-  const { status, check, update, phase, updating } = core;
+  const { status, update, phase, updating } = core;
 
   if (status.isPending) {
     return <RowListSkeleton label={t.loading} rows={1} media="square" badges={1} />;
@@ -191,7 +186,7 @@ export function CoreUpdateSection({ canWrite, appsBusy, core }: CoreUpdateSectio
               </RowCell>
               <RowCell>
                 <Inline gap="sm" wrap>
-                  {available && canWrite && updatable ? (
+                  {available && canWrite && updatable && (
                     <Button
                       size="sm"
                       loading={updating}
@@ -201,17 +196,6 @@ export function CoreUpdateSection({ canWrite, appsBusy, core }: CoreUpdateSectio
                     >
                       <ArrowsClockwiseIcon />
                       {updating ? t.updating : t.update(available.version)}
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={check.isPending}
-                      disabled={updating}
-                      onClick={() => check.mutate()}
-                    >
-                      <ArrowClockwiseIcon />
-                      {t.check}
                     </Button>
                   )}
                 </Inline>
@@ -247,7 +231,6 @@ export function CoreUpdateSection({ canWrite, appsBusy, core }: CoreUpdateSectio
           <ErrorAlert title={t.failed} error={new Error(status.data.update.error)} />
         )}
         <ErrorAlert title={t.failed} error={update.error} />
-        <ErrorAlert title={t.checkFailed} error={check.error} />
         {available && (
           <ConfirmUpdateDialog
             release={available}

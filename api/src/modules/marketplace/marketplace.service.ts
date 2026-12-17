@@ -532,15 +532,18 @@ export function createMarketplaceService({
       });
     },
 
-    /** The installed apps, with the update their repository offers (read again every few minutes). */
-    async listInstallations(): Promise<Installation[]> {
+    /**
+     * The installed apps, with the update their repository offers (read again every few minutes,
+     * or now when `fresh`).
+     */
+    async listInstallations(fresh = false): Promise<Installation[]> {
       const records = installations.list();
       await Promise.all(
         records.map(async ({ appId, repositoryId }) => {
           const repository = repositoryId ? repositories.find(repositoryId) : undefined;
           // A waiting app's repository is read afresh: its release installs as soon as it's out.
-          const fresh = jobs.get(appId)?.state === 'waiting';
-          if (repository) await readListing(repository, fresh).catch(() => undefined);
+          const reread = fresh || jobs.get(appId)?.state === 'waiting';
+          if (repository) await readListing(repository, reread).catch(() => undefined);
         }),
       );
       return installations.list().map(toInstallation);

@@ -594,4 +594,21 @@ describe('compatibility with the core', { timeout: 30_000 }, () => {
       vi.useRealTimers();
     }
   });
+
+  it('reads the repositories of the installed apps again at once, when asked fresh', async () => {
+    await install((await addRepository()).id);
+    await settled({ state: 'running', version: '1.0.0' });
+    expect((await listInstallations())[0]?.update).toBeNull();
+
+    await publish('1.0.1', PLATFORM_VERSION);
+    expect((await listInstallations())[0]?.update).toBeNull();
+
+    const fresh = await json<InstallationList>(
+      admin.request(core.api(`${MARKETPLACE_API_PATHS.installations}?fresh=true`)),
+    );
+    expect(fresh.installations[0]?.update).toMatchObject({
+      version: '1.0.1',
+      compatibility: 'compatible',
+    });
+  });
 });

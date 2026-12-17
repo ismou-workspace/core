@@ -430,7 +430,7 @@ export const fr: Translation<CoreMessages> = {
       progress: 'Avancement de la mise à jour',
       notes: 'Notes de version',
       check: 'Rechercher des mises à jour',
-      checked: 'Ismou est à jour',
+      checked: 'Ismou et ses applications sont à jour',
       checkFailed: 'Impossible de chercher une nouvelle version',
       update: (version: string) => `Mettre à jour vers ${version}`,
       updating: 'Mise à jour',
