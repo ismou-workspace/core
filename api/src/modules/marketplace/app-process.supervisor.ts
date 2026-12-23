@@ -3,8 +3,11 @@ import { createServer } from 'node:net';
 import { APP_PROTOCOL_PATHS, appEndpoint } from '@ismou-workspace/contracts';
 import type { Logger } from '@ismou-workspace/server-kit';
 
-/** How long a server has to answer once started. */
-const START_TIMEOUT_MS = 30_000;
+/**
+ * How long a server has to answer once started. Generous: the apps all start with the core, on
+ * a machine that may be slow. One that exits is noticed at once, however long this is.
+ */
+const START_TIMEOUT_MS = 3 * 60_000;
 const HEALTH_INTERVAL_MS = 200;
 /** How long a server has to stop before being killed. */
 const STOP_TIMEOUT_MS = 10_000;
