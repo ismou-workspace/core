@@ -42,7 +42,13 @@ describe('account management', () => {
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-      permissions: ['account:read', 'account:write', 'admin:apps:write', 'directory:read'],
+      permissions: [
+        'account:read',
+        'account:write',
+        'artemis:use',
+        'admin:apps:write',
+        'directory:read',
+      ],
     });
   });
 

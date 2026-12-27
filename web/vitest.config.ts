@@ -2,14 +2,19 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 /**
- * The tests that replace `navigateToUrl` (`vi.mock` of the web kit): a module another file already
- * loaded keeps the real one, so they run isolated, each with the modules of its own.
+ * The tests that replace a module (`vi.mock`: `navigateToUrl` of the web kit, parts of Artemis):
+ * one another file already loaded keeps the real one, so they run isolated, each with the modules
+ * of its own.
  */
-const NAVIGATING = [
+const MOCKING = [
   'test/account/pages/delete-account.page.test.tsx',
   'test/sign-in/pages/consent.page.test.tsx',
   'test/sign-in/pages/register.page.test.tsx',
   'test/sign-in/pages/sign-in.page.test.tsx',
+  'test/artemis/features/assistant/artemis-panel.test.tsx',
+  'test/artemis/features/chat/assistant-chat-bubbles.test.tsx',
+  'test/artemis/features/chat/turn-renders.test.tsx',
+  'test/artemis/features/search/artemis-search.test.tsx',
 ];
 
 export default defineConfig({
@@ -41,10 +46,10 @@ export default defineConfig({
           // One worker shares the modules (the design system, its icons) between test files:
           // loading them again for each file took most of the time.
           isolate: false,
-          exclude: ['**/node_modules/**', ...NAVIGATING],
+          exclude: ['**/node_modules/**', ...MOCKING],
         },
       },
-      { extends: true, test: { name: 'isolated', isolate: true, include: NAVIGATING } },
+      { extends: true, test: { name: 'isolated', isolate: true, include: MOCKING } },
     ],
   },
 });

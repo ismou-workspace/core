@@ -2,7 +2,6 @@ import {
   AccountPreferencesSchema,
   AccountSchema,
   AdminPermissionSchema,
-  AppAssistantSchema,
   AppIdSchema,
   AppManifestSchema,
   DeclarablePermissionSchema,
@@ -29,6 +28,13 @@ export const CORE_REGISTER_PAGE_PATH = '/register';
 /** Home of the core's Account interface (the signed-in account managing itself). */
 export const CORE_ACCOUNT_PAGE_PATH = '/account';
 
+/** The core's home: Artemis. */
+export const CORE_HOME_PAGE_PATH = '/';
+
+/** Artemis's page framed by the apps' docks, and the page its sign-in popup returns to. */
+export const CORE_ASSISTANT_EMBED_PATH = '/embed';
+export const CORE_ASSISTANT_EMBED_SIGNED_IN_PATH = '/embed/signed-in';
+
 /** Home of the core's Admin interface (platform administration). */
 export const CORE_ADMIN_PAGE_PATH = '/admin';
 
@@ -37,6 +43,7 @@ export const CORE_ADMIN_MARKETPLACE_PAGE_PATH = '/admin/marketplace';
 
 /** Icons of the core's own interfaces (SVG, cacheable, embeddable cross-origin by apps). */
 export const CORE_BRAND_ICON_PATHS = {
+  artemis: '/brand/artemis.svg',
   account: '/brand/account.svg',
   admin: '/brand/admin.svg',
 } as const;
@@ -229,8 +236,6 @@ export const AppCapabilitiesSchema = z.object({
   handles: z.record(EntityTypeIdSchema, z.record(z.string(), z.array(z.string()))),
   /** Whether it shows in the app switcher. */
   listed: z.boolean(),
-  /** It offers itself as the platform's assistant: the page every app's dock frames. */
-  assistant: AppAssistantSchema.nullable(),
   /** By type it provides: the name and icon it shows as its provider (`ProviderPresentation`). */
   providers: z.record(EntityTypeIdSchema, ProviderPresentationSchema).default({}),
 });

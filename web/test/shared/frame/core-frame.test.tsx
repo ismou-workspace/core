@@ -18,12 +18,14 @@ function brandCell(): HTMLElement {
 }
 
 describe('CoreFrame', () => {
-  it('sends the root to the Account interface', async () => {
+  it('opens Artemis at the root: its name, pink, its settings', async () => {
     stubFetch(signedIn(MEMBER));
     const router = renderRoute(CORE_WEB_PATHS.home);
 
-    expect(await screen.findByRole('heading', { name: 'Profile' })).toBeDefined();
-    expect(router.state.location.pathname).toBe(CORE_WEB_PATHS.profile);
+    await waitFor(() => expect(brandCell().textContent).toBe('Artemis'));
+    expect(router.state.location.pathname).toBe('/');
+    expect(document.documentElement.dataset.primary).toBe('pink');
+    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings');
   });
 
   it('brands the Account interface: name, blue, its own sidebar', async () => {

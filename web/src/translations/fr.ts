@@ -161,6 +161,9 @@ export const fr: Translation<CoreMessages> = {
       tabs: 'Paramètres',
       signUpTab: 'Inscription',
       appsTab: 'Applications',
+      artemisTab: 'Artemis',
+      artemisRestricted:
+        'Seules les personnes qui gèrent les applications règlent les fournisseurs d’Artemis.',
       restricted: 'Seul un administrateur peut voir ces réglages.',
       appsRestricted: 'Seul un administrateur peut voir les réglages des applications.',
       signUp: {
@@ -237,9 +240,6 @@ export const fr: Translation<CoreMessages> = {
       permissions: (count: number) => (count === 1 ? '1 permission' : `${count} permissions`),
       provides: (count: number) => (count === 1 ? 'Fournit 1 type' : `Fournit ${count} types`),
       unlisted: 'Absente du sélecteur d’applications',
-      assistant: 'Assistant',
-      assistantInUse: 'Assistant utilisé',
-      offersAssistant: 'Se propose comme assistant dans chaque application',
       template: 'modèle',
     },
     accounts: {

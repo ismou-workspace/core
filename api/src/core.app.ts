@@ -1,5 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import type { HttpBindings } from '@hono/node-server';
 import {
+  CHANGE_EVENTS,
   CORE_ACTIVITY_PATHS,
   CORE_API_PATHS,
   CORE_CHANGE_PATHS,
@@ -9,15 +11,21 @@ import {
   ENTITY_GRANT,
   NATIVE_SESSION,
 } from '@ismou-workspace/contracts';
-import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
+import {
+  CORE_ASSISTANT_EMBED_PATH,
+  CORE_BRAND_ICON_PATHS,
+  CORE_WEB_API_PATHS,
+} from '@ismou-workspace/core-contracts';
 import {
   createApiApp,
   createRoutedFetch,
+  createSecretBox,
   createSilentLogger,
   type Logger,
+  type SecretBox,
 } from '@ismou-workspace/server-kit';
 import { normalizeImage } from '@ismou-workspace/server-kit/images';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { BUILT_INS, type BuiltIns } from './built-ins';
 import type { CoreConfig } from './core.config';
 import type { CoreDatabase } from './database/core-database';
@@ -41,7 +49,15 @@ import { createAppIconRoutes } from './modules/apps/app-icon.routes';
 import { createAppIconService } from './modules/apps/app-icon.service';
 import { createRequireApp } from './modules/apps/require-app.middleware';
 import { createSecurityEventService } from './modules/apps/security-event.service';
-import { createChangeRoutes } from './modules/changes/change.routes';
+import { type ArtemisOptions, createArtemis } from './modules/artemis/artemis';
+import { ARTEMIS_APP_ID } from './modules/artemis/platform';
+import { createArtemisEntityApi } from './modules/artemis-host/artemis-entity-api';
+import { createArtemisGuards } from './modules/artemis-host/artemis-guards';
+import { retireArtemisApp } from './modules/artemis-host/artemis-retirement';
+import { createArtemisScope } from './modules/artemis-host/artemis-scope';
+import { createArtemisSessionRoutes } from './modules/artemis-host/artemis-session.routes';
+import { createArtemisStorage } from './modules/artemis-host/artemis-storage';
+import { type CoreStream, createChangeRoutes } from './modules/changes/change.routes';
 import { createChangeHub } from './modules/changes/change-hub.service';
 import { createChangeReportService } from './modules/changes/change-report.service';
 import { createAppConsentRepository } from './modules/consents/app-consent.repository';
@@ -49,7 +65,7 @@ import { createCoreUpdateRoutes } from './modules/core-update/core-update.routes
 import { createCoreUpdateService } from './modules/core-update/core-update.service';
 import type { UpdateMessage } from './modules/core-update/launcher.protocol';
 import { createDirectoryRoutes } from './modules/directory/directory.routes';
-import { createEntityRoutes, ENTITIES_PREFIX } from './modules/entities/entity.routes';
+import { createEntityRoutes } from './modules/entities/entity.routes';
 import { createEntityService } from './modules/entities/entity.service';
 import { createEntityAccessService } from './modules/entities/entity-access.service';
 import { createEntityActionService } from './modules/entities/entity-action.service';
@@ -107,6 +123,37 @@ import { createStorageRoutes, PUBLIC_FILES_PREFIX } from './modules/storage/stor
 import { CORE_FILE_OWNER, createStorageService } from './modules/storage/storage.service';
 import { createStoredFileRepository } from './modules/storage/stored-file.repository';
 
+/** A stream of the core's own pages ends after this long: they open another. */
+const CORE_STREAM_MS = 60 * 60 * 1000;
+
+/** Artemis as the activity log shows it, among the apps. */
+const ARTEMIS_ACTIVITY_APP = (coreUrl: string) => ({
+  id: ARTEMIS_APP_ID,
+  name: 'Artemis',
+  iconUrl: new URL(CORE_BRAND_ICON_PATHS.artemis, coreUrl).href,
+});
+
+/**
+ * What the core's own pages may run: their build's scripts, and the dictation's audio worklet
+ * (a `blob:`). Artemis shows what models, the web and apps wrote on the origin of Account and
+ * Admin: nothing written into a page runs there.
+ */
+const PAGE_SCRIPT_POLICY = "script-src 'self' blob:; object-src 'none'; base-uri 'self'";
+
+/** The pages `oidc-provider` writes post their own forms by script: left as they are. */
+function restrictScripts(response: Response, path: string): Response {
+  const html = response.headers.get('content-type')?.startsWith('text/html');
+  const authorization =
+    path.startsWith(`${CORE_PROTOCOL_PATHS.oidcIssuer}/`) || path.startsWith(INTERACTION_PREFIX);
+  if (!html || authorization) return response;
+  const policy = response.headers.get('content-security-policy');
+  response.headers.set(
+    'content-security-policy',
+    policy ? `${policy}; ${PAGE_SCRIPT_POLICY}` : PAGE_SCRIPT_POLICY,
+  );
+  return response;
+}
+
 /** Where `oidc-provider` sends browsers to sign in or consent: served by the API, not the SPA. */
 const INTERACTION_PREFIX = '/interaction/';
 
@@ -139,6 +186,24 @@ export interface CoreAppOptions {
    * (`config.updates.launcher`); injected in tests.
    */
   launcher?: { send: (message: UpdateMessage) => void };
+  /**
+   * Seals Artemis's service keys in the database, under the core's key (`loadSecretKey`); by
+   * default a key kept in memory, for tests.
+   */
+  secrets?: SecretBox;
+  /** Artemis's outbound HTTP to its services and the web (tests). */
+  artemisFetch?: Pick<
+    ArtemisOptions,
+    | 'meliousFetch'
+    | 'mistralFetch'
+    | 'braveFetch'
+    | 'exaFetch'
+    | 'typesafeFetch'
+    | 'openaiFetch'
+    | 'anthropicFetch'
+    | 'dormiceFetch'
+    | 'webFetch'
+  >;
 }
 
 /** Composition root of the core: wires repositories, services and routes. */
@@ -154,6 +219,8 @@ export function createCoreApp({
   launcher = config.updates?.launcher
     ? { send: (message: UpdateMessage) => process.send?.(message) }
     : undefined,
+  secrets = createSecretBox(randomBytes(32)),
+  artemisFetch,
 }: CoreAppOptions) {
   const { publicUrl, webRoot } = config;
   // The apps the core runs are reached on the loopback interface, where they listen; every
@@ -182,13 +249,15 @@ export function createCoreApp({
   const activityLog = createActivityLog({
     events: createActivityEventRepository(database),
     findAccounts: accounts.listByIds,
-    listApps: () => apps.list().map(({ app }) => app),
+    listApps: () => [ARTEMIS_ACTIVITY_APP(publicUrl), ...apps.list().map(({ app }) => app)],
     logger: failureLogger,
   });
   const accountDeletionNotifier = createAccountDeletionNotifier({
     apps,
     notices: createAccountDeletionNoticeRepository(database),
     securityEvents,
+    // Artemis is made below: no account is deleted before a request comes.
+    builtIn: { [ARTEMIS_APP_ID]: (accountId) => artemis.forgetAccount(accountId) },
     logger: failureLogger,
   });
   const accountUpdateNotifier = createAccountUpdateNotifier({
@@ -196,16 +265,10 @@ export function createCoreApp({
     securityEvents,
     logger: failureLogger,
   });
-  if (runBackgroundJobs) {
-    activityLog.scheduleRetention();
-    accountDeletionNotifier.scheduleRetries();
-  }
+  if (runBackgroundJobs) activityLog.scheduleRetention();
   const recordActivity = activityLog.record;
   // Live updates: the pages' streams, each checked against its token while open.
-  const changeHub = createChangeHub({
-    isTokenValid: async (token) => (await accessTokens.findAccountToken(token)) !== undefined,
-    logger: failureLogger,
-  });
+  const changeHub = createChangeHub({ logger: failureLogger });
   /**
    * Ends the native sessions bound to the grants the core revokes, once the authorization server
    * exists: the built-in native clients enroll before it. A session whose native grant went then
@@ -293,12 +356,13 @@ export function createCoreApp({
     logger: failureLogger,
   });
   const installations = createInstallationRepository(database);
+  const appRepositories = createAppRepositoryRepository(database);
   const marketplaceService = createMarketplaceService({
     coreUrl: publicUrl,
     // Apps wait while the core is being updated: it restarts them all.
     coreUpdating: () => coreUpdateService?.updating() ?? false,
     coreInternalUrl: `http://127.0.0.1:${config.port}`,
-    repositories: createAppRepositoryRepository(database),
+    repositories: appRepositories,
     installations,
     packages: createAppPackageGateway({ fetch: repositoryFetch }),
     runtime:
@@ -318,9 +382,6 @@ export function createCoreApp({
     recordActivity,
     logger: failureLogger,
   });
-  if (runBackgroundJobs) {
-    marketplaceService.startInstalled();
-  }
   const coreUpdateService =
     config.updates && config.apps
       ? createCoreUpdateService({
@@ -371,7 +432,11 @@ export function createCoreApp({
     consents,
     recordActivity,
   });
-  const launcherService = createLauncherService({ coreUrl: publicUrl, appService });
+  const launcherService = createLauncherService({
+    coreUrl: publicUrl,
+    appService,
+    assistantAvailable: () => artemis.available(),
+  });
   const entityShares = createEntityShareRepository(database);
   const changeReports = createChangeReportService({
     hub: changeHub,
@@ -448,6 +513,56 @@ export function createCoreApp({
     shareChanged: changeReports.shareChanged,
   });
 
+  const artemisScope = createArtemisScope(entityTypeService);
+  const artemisGuards = createArtemisGuards({ requireAccount, scope: artemisScope });
+  const artemis = createArtemis({
+    database,
+    secrets,
+    serviceSeeds: config.serviceSeeds,
+    logger: failureLogger,
+    background: runBackgroundJobs,
+    ...artemisFetch,
+    platform: {
+      ...artemisGuards,
+      storage: createArtemisStorage(storageService),
+      changes: {
+        topic: (accountId, topic) =>
+          changeHub.publish(
+            { accountIds: new Set([accountId]), appId: ARTEMIS_APP_ID },
+            CHANGE_EVENTS.topic,
+            { topic },
+          ),
+      },
+      core: createArtemisEntityApi({
+        publicUrl,
+        accountService,
+        scope: artemisScope,
+        entityTypeService,
+        entityService,
+        entitySharingService,
+        entityActionService,
+        accessTokens,
+        artemisScope,
+        logger,
+      }),
+    },
+  });
+  // Once Artemis is made: its own notices are retried like the apps'.
+  if (runBackgroundJobs) accountDeletionNotifier.scheduleRetries();
+  /** The stream of changes of the core's own pages, held by their session. */
+  const coreStream = (context: Context): CoreStream | undefined => {
+    const token = cookies.session.read(context);
+    const accountId = token ? browserSessions.findAccountId(token) : undefined;
+    if (!token || !accountId) return undefined;
+    return {
+      accountId,
+      appId: ARTEMIS_APP_ID,
+      scope: { has: (permission) => artemisScope().includes(permission as never) },
+      isValid: async () => browserSessions.findAccountId(token) === accountId,
+      expiresAt: new Date(Date.now() + CORE_STREAM_MS),
+    };
+  };
+
   const api = createApiApp<{ Bindings: HttpBindings }>({
     publicUrl,
     routes: [
@@ -472,13 +587,14 @@ export function createCoreApp({
         : []),
       createLauncherRoutes({ launcherService, requireAccount }),
       createDirectoryRoutes({ accountService, requireAccount }),
-      createEntityTypeRoutes({ entityTypeService, entityService, requireAccount }),
+      createEntityTypeRoutes({ entityTypeService, entityService, requireAccount, artemisScope }),
       createEntityRoutes({
         entityService,
         entitySharingService,
         entityActionService,
         requireAccount,
         accessTokens,
+        artemisScope,
       }),
       createOidcRoutes({
         coreUrl: publicUrl,
@@ -495,6 +611,14 @@ export function createCoreApp({
         accessTokens,
         accountService,
         requireApp,
+        coreStream,
+        artemisScope,
+      }),
+      ...artemis.routes,
+      createArtemisSessionRoutes({
+        coreUrl: publicUrl,
+        accountService,
+        requirePermissions: artemisGuards.requirePermissions,
       }),
       createSearchRoutes({
         searchService: createSearchService({ apps: appService, accounts, installations }),
@@ -504,6 +628,8 @@ export function createCoreApp({
     webClient: webRoot
       ? {
           root: webRoot,
+          // The page apps frame has a bundle of its own, which routes nothing else.
+          pages: { [CORE_ASSISTANT_EMBED_PATH]: 'embed.html' },
           serverPrefixes: [
             '/api/',
             BRAND_ICONS_PREFIX,
@@ -521,10 +647,36 @@ export function createCoreApp({
       CORE_ACTIVITY_PATHS.reports,
       CORE_CHANGE_PATHS.reports,
       CORE_API_PATHS.appManifest,
-      ENTITIES_PREFIX,
     ],
+    // Artemis's panel, framed by every app's dock.
+    embeddable: {
+      paths: [CORE_ASSISTANT_EMBED_PATH],
+      ancestors: async () => appService.origins(),
+    },
     logger,
   });
+  const bundles =
+    config.apps && supervisor
+      ? createAppBundleStore({
+          appsFolder: config.apps.folder,
+          runtimeModules: config.apps.runtimeModules,
+        })
+      : undefined;
+  /** The app Artemis was goes before the installed apps start. */
+  const retired = retireArtemisApp({
+    apps,
+    appService,
+    installations,
+    bundles,
+    repositories: appRepositories,
+    logger: failureLogger,
+  });
+  if (runBackgroundJobs) {
+    void retired
+      .catch((error) => failureLogger.error({ err: error }, 'Artemis’s old app stays'))
+      .then(() => marketplaceService.startInstalled());
+  }
+
   // The apps the core runs answer at `/apps/<id>` with their own stack; the core's stays out.
   const installedApps = createInstalledAppProxy({ marketplaceService });
   const app = new Hono<{ Bindings: HttpBindings }>()
@@ -538,7 +690,9 @@ export function createCoreApp({
         context.req.raw,
         context.env?.incoming?.socket.remoteAddress,
       );
-      return response ?? api.fetch(context.req.raw, context.env);
+      if (response) return response;
+      const own = await api.fetch(context.req.raw, context.env);
+      return restrictScripts(own, context.req.path);
     });
   /**
    * The WebSocket upgrades of the apps the core runs, passed on to them (the HTTP server's
@@ -548,5 +702,7 @@ export function createCoreApp({
     upgrade: createInstalledAppUpgrade({ marketplaceService }),
     /** Ends the pages' streams of changes: the server is shutting down. */
     closeStreams: changeHub.closeAll,
+    /** Ends the answers Artemis is writing, and its background work. */
+    stopArtemis: artemis.stop,
   });
 }

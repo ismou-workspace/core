@@ -85,7 +85,7 @@ export function createEntitySharingService({
     { type, provider, entity }: ReturnType<typeof prepare>,
     grant: Grant | undefined,
   ) {
-    access.requireOwnerConsent(entity.ownerId, provider, type, READ_PERMISSION);
+    access.requireOwnerConsent(entity.ownerId, provider, type, READ_PERMISSION, caller);
     try {
       await gateway.json(
         {

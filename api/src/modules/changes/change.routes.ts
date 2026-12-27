@@ -4,12 +4,13 @@ import {
   CORE_CHANGE_PATHS,
 } from '@ismou-workspace/contracts';
 import { validate } from '@ismou-workspace/server-kit';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { type AccountService, holdsPermission } from '../accounts/account.service';
 import type { RequireApp } from '../apps/require-app.middleware';
+import { ARTEMIS_APP_ID, actsAsArtemis } from '../artemis/platform';
 import { type AccessTokenService, readBearerToken } from '../oidc/access-token.service';
-import type { ChangeHub } from './change-hub.service';
+import type { ChangeHub, StreamClient } from './change-hub.service';
 import type { ChangeReportService } from './change-report.service';
 
 export interface ChangeRoutesOptions {
@@ -18,11 +19,21 @@ export interface ChangeRoutesOptions {
   accessTokens: Pick<AccessTokenService, 'findAccountToken'>;
   accountService: Pick<AccountService, 'findWithPermissions'>;
   requireApp: RequireApp;
+  /**
+   * The stream of the core's own pages, which hear what Artemis may read and Artemis's topics:
+   * `undefined` without a core session.
+   */
+  coreStream: (context: Context) => CoreStream | undefined;
+  /** What a device allowed to use Artemis hears: what its pages do. */
+  artemisScope: () => readonly string[];
 }
+
+export type CoreStream = Omit<StreamClient, 'write' | 'end'>;
 
 /**
  * Live updates (see docs/architecture/live-updates.md in the SDK): apps' servers report what
- * changed; pages, through their app's relay, stream what they may hear of it.
+ * changed; pages, through their app's relay or on the core itself, stream what they may hear of
+ * it.
  */
 export function createChangeRoutes({
   hub,
@@ -30,19 +41,35 @@ export function createChangeRoutes({
   accessTokens,
   accountService,
   requireApp,
+  coreStream,
+  artemisScope,
 }: ChangeRoutesOptions) {
+  /** An account's token, as an app's relay or a native client sends it: no entity grant. */
+  async function tokenStream(token: string): Promise<CoreStream> {
+    const grant = await accessTokens.findAccountToken(token);
+    const current = grant && accountService.findWithPermissions(grant.accountId);
+    if (!grant || !current) {
+      throw new HTTPException(401, { message: 'Sign in required.' });
+    }
+    if (grant.entity) {
+      throw new HTTPException(403, { message: 'An entity grant reaches its entity only.' });
+    }
+    const held = grant.permissions.filter((permission) => holdsPermission(current, permission));
+    const artemis = actsAsArtemis(grant.appId, held);
+    return {
+      accountId: grant.accountId,
+      appId: artemis ? ARTEMIS_APP_ID : grant.appId,
+      scope: artemis ? { has: (permission) => artemisScope().includes(permission) } : new Set(held),
+      isValid: async () => (await accessTokens.findAccountToken(token)) !== undefined,
+      expiresAt: grant.expiresAt,
+    };
+  }
+
   return new Hono()
     .get(CORE_CHANGE_PATHS.stream, async (context) => {
-      // An account's token, as the relay sends it: no entity grant, no core session.
       const token = readBearerToken(context.req.header('Authorization'));
-      const grant = token ? await accessTokens.findAccountToken(token) : undefined;
-      const current = grant && accountService.findWithPermissions(grant.accountId);
-      if (!token || !grant || !current) {
-        throw new HTTPException(401, { message: 'Sign in required.' });
-      }
-      if (grant.entity) {
-        throw new HTTPException(403, { message: 'An entity grant reaches its entity only.' });
-      }
+      const stream = token ? await tokenStream(token) : coreStream(context);
+      if (!stream) throw new HTTPException(401, { message: 'Sign in required.' });
 
       const encoder = new TextEncoder();
       let close = () => {};
@@ -50,13 +77,7 @@ export function createChangeRoutes({
         start(controller) {
           close = hub.open(
             {
-              accountId: grant.accountId,
-              appId: grant.appId,
-              scope: new Set(
-                grant.permissions.filter((permission) => holdsPermission(current, permission)),
-              ),
-              token,
-              expiresAt: grant.expiresAt,
+              ...stream,
               write: (chunk) => controller.enqueue(encoder.encode(chunk)),
               end: () => controller.close(),
             },

@@ -1,5 +1,4 @@
 import {
-  type AppAssistant,
   actionLabel,
   appEndpoint,
   type EntityTypeDefinition,
@@ -338,39 +337,5 @@ export function AppCapabilityBadges({ app, children }: AppCapabilityBadgesProps)
       )}
       {children}
     </BadgeList>
-  );
-}
-
-export interface AssistantBadgeProps {
-  /** It is the assistant every app shows: the first, in the apps' order, offering itself. */
-  inUse: boolean;
-}
-
-/** Marks an app offering itself as the platform's assistant. */
-export function AssistantBadge({ inUse }: AssistantBadgeProps) {
-  const t = useMessages().admin.capabilities;
-  return (
-    <Badge variant={inUse ? 'info' : 'subtle'} title={t.offersAssistant}>
-      {inUse ? t.assistantInUse : t.assistant}
-    </Badge>
-  );
-}
-
-export interface AssistantOfferProps {
-  assistant: AppAssistant;
-}
-
-/** What an app offering itself as the assistant asks: every app frames its page. */
-export function AssistantOffer({ assistant }: AssistantOfferProps) {
-  const t = useMessages().admin.capabilities;
-  return (
-    <DescriptionList>
-      <DescriptionItem label={t.assistant}>
-        <Stack gap="xs">
-          <Text>{t.offersAssistant}</Text>
-          <Code>{assistant.embed}</Code>
-        </Stack>
-      </DescriptionItem>
-    </DescriptionList>
   );
 }

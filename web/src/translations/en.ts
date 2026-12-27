@@ -164,6 +164,8 @@ export const en = {
       tabs: 'Settings',
       signUpTab: 'Sign-up',
       appsTab: 'Applications',
+      artemisTab: 'Artemis',
+      artemisRestricted: 'Only those who manage applications set up Artemis’s providers.',
       restricted: 'Only an administrator can view these settings.',
       appsRestricted: 'Only an administrator can view the applications’ settings.',
       signUp: {
@@ -240,10 +242,6 @@ export const en = {
       permissions: (count: number) => (count === 1 ? '1 permission' : `${count} permissions`),
       provides: (count: number) => (count === 1 ? 'Provides 1 type' : `Provides ${count} types`),
       unlisted: 'Not in the app switcher',
-      assistant: 'Assistant',
-      /** The assistant every app shows: the first, in the apps' order, offering itself. */
-      assistantInUse: 'Assistant in use',
-      offersAssistant: 'Offers itself as the assistant in every app',
       /** After a kind's name: new entities of the kind start from the app's template. */
       template: 'template',
     },

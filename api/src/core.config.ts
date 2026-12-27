@@ -5,14 +5,39 @@ import {
   originVariable,
   parseEnvironment,
   portVariable,
+  secretKeyVariable,
   webRootVariable,
 } from '@ismou-workspace/server-kit';
 import { z } from 'zod';
+import type { ServiceSeeds } from './modules/artemis/settings/service-settings.service';
 import { CORE_VERSION_FILE, LAUNCHER_VARIABLE } from './modules/core-update/launcher.protocol';
+
+/** A variable that may be left out, or empty. */
+const optionalText = () =>
+  z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined);
 
 // Defaults are relative to this module, which resolves identically from `src/` and bundled `dist/`.
 const CoreEnvironmentSchema = z.object({
   PORT: portVariable(4000),
+  /*
+   * The keys of Artemis's outside services, set by administrators in its settings. When these
+   * name one that is not set yet, Artemis starts with it (a deployment configured once).
+   */
+  MELIOUS_API_KEY: optionalText(),
+  MISTRAL_API_KEY: optionalText(),
+  BRAVE_API_KEY: optionalText(),
+  OPENAI_API_KEY: optionalText(),
+  EXA_API_KEY: optionalText(),
+  TYPESAFE_API_KEY: optionalText(),
+  ANTHROPIC_API_KEY: optionalText(),
+  /** The Dormice gateway (or daemon) giving each account its sandbox, and its token. */
+  DORMICE_ENDPOINT: optionalText(),
+  DORMICE_API_TOKEN: optionalText(),
+  /** The key sealing the services' keys in the database; by default, a file beside it. */
+  SECRET_KEY: secretKeyVariable(),
   /** Public origin of the core. The OIDC issuer derives from it, so it must never change. */
   PUBLIC_URL: originVariable().default('http://localhost:4000'),
   DATABASE_PATH: z.string().min(1).default('./data/core.db'),
@@ -72,6 +97,10 @@ export interface CoreConfig {
   migrationsFolder: string;
   /** Argon2 cost of new password hashes, lowered by tests (defaults when absent). */
   passwordHashing?: { memoryCost: number; timeCost: number; parallelism: number };
+  /** The services Artemis starts with, when none is set yet. */
+  serviceSeeds?: ServiceSeeds;
+  /** `SECRET_KEY`: the key sealing secrets in the database, else a file beside it. */
+  secretKey?: string;
   /** Built web client to serve. Absent in tests, which only exercise the API. */
   webRoot?: string;
   /** How the core runs the apps of the marketplace. Absent in tests of other modules. */
@@ -100,6 +129,17 @@ export function loadCoreConfig(
     databasePath: variables.DATABASE_PATH,
     migrationsFolder: variables.MIGRATIONS_FOLDER,
     webRoot: variables.WEB_ROOT,
+    secretKey: variables.SECRET_KEY,
+    serviceSeeds: {
+      melious: { key: variables.MELIOUS_API_KEY },
+      mistral: { key: variables.MISTRAL_API_KEY },
+      brave: { key: variables.BRAVE_API_KEY },
+      exa: { key: variables.EXA_API_KEY },
+      typesafe: { key: variables.TYPESAFE_API_KEY },
+      openai: { key: variables.OPENAI_API_KEY },
+      anthropic: { key: variables.ANTHROPIC_API_KEY },
+      dormice: { key: variables.DORMICE_API_TOKEN, url: variables.DORMICE_ENDPOINT },
+    },
     apps: {
       folder: resolve(variables.APPS_FOLDER),
       runtimeModules: resolve(variables.APP_RUNTIME_MODULES),

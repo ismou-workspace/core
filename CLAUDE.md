@@ -1,8 +1,8 @@
 # Ismou core
 
-The core of Ismou: its API (`api/`), web client (`web/`), image (`Dockerfile`) and production compose file (`deploy/`).
+The core of Ismou: its API (`api/`), web client (`web/`), Artemis's contracts (`artemis-contracts/`, on npm), image (`Dockerfile`) and production compose file (`deploy/`).
 
-Each document lives in one repository, never copied: link to it. The platform's documentation (architecture, conventions, design system) is the SDK's: https://github.com/ismou-workspace/sdk/tree/main/docs. Read it before changing anything: its conventions are binding. This repository's own documentation: `docs/core-web.md` (Account, Admin and the sign-in pages).
+Each document lives in one repository, never copied: link to it. The platform's documentation (architecture, conventions, design system) is the SDK's: https://github.com/ismou-workspace/sdk/tree/main/docs. Read it before changing anything: its conventions are binding. This repository's own documentation: `docs/core-web.md` (the web client: Artemis, Account, Admin, sign-in) and `docs/artemis.md` (Artemis, the assistant).
 
 ## UI in one breath
 
@@ -30,7 +30,9 @@ The workspace folder also has `scripts/status.sh` (every repository's state), `s
 
 - Biome also formats Markdown: run `pnpm format` before `pnpm lint`, docs included.
 - Tests hash passwords at Argon2's smallest cost (`passwordHashing` in `test/support/test-core.ts`); the web suites share one worker (`isolate: false`), so a test must clean up what it changes globally.
-- The core knows no app and no entity: apps bring entity types, provide entities, and use every provider's through the core.
+- The core knows no app and no entity: apps bring entity types, provide entities, and use every provider's through the core. Artemis, its assistant, is a module of its own (`modules/artemis`), reaching the rest only through its ports (`modules/artemis-host`).
+- Artemis's tests reach no outside service (`api/test/support/artemis`): a fake Melious API, Brave, Exa, OpenAI, Dormice, web and entities.
+- Releasing also publishes `artemis-contracts` when its version is new (npm trusted publishing of this repository's `release.yml`): raise its version with any change to it.
 - The platform's packages come from npm (`@ismou-workspace/*`, versions in `pnpm-workspace.yaml`'s catalog): a change to them goes to the SDK first and is released. `.github/workflows/sdk-refresh.yml` takes releases within the catalog's ranges by itself, hourly, and publishes the result as a patch version of its image (calling `release.yml`: a tag pushed with `GITHUB_TOKEN` triggers no workflow); a release out of a range is bumped in the catalog by hand.
 - The marketplace runs apps inside the core (child processes, served at `/apps/<id>`). To try it locally: `pnpm build && pnpm package` in an app, serve its `dist/` over HTTP, add that address as a repository.
 - The GitHub remotes are SHA-256 repositories: a fresh clone is fine, but a repository created with `git init` must use `--object-format=sha256` to push there.

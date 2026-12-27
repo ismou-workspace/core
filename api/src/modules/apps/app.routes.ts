@@ -1,4 +1,4 @@
-import { AppManifestSchema, type AppOrigins, CORE_API_PATHS } from '@ismou-workspace/contracts';
+import { AppManifestSchema, CORE_API_PATHS } from '@ismou-workspace/contracts';
 import {
   AppOrderSchema,
   AppRevocationQuerySchema,
@@ -90,9 +90,6 @@ export function createAppRoutes({ appService, requirePermissions, requireApp }: 
         },
       )
       // The app itself, with its `client_credentials` token.
-      .get(CORE_API_PATHS.appOrigins, requireApp, (context) =>
-        context.json({ origins: appService.origins() } satisfies AppOrigins),
-      )
       .put(
         CORE_API_PATHS.appManifest,
         requireApp,

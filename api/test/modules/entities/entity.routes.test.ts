@@ -246,8 +246,8 @@ describe('lists', () => {
 describe('who calls', () => {
   it('takes apps acting for an account only, within the scope it was granted', async () => {
     const path = fillPath(CORE_API_PATHS.entities, { type: NOTE_TYPE.id });
-    // The core's own browser session: its web client uses no entity.
-    expect((await ada.request(core.api(path))).status).toBe(403);
+    // The core's own browser session reaches entities as Artemis does, asking no consent.
+    expect((await ada.request(core.api(path))).status).toBe(200);
     expect((await fetch(core.api(path))).status).toBe(401);
 
     const sample = await startTestApp(core.url, { manifest: { ...SAMPLE_MANIFEST, id: 'sample' } });

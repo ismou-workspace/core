@@ -10,6 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ismou-workspace/app-client": "catalog:",
+    "@ismou-workspace/app-react": "catalog:",
+    "@ismou-workspace/artemis-contracts": "workspace:^",
     "@ismou-workspace/contracts": "catalog:",
     "@ismou-workspace/core-contracts": "workspace:^",
     "@ismou-workspace/translations": "catalog:",
@@ -17,6 +20,7 @@
     "@ismou-workspace/web-kit": "catalog:",
     "@phosphor-icons/react": "catalog:",
     "@tanstack/react-query": "catalog:",
+    "ai": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-router": "catalog:",

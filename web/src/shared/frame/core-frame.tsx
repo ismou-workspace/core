@@ -1,4 +1,3 @@
-import type { LauncherEntry } from '@ismou-workspace/contracts';
 import { CORE_BRAND_ICON_PATHS } from '@ismou-workspace/core-contracts';
 import { AppFrame, type PaletteColor, useFavicon } from '@ismou-workspace/ui';
 import { type ReactNode, useEffect } from 'react';
@@ -8,7 +7,7 @@ import { useAppSwitcherEntries } from './core-app-switcher';
 import { CoreNavigation, type CoreNavigationItem } from './core-navigation';
 
 /** The interfaces the core web client hosts, each looking like an app of its own. */
-export type CoreInterface = Exclude<LauncherEntry['kind'], 'app'>;
+export type CoreInterface = 'artemis' | 'account' | 'admin';
 
 export interface CoreFrameProps {
   interface: CoreInterface;

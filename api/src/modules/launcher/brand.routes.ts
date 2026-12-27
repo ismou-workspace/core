@@ -8,12 +8,13 @@ export const BRAND_ICONS_PREFIX = '/brand/';
 
 /** Rendered once: the marks only change with a new build. */
 const ICONS: Readonly<Record<string, string>> = {
+  [CORE_BRAND_ICON_PATHS.artemis]: appFaviconSvg('artemis'),
   [CORE_BRAND_ICON_PATHS.account]: appFaviconSvg('account'),
   [CORE_BRAND_ICON_PATHS.admin]: appFaviconSvg('admin'),
 };
 
 /**
- * Icons of the core's interfaces (Account, Admin), shown by every app switcher: revalidated on
+ * Icons of the core's interfaces (Artemis, Account, Admin), shown by every app switcher: revalidated on
  * each use, so a release's redrawn marks show at once.
  */
 export function createBrandRoutes() {

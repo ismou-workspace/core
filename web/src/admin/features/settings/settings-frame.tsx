@@ -20,6 +20,11 @@ export function SettingsFrame({ children }: { children: React.ReactNode }) {
       label: t.appsTab,
       shown: useHasPermission('admin:apps:read'),
     },
+    {
+      to: CORE_WEB_PATHS.artemisSettings,
+      label: t.artemisTab,
+      shown: useHasPermission('admin:apps:write'),
+    },
   ].filter(({ shown }) => shown);
 
   return (

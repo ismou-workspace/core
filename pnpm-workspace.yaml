@@ -1,16 +1,29 @@
 packages:
   - contracts
+  - artemis-contracts
   - api
   - web
 
 catalog:
-  "@ismou-workspace/app-server": ^0.6.5
-  "@ismou-workspace/contracts": ^0.9.3
-  "@ismou-workspace/server-kit": ^0.6.6
+  "@ismou-workspace/app-client": ^0.1.2
+  "@ismou-workspace/app-react": ^0.6.3
+  "@ai-sdk/anthropic": 4.0.126
+  "@ai-sdk/mistral": 4.0.105
+  "@ai-sdk/openai": 4.0.142
+  "@anthropic-ai/sdk": 1.17.0
+  ai: 7.1.1
+  fflate: 0.8.3
+  ipaddr.js: 2.5.0
+  node-html-parser: 9.0.7
+  undici: 8.14.1
+  yaml: 2.9.1
+  "@ismou-workspace/app-server": ^0.6.6
+  "@ismou-workspace/contracts": ^0.9.4
+  "@ismou-workspace/server-kit": ^0.6.7
   "@ismou-workspace/test-kit": ^0.5.0
-  "@ismou-workspace/translations": ^0.5.14
+  "@ismou-workspace/translations": ^0.5.15
   "@ismou-workspace/tsconfig": ^0.5.0
-  "@ismou-workspace/ui": ^0.7.1
+  "@ismou-workspace/ui": ^0.9.10
   "@ismou-workspace/web-kit": ^0.5.5
   "@biomejs/biome": 2.6.9
   "@hono/node-server": 2.1.11
@@ -57,3 +70,7 @@ minimumReleaseAgeExclude:
   - "tailwind-merge@3.7.3"
   - "@vitejs/plugin-react@6.3.1"
   - "vite@8.4.1"
+  - "@ai-sdk/anthropic@4.0.126"
+  - "@ai-sdk/mistral@4.0.105"
+  - "@ai-sdk/openai@4.0.142"
+  - "@ai-sdk/provider-utils@5.0.97"

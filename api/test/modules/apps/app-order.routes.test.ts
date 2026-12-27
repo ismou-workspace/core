@@ -50,9 +50,10 @@ describe('app order', () => {
       await admin.request(core.api(CORE_API_PATHS.launcher))
     ).json()) as Launcher;
     expect(launcher.entries.map((entry) => entry.name)).toEqual([
-      'Account',
+      'Artemis',
       'Alpha',
       'Zebra',
+      'Account',
       'Admin',
     ]);
   });

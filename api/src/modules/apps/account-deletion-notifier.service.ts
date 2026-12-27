@@ -19,6 +19,11 @@ export interface AccountDeletionNotifierOptions {
   apps: Pick<AppRepository, 'list' | 'find'>;
   notices: AccountDeletionNoticeRepository;
   securityEvents: Pick<SecurityEventService, 'deliver'>;
+  /**
+   * What the core keeps itself under an app's id (Artemis): told like an app, and again until it
+   * succeeds.
+   */
+  builtIn?: Readonly<Record<string, (accountId: string) => Promise<void>>>;
   /** Where an app that could not be told is logged. */
   logger: Logger;
 }
@@ -33,6 +38,7 @@ export function createAccountDeletionNotifier({
   apps,
   notices,
   securityEvents,
+  builtIn = {},
   logger,
 }: AccountDeletionNotifierOptions) {
   /** Notices being delivered: a retry never delivers one twice at the same time. */
@@ -56,17 +62,21 @@ export function createAccountDeletionNotifier({
   }
 
   async function attempt(notice: AccountDeletionNotice): Promise<void> {
-    const registered = apps.find(notice.appId);
-    if (!registered) {
+    const own = builtIn[notice.appId];
+    const registered = own ? undefined : apps.find(notice.appId);
+    if (!own && !registered) {
       notices.delete(notice.id);
       return;
     }
     try {
-      await securityEvents.deliver(
-        registered.app,
-        SECURITY_EVENTS.accountDeleted,
-        notice.accountId,
-      );
+      if (own) await own(notice.accountId);
+      else if (registered) {
+        await securityEvents.deliver(
+          registered.app,
+          SECURITY_EVENTS.accountDeleted,
+          notice.accountId,
+        );
+      }
       notices.delete(notice.id);
     } catch (error) {
       const attempts = notice.attempts + 1;
@@ -100,10 +110,10 @@ export function createAccountDeletionNotifier({
     /** Never throws nor waits: the notices are stored, then delivered in the background. */
     notify(accountId: string): void {
       try {
-        const created = notices.create(
-          accountId,
-          apps.list().map(({ app }) => app.id),
-        );
+        const created = notices.create(accountId, [
+          ...Object.keys(builtIn),
+          ...apps.list().map(({ app }) => app.id),
+        ]);
         for (const notice of created) void deliver(notice);
       } catch (error) {
         // The account is already gone: its deletion must still succeed.

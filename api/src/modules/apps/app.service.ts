@@ -21,6 +21,7 @@ import {
 import type { Logger } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';
+import { ARTEMIS_APP_ID } from '../artemis/platform';
 import type { AppConsentRepository } from '../consents/app-consent.repository';
 import { bringsNewTypes, typeConflicts } from '../entity-types/entity-type.service';
 import type { AppGateway } from './app.gateway';
@@ -89,14 +90,6 @@ const handlesMore = (current: AppManifest, next: AppManifest) =>
     ),
   );
 
-/**
- * Whether `next` offers itself as the assistant, or another page of it, where `current` didn't:
- * every app would start framing that page, telling it what people see. Ceasing to offer it
- * narrows trust.
- */
-const assistsMore = (current: AppManifest, next: AppManifest) =>
-  next.assistant !== undefined && !isDeepStrictEqual(next.assistant, current.assistant);
-
 /** Whether moving from `current` to `next` asks for more trust: an administrator decides then. */
 function widensTrust(current: AppManifest, next: AppManifest): boolean {
   return (
@@ -105,8 +98,7 @@ function widensTrust(current: AppManifest, next: AppManifest): boolean {
     bringsNewTypes(current.types, next.types) ||
     providesMore(current, next) ||
     supportsMore(current, next) ||
-    handlesMore(current, next) ||
-    assistsMore(current, next)
+    handlesMore(current, next)
   );
 }
 
@@ -146,7 +138,6 @@ const activityDetails = (manifest: AppManifest) => ({
   provides: Object.keys(manifest.provides),
   kinds: Object.keys(manifest.kinds ?? {}),
   handles: Object.keys(manifest.handles ?? {}),
-  assistant: manifest.assistant !== undefined,
 });
 
 /**
@@ -247,6 +238,9 @@ export function createAppService({
     } else {
       manifest = request.manifest;
     }
+    if (manifest.id === ARTEMIS_APP_ID) {
+      throw new HTTPException(409, { message: 'Artemis is part of the core.' });
+    }
     if (isNativeClient(manifest.id)) {
       throw new HTTPException(409, { message: `A native client is enrolled as ${manifest.id}.` });
     }
@@ -329,7 +323,7 @@ export function createAppService({
 
     /**
      * The origins of the core and of the enrolled apps, once each: the pages that may frame an
-     * app's embeddable pages (the assistant's, see docs/architecture/assistant.md in the SDK).
+     * Artemis's panel (see docs/architecture/assistant.md in the SDK).
      */
     origins(): string[] {
       const urls = [coreUrl, ...apps.list().map(({ app }) => app.url)];
@@ -448,7 +442,7 @@ export function createAppService({
      * Revokes an app: its client, its consents and its tokens go; the
      * app is told, and its stored files go too when `deleteFiles`.
      */
-    revoke(appId: string, revokedBy: string, deleteFiles: boolean) {
+    revoke(appId: string, revokedBy: string | null, deleteFiles: boolean) {
       const { app } = getRegistered(appId);
       apps.delete(appId);
       revokeClient(appId);

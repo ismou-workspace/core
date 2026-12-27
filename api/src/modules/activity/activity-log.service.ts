@@ -51,7 +51,7 @@ export interface ActivityLogOptions {
   /** Resolves the accounts of a page (deleted ones are simply missing). */
   findAccounts: (ids: readonly string[]) => Account[];
   /** Resolves the apps of a page (revoked ones are simply missing). */
-  listApps: () => EnrolledApp[];
+  listApps: () => Pick<EnrolledApp, 'id' | 'name' | 'iconUrl'>[];
   logger: Logger;
   now?: () => Date;
 }
@@ -96,7 +96,7 @@ export function createActivityLog({
   logger,
   now = () => new Date(),
 }: ActivityLogOptions) {
-  function toActivityApp(app: EnrolledApp): ActivityApp {
+  function toActivityApp(app: Pick<EnrolledApp, 'id' | 'name' | 'iconUrl'>): ActivityApp {
     return { id: app.id, name: app.name, iconUrl: app.iconUrl };
   }
 

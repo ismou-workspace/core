@@ -10,8 +10,8 @@ import {
 } from '@ismou-workspace/contracts';
 import { validate } from '@ismou-workspace/server-kit';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import { ARTEMIS_APP_ID, actsAsArtemis } from '../artemis/platform';
 import type { EntityService } from '../entities/entity.service';
 import type { RequireAccount } from '../sessions/require-account.middleware';
 import type { EntityTypeService } from './entity-type.service';
@@ -20,6 +20,8 @@ export interface EntityTypeRoutesOptions {
   entityTypeService: EntityTypeService;
   entityService: Pick<EntityService, 'providers'>;
   requireAccount: RequireAccount;
+  /** What the core's own pages may do with entities, acting as Artemis. */
+  artemisScope: () => readonly string[];
 }
 
 const TypeParamSchema = z.object({ type: EntityTypeIdSchema });
@@ -45,6 +47,7 @@ export function createEntityTypeRoutes({
   entityTypeService,
   entityService,
   requireAccount,
+  artemisScope,
 }: EntityTypeRoutesOptions) {
   return new Hono()
     .get(CORE_API_PATHS.entityTypes, requireAccount(), (context) => {
@@ -53,14 +56,12 @@ export function createEntityTypeRoutes({
     })
     .get(CORE_API_PATHS.entityProviders, requireAccount(), (context) => {
       const { appId, permissions } = context.get('caller');
-      if (appId === null) {
-        throw new HTTPException(403, { message: 'Entities are reached through an app.' });
-      }
       context.header('Cache-Control', 'no-store');
       const providers = entityService.providers({
         accountId: context.get('current').account.id,
-        appId,
-        scope: permissions,
+        ...(appId !== null && !actsAsArtemis(appId, permissions)
+          ? { appId, scope: permissions }
+          : { appId: ARTEMIS_APP_ID, scope: artemisScope() }),
       });
       return context.json({ providers } satisfies EntityProviderList);
     })

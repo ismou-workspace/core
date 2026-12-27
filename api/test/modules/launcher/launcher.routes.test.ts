@@ -3,6 +3,7 @@ import {
   CORE_ACCOUNT_PAGE_PATH,
   CORE_ADMIN_PAGE_PATH,
   CORE_BRAND_ICON_PATHS,
+  CORE_HOME_PAGE_PATH,
 } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -26,6 +27,14 @@ describe('launcher', () => {
 
     expect((await launcherOf(member)).entries).toEqual([
       {
+        id: 'artemis',
+        kind: 'app',
+        name: 'Artemis',
+        url: core.api(CORE_HOME_PAGE_PATH),
+        iconUrl: core.api(CORE_BRAND_ICON_PATHS.artemis),
+      },
+      {
+        more: true,
         id: 'account',
         kind: 'account',
         name: 'Account',
@@ -34,8 +43,8 @@ describe('launcher', () => {
       },
     ]);
     const { entries } = await launcherOf(admin);
-    expect(entries.map((entry) => entry.kind)).toEqual(['account', 'admin']);
-    expect(entries[1]).toMatchObject({
+    expect(entries.map((entry) => entry.kind)).toEqual(['app', 'account', 'admin']);
+    expect(entries[2]).toMatchObject({
       name: 'Admin',
       url: core.api(CORE_ADMIN_PAGE_PATH),
       iconUrl: core.api(CORE_BRAND_ICON_PATHS.admin),

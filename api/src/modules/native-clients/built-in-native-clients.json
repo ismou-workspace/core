@@ -4,8 +4,13 @@
     "id": "ismou-mobile",
     "name": "Ismou mobile",
     "description": "Ismou on Android: signs your account in for Ismou's Android apps (Artemis, Contacts), which the phone then shares.",
-    "permissions": ["account:read", "contacts.contact:read", "contacts.contact:write"],
-    "apps": ["artemis", "pass"],
+    "permissions": [
+      "account:read",
+      "artemis:use",
+      "contacts.contact:read",
+      "contacts.contact:write"
+    ],
+    "apps": ["pass"],
     "redirectUris": ["net.ismou.workspace:/oauth"]
   },
   {

@@ -90,8 +90,9 @@ describe('handling apps', () => {
     ).json()) as Launcher;
 
     expect(launcher.entries.map(({ id, more }) => [id, more ?? false])).toEqual([
-      ['account', false],
+      ['artemis', false],
       ['notes', false],
+      ['account', true],
       ['viewer', true],
       ['admin', true],
     ]);

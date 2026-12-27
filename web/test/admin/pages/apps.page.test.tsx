@@ -31,7 +31,6 @@ const CALENDAR: EnrolledApp = {
   kinds: {},
   handles: {},
   listed: true,
-  assistant: null,
   providers: {},
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
@@ -49,7 +48,6 @@ const NOTES: EnrolledApp = {
   kinds: {},
   handles: {},
   listed: true,
-  assistant: null,
   providers: {},
   enrolledAt: '2026-12-02T10:00:00.000Z',
   pendingUpdate: null,
@@ -72,7 +70,6 @@ const OFFICE: EnrolledApp = {
   },
   handles: { 'drive.item': { open: ['document', 'spreadsheet'] } },
   listed: false,
-  assistant: null,
   providers: {},
   iconUrl: 'https://office.example.com/.well-known/ismou/icon.svg',
   enrolledAt: '2026-12-02T10:00:00.000Z',
@@ -280,7 +277,6 @@ describe('AppsPage', () => {
         kinds: {},
         handles: {},
         listed: true,
-        assistant: null,
         providers: {},
         receivedAt: '2026-12-03T10:00:00.000Z',
       },
@@ -344,127 +340,6 @@ describe('AppsPage', () => {
     expect(fetchMock.mock.calls.some(([url]) => String(url) === CORE_WEB_API_PATHS.apps)).toBe(
       false,
     );
-  });
-});
-
-describe('AppsPage, assistants', () => {
-  /** An assistant: it reads entities of every type, and every app frames its embed. */
-  const HELPER: EnrolledApp = {
-    ...NOTES,
-    id: 'helper',
-    url: 'https://helper.example.com',
-    name: 'Helper',
-    permissions: ['account:read', '*:read'],
-    assistant: { embed: '/embed' },
-  };
-  const OTHER_HELPER: EnrolledApp = {
-    ...HELPER,
-    id: 'other-helper',
-    url: 'https://other-helper.example.com',
-    name: 'Other helper',
-  };
-
-  it('marks each app offering itself as the assistant, and the one in use', async () => {
-    stubFetch({
-      ...signedIn(READER),
-      [`GET ${CORE_WEB_API_PATHS.apps}`]: () =>
-        Response.json({ apps: [NOTES, HELPER, OTHER_HELPER] }),
-    });
-    renderRoute(CORE_WEB_PATHS.apps);
-
-    await screen.findByRole('link', { name: 'Helper' });
-    expect(screen.getAllByTitle('Offers itself as the assistant in every app')).toHaveLength(2);
-    expect(screen.getByText('Assistant in use')).toBeDefined();
-    expect(screen.getByText('Assistant')).toBeDefined();
-    // A permission on every type reads as one, named on hover.
-    expect(screen.getAllByTitle(/See entities of every type/)).toHaveLength(2);
-  });
-
-  it('says in its details that it offers itself, and which page', async () => {
-    stubFetch({
-      ...signedIn(READER),
-      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [HELPER] }),
-    });
-    renderRoute(CORE_WEB_PATHS.apps);
-
-    fireEvent.contextMenu(await screen.findByRole('link', { name: 'Helper' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'View details' }));
-
-    const details = await screen.findByRole('dialog', { name: 'Application details' });
-    expect(within(details).getByText('Offers itself as the assistant in every app')).toBeDefined();
-    expect(within(details).getByText('/embed')).toBeDefined();
-    const can = within(details).getByRole('region', { name: 'It can' });
-    expect(within(can).getByRole('heading', { name: 'Every type' })).toBeDefined();
-    expect(within(can).getByText('See entities of every type')).toBeDefined();
-  });
-
-  it('shows Ismou’s version first, and updates it once confirmed', async () => {
-    const fetchMock = stubFetch({
-      ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
-      [`GET ${MARKETPLACE_API_PATHS.installations}`]: () => Response.json({ installations: [] }),
-      [`GET ${CORE_UPDATE_API_PATHS.update}`]: () => Response.json(CORE),
-      [`POST ${CORE_UPDATE_API_PATHS.update}`]: () =>
-        Response.json(
-          { ...CORE, update: { state: 'downloading', version: '0.12.0', error: null } },
-          { status: 202 },
-        ),
-    });
-    renderRoute(CORE_WEB_PATHS.apps);
-
-    expect(await screen.findByText('Ismou 0.11.0')).toBeDefined();
-    expect((await screen.findAllByText('Version 0.12.0 is available.')).length).toBeGreaterThan(0);
-    fireEvent.click(await screen.findByRole('button', { name: 'Update to 0.12.0' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Update Ismou to 0.12.0?' });
-    // The plan: what happens to the apps that don't run on the release as they are.
-    expect(within(dialog).getByText('Some apps change with it')).toBeDefined();
-    expect(
-      within(dialog).getByText(
-        'Notes pauses until it releases a version for this Ismou, then installs it by itself.',
-      ),
-    ).toBeDefined();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Update to 0.12.0' }));
-
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(
-          ([url, init]) =>
-            init?.method === 'POST' && String(url).endsWith(CORE_UPDATE_API_PATHS.update),
-        ),
-      ).toBe(true),
-    );
-    expect(await screen.findByText('Downloading version 0.12.0…')).toBeDefined();
-    expect(screen.getByRole('progressbar', { name: 'Progress of the update' })).toBeDefined();
-  });
-
-  it('offers the apps’ updates, even one, and holds Ismou’s while an app updates', async () => {
-    let installation = NOTES_INSTALLATION;
-    const fetchMock = stubFetch({
-      ...signedIn(ADMINISTRATOR),
-      [`GET ${CORE_WEB_API_PATHS.apps}`]: () => Response.json({ apps: [NOTES] }),
-      [`GET ${MARKETPLACE_API_PATHS.installations}`]: () =>
-        Response.json({ installations: [installation] }),
-      [`GET ${CORE_UPDATE_API_PATHS.update}`]: () => Response.json(CORE),
-      'PUT /api/marketplace/installations/notes': () => {
-        installation = { ...NOTES_INSTALLATION, state: 'installing' };
-        return Response.json(installation, { status: 202 });
-      },
-    });
-    renderRoute(CORE_WEB_PATHS.apps);
-
-    expect(await screen.findByText('An update is available')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Update to 1.1.0' })).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Update' }));
-
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(
-          ([url, init]) => init?.method === 'PUT' && String(url).endsWith('/installations/notes'),
-        ),
-      ).toBe(true),
-    );
-    const core = await screen.findByRole('button', { name: 'Update to 0.12.0' });
-    await waitFor(() => expect(core.hasAttribute('disabled')).toBe(true));
   });
 });
 

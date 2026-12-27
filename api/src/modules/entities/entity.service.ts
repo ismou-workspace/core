@@ -107,7 +107,7 @@ export function createEntityService({
     const entity: EntityRef = { ...ref, type: type.id };
     const reach = access.reach(caller, types, type, entity, via);
     const grant = access.grantFor(reach, permission);
-    access.requireOwnerConsent(ref.ownerId, provider, type, permission);
+    access.requireOwnerConsent(ref.ownerId, provider, type, permission, caller);
     return { types, type, permission, provider, entity, reach, grant };
   }
 
@@ -202,7 +202,11 @@ export function createEntityService({
       const lineage = typeLineageOf(types, type);
 
       const calls: ListCall[] = providers
-        .filter(({ app }) => access.ownerAllows(caller.accountId, app.id, scope))
+        .filter(
+          ({ app }) =>
+            access.actsForOwner(caller, caller.accountId) ||
+            access.ownerAllows(caller.accountId, app.id, scope),
+        )
         .map((provider) => ({
           provider,
           ownerId: caller.accountId,
@@ -346,7 +350,7 @@ export function createEntityService({
         }
         query.set(ENTITY_PARAMS.parent, owned.id);
       }
-      access.requireOwnerConsent(ownerId, provider, type, permission);
+      access.requireOwnerConsent(ownerId, provider, type, permission, caller);
 
       const created = await callFor(provider, async () =>
         gateway.json(

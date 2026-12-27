@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Packs the built core for its updates (docs/architecture/core-updates.md of the SDK): its
- * bundle, a `.tar.gz` laid out like the image's `/app` (`dist/server.mjs`, `drizzle/`, `web/`,
+ * bundle, a `.tar.gz` laid out like the image's `/app` (`dist/server.mjs` with Artemis's `dist/prompts` and
+ * `dist/persona.md`, `drizzle/`, `web/`,
  * `version.json`; the image gives the native modules), and its release file (`ismou-core.json`)
  * naming it, with the platform version it speaks (`PLATFORM_VERSION`: which apps run on it). Built already (`pnpm build`).
  *
@@ -39,6 +40,9 @@ try {
   for (const file of ['server.mjs', 'server.mjs.map']) {
     await cp(join(API, 'dist', file), join(staging, 'dist', file));
   }
+  // What Artemis reads beside the bundle: its prompts and its persona.
+  await cp(join(API, 'dist', 'prompts'), join(staging, 'dist', 'prompts'), { recursive: true });
+  await cp(join(API, 'dist', 'persona.md'), join(staging, 'dist', 'persona.md'));
   await cp(join(API, 'drizzle'), join(staging, 'drizzle'), { recursive: true });
   await cp(join(REPOSITORY, 'web', 'dist'), join(staging, 'web'), { recursive: true });
   await writeFile(join(staging, 'version.json'), `${JSON.stringify({ version })}\n`);

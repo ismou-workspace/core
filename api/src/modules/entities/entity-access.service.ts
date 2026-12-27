@@ -21,6 +21,7 @@ import type { Logger } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { AppService } from '../apps/app.service';
+import { ARTEMIS_APP_ID } from '../artemis/platform';
 import type { AppConsentRepository } from '../consents/app-consent.repository';
 import { typeLineageOf } from '../entity-types/entity-type.service';
 import type { TokenSigner } from '../oidc/token-signer.service';
@@ -201,6 +202,13 @@ export function createEntityAccessService({
   }
 
   /**
+   * Artemis acting for the owner: part of the platform, it needs no consent of theirs to reach
+   * their own entities.
+   */
+  const actsForOwner = (caller: EntityCaller | undefined, ownerId: string) =>
+    caller?.appId === ARTEMIS_APP_ID && caller.accountId === ownerId;
+
+  /**
    * The core calls a provider for an owner only while the owner allows it: otherwise its
    * entities there are out of reach, for the owner and every account they are shared with.
    */
@@ -209,7 +217,9 @@ export function createEntityAccessService({
     { app }: TypeProvider,
     type: EntityTypeDefinition,
     permission: string,
+    caller?: EntityCaller,
   ) {
+    if (actsForOwner(caller, ownerId)) return;
     if (!ownerAllows(ownerId, app.id, typePermission(type.id, permission))) {
       throw new HTTPException(409, {
         message: `The owner does not allow ${app.name} to do this (${typePermission(type.id, permission)}).`,
@@ -281,6 +291,7 @@ export function createEntityAccessService({
     providersOf,
     getProvider,
     ownerAllows,
+    actsForOwner,
     requireOwnerConsent,
     reach,
     grantFor,
@@ -346,11 +357,13 @@ export function createEntityAccessService({
         operations: provided.operations,
         available,
         // It stores the caller's own entities: the caller allowed it to list them.
-        consented: ownerAllows(
-          caller.accountId,
-          app.id,
-          typePermission(type.id, permissionFor(type, 'list')),
-        ),
+        consented:
+          actsForOwner(caller, caller.accountId) ||
+          ownerAllows(
+            caller.accountId,
+            app.id,
+            typePermission(type.id, permissionFor(type, 'list')),
+          ),
       };
     },
 

@@ -13,8 +13,6 @@ import {
 } from '@ismou-workspace/ui';
 import { useMessages } from '../../../translations';
 import {
-  AssistantBadge,
-  AssistantOffer,
   EntityTypeList,
   HandlerList,
   KindList,
@@ -25,8 +23,6 @@ import { EnrolledAppIcon } from './enrolled-app-icon';
 
 export interface AppDetailsSheetProps {
   app: EnrolledApp;
-  /** It is the assistant every app shows. */
-  assistantInUse: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -35,7 +31,7 @@ export interface AppDetailsSheetProps {
  * Everything an enrolled app may do: its permissions, its entity types, what it provides, the
  * kinds of entities it supports and what it handles for other apps.
  */
-export function AppDetailsSheet({ app, assistantInUse, open, onOpenChange }: AppDetailsSheetProps) {
+export function AppDetailsSheet({ app, open, onOpenChange }: AppDetailsSheetProps) {
   const messages = useMessages();
   const t = messages.admin.apps.details;
 
@@ -53,10 +49,8 @@ export function AppDetailsSheet({ app, assistantInUse, open, onOpenChange }: App
               {app.url}
             </Text>
             {!app.listed && <Badge variant="subtle">{messages.admin.capabilities.unlisted}</Badge>}
-            {app.assistant && <AssistantBadge inUse={assistantInUse} />}
           </EntityHeader>
           {app.description && <Text>{app.description}</Text>}
-          {app.assistant && <AssistantOffer assistant={app.assistant} />}
           <PermissionList
             id={`app-${app.id}-permissions`}
             title={t.permissions}

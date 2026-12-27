@@ -18,6 +18,7 @@ import { type Context, Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import { ARTEMIS_APP_ID, actsAsArtemis } from '../artemis/platform';
 import { type AccessTokenService, readBearerToken } from '../oidc/access-token.service';
 import type { RequireAccount, RequireAccountEnv } from '../sessions/require-account.middleware';
 import type { EntityService } from './entity.service';
@@ -32,6 +33,8 @@ export interface EntityRoutesOptions {
   entityActionService: EntityActionService;
   requireAccount: RequireAccount;
   accessTokens: Pick<AccessTokenService, 'findAppToken'>;
+  /** What the core's own pages may do with entities, acting as Artemis. */
+  artemisScope: () => readonly string[];
 }
 
 /** Hono environment of the broker: an account's caller, or an app acting as itself. */
@@ -63,18 +66,26 @@ const OPERATION_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const BODYLESS_METHODS = ['GET', 'HEAD'];
 
 /**
- * Consumers are apps' servers, with an account's token (or an entity grant): the core web client
- * uses no entity, and an app acting as itself asks for `server` actions only.
+ * Consumers are apps' servers, with an account's token (or an entity grant), and Artemis: the
+ * core's session, or a device allowed to use it, reaches entities as it does. An app acting as itself asks
+ * for `server` actions only.
  */
-function callerOf(context: Context<EntityRoutesEnv>): EntityCaller {
+function callerOf(
+  context: Context<EntityRoutesEnv>,
+  artemisScope: () => readonly string[],
+): EntityCaller {
   if (context.get('actingApp') !== undefined) {
     throw new HTTPException(403, { message: 'An app acts as itself on server actions only.' });
   }
   const { appId, permissions, entity } = context.get('caller');
+  const accountId = context.get('current').account.id;
+  if (entity === null && actsAsArtemis(appId, permissions)) {
+    return { accountId, appId: ARTEMIS_APP_ID, scope: artemisScope(), entity: null };
+  }
   if (appId === null) {
     throw new HTTPException(403, { message: 'Entities are reached through an app.' });
   }
-  return { accountId: context.get('current').account.id, appId, scope: permissions, entity };
+  return { accountId, appId, scope: permissions, entity };
 }
 
 /** `?via=<type>:<id>`: the shared entity the call goes through. */
@@ -110,6 +121,7 @@ export function createEntityRoutes({
   entityActionService,
   requireAccount,
   accessTokens,
+  artemisScope,
 }: EntityRoutesOptions) {
   const limitBody = limitUploadSize(MAX_ENTITY_BODY_BYTES, 'The request is too large.');
   const requireAccountOrGrant = requireAccount.orEntityGrant();
@@ -126,13 +138,18 @@ export function createEntityRoutes({
   return new Hono<EntityRoutesEnv>()
     .use(`${ENTITIES_PREFIX}*`, requireCaller, async (context, next) => {
       await next();
+      // The core's own pages get what a provider answers on the core's origin: never to run.
+      if (context.req.header('Authorization') === undefined) {
+        context.header('content-security-policy', "default-src 'none'; sandbox");
+        context.header('x-content-type-options', 'nosniff');
+      }
       // Entities belong to accounts: no cache keeps them, unless a provider's answer says so.
       if (!context.res.headers.has('cache-control')) context.header('Cache-Control', 'no-store');
     })
     .get(CORE_API_PATHS.entities, validate('param', TypeParamSchema), async (context) => {
       const { filter, params } = parseEntityListQuery(context.req.query());
       const list = await entityService.list(
-        callerOf(context),
+        callerOf(context, artemisScope),
         context.req.valid('param').type,
         filter,
         params,
@@ -146,7 +163,7 @@ export function createEntityRoutes({
       async (context) => {
         const { type, providerId } = context.req.valid('param');
         const result = await entityService.create(
-          callerOf(context),
+          callerOf(context, artemisScope),
           type,
           providerId,
           context.req.query(ENTITY_PARAMS.parent),
@@ -159,7 +176,7 @@ export function createEntityRoutes({
     .get(CORE_API_PATHS.entity, validate('param', EntityParamsSchema), async (context) => {
       const params = context.req.valid('param');
       const result = await entityService.read(
-        callerOf(context),
+        callerOf(context, artemisScope),
         params.type,
         refOf(params),
         viaOf(context),
@@ -173,7 +190,7 @@ export function createEntityRoutes({
       async (context) => {
         const params = context.req.valid('param');
         const result = await entityService.update(
-          callerOf(context),
+          callerOf(context, artemisScope),
           params.type,
           refOf(params),
           context.req.query(ENTITY_PARAMS.parent),
@@ -185,7 +202,12 @@ export function createEntityRoutes({
     )
     .delete(CORE_API_PATHS.entity, validate('param', EntityParamsSchema), async (context) => {
       const params = context.req.valid('param');
-      await entityService.delete(callerOf(context), params.type, refOf(params), viaOf(context));
+      await entityService.delete(
+        callerOf(context, artemisScope),
+        params.type,
+        refOf(params),
+        viaOf(context),
+      );
       return context.body(null, 204);
     })
     .on(
@@ -199,7 +221,7 @@ export function createEntityRoutes({
         query.delete(ENTITY_PARAMS.via);
         const method = context.req.method;
         return entityService.operation(
-          callerOf(context),
+          callerOf(context, artemisScope),
           params.type,
           refOf(params),
           params.operation,
@@ -223,7 +245,7 @@ export function createEntityRoutes({
         const actingApp = context.get('actingApp');
         const actor: ActionCaller =
           actingApp === undefined
-            ? { kind: 'account', caller: callerOf(context) }
+            ? { kind: 'account', caller: callerOf(context, artemisScope) }
             : { kind: 'provider', appId: actingApp };
         return entityActionService.run(
           actor,
@@ -238,7 +260,7 @@ export function createEntityRoutes({
     .get(CORE_API_PATHS.entityShares, validate('param', EntityParamsSchema), async (context) => {
       const params = context.req.valid('param');
       const sharing = await entitySharingService.list(
-        callerOf(context),
+        callerOf(context, artemisScope),
         params.type,
         refOf(params),
         viaOf(context),
@@ -252,7 +274,7 @@ export function createEntityRoutes({
       async (context) => {
         const params = context.req.valid('param');
         const sharing = await entitySharingService.grant(
-          callerOf(context),
+          callerOf(context, artemisScope),
           params.type,
           refOf(params),
           params.accountId,
@@ -265,7 +287,7 @@ export function createEntityRoutes({
     .delete(CORE_API_PATHS.entityShare, validate('param', ShareParamsSchema), async (context) => {
       const params = context.req.valid('param');
       await entitySharingService.remove(
-        callerOf(context),
+        callerOf(context, artemisScope),
         params.type,
         refOf(params),
         params.accountId,

@@ -4,6 +4,7 @@ import type { Logger } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { RecordActivity } from '../activity/activity-log.service';
 import type { AppRepository } from '../apps/app.repository';
+import { ARTEMIS_APP_ID } from '../artemis/platform';
 import type { AppConsentRepository } from '../consents/app-consent.repository';
 import type { NativeClientRepository, RegisteredNativeClient } from './native-client.repository';
 
@@ -99,6 +100,9 @@ export function createNativeClientService({
      * devices sign in again and accounts allow it again.
      */
     enroll(manifest: NativeClientManifest, enrolledBy: string): EnrolledNativeClient {
+      if (manifest.id === ARTEMIS_APP_ID) {
+        throw new HTTPException(409, { message: 'Artemis is part of the core.' });
+      }
       if (apps.find(manifest.id)) {
         throw new HTTPException(409, { message: `An app is enrolled as ${manifest.id}.` });
       }

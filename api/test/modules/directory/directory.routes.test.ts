@@ -127,6 +127,6 @@ describe('directory', () => {
 
     expect(response.status).toBe(200);
     const { entries } = (await response.json()) as { entries: { kind: string }[] };
-    expect(entries.map((entry) => entry.kind)).toEqual(['account', 'app', 'admin']);
+    expect(entries.map((entry) => entry.kind)).toEqual(['app', 'app', 'account', 'admin']);
   });
 });

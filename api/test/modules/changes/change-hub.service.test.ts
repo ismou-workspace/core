@@ -16,7 +16,7 @@ function client(overrides: Partial<StreamClient> = {}): FakeStream {
     accountId: 'ada',
     appId: 'calendar',
     scope: new Set(['contacts.contact:read']),
-    token: 'token',
+    isValid: async () => true,
     expiresAt: new Date(Date.now() + 600_000),
     chunks: [],
     ended: false,
@@ -32,8 +32,8 @@ function client(overrides: Partial<StreamClient> = {}): FakeStream {
 const events = (stream: FakeStream) =>
   stream.chunks.filter((chunk) => chunk.includes('event:')).map((chunk) => chunk.split('\n')[1]);
 
-function createHub(valid = true) {
-  return createChangeHub({ isTokenValid: async () => valid, logger: createSilentLogger() });
+function createHub() {
+  return createChangeHub({ logger: createSilentLogger() });
 }
 
 afterEach(() => {
@@ -99,9 +99,9 @@ describe('the change hub', () => {
 
   it('closes a stream as its token expires, or once it is revoked', async () => {
     vi.useFakeTimers();
-    const hub = createHub(false);
+    const hub = createHub();
     const expiring = client({ expiresAt: new Date(Date.now() + 1000) });
-    const revoked = client({ accountId: 'grace' });
+    const revoked = client({ accountId: 'grace', isValid: async () => false });
     hub.open(expiring, undefined);
     hub.open(revoked, undefined);
 

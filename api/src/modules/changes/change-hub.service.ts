@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { CHANGE_EVENTS, CHANGE_LIMITS } from '@ismou-workspace/contracts';
 import type { Logger } from '@ismou-workspace/server-kit';
 
-/** How often every open stream's token is checked again (revoked, signed out). */
+/** How often every open stream is checked again (revoked, signed out). */
 const STREAM_CHECK_MS = 30_000;
 
 type ChangeEvent = (typeof CHANGE_EVENTS)[keyof typeof CHANGE_EVENTS];
@@ -17,16 +17,16 @@ export interface NoticeAudience {
   permission?: string;
 }
 
-/** A stream opened by a page, through its app's relay, for an account. */
+/** A stream opened by a page for an account: through its app's relay, or on the core itself. */
 export interface StreamClient {
   accountId: string;
   /** The app whose token opened it. */
   appId: string;
   /** What the token allows the app, as far as the account holds it. */
-  scope: ReadonlySet<string>;
-  /** The access token: checked again while the stream is open. */
-  token: string;
-  /** When the token expires: the stream ends then, and the page opens another. */
+  scope: Pick<ReadonlySet<string>, 'has'>;
+  /** Whether what opened it still holds, checked again while the stream is open. */
+  isValid(): Promise<boolean>;
+  /** The stream ends then, and the page opens another. */
   expiresAt: Date;
   /** Writes to the stream (server-sent events, already formatted). */
   write(chunk: string): void;
@@ -48,8 +48,6 @@ interface OpenStream extends StreamClient {
 }
 
 export interface ChangeHubOptions {
-  /** Whether an access token is still valid (unexpired, never revoked). */
-  isTokenValid(token: string): Promise<boolean>;
   logger: Logger;
   now?: () => number;
 }
@@ -68,7 +66,7 @@ const formatEvent = (id: string, event: string, data: string) =>
  * docs/architecture/live-updates.md in the SDK), in memory: the core is one process. A notice goes
  * at once to every open stream of its audience, and is kept a while for the streams resuming.
  */
-export function createChangeHub({ isTokenValid, logger, now = Date.now }: ChangeHubOptions) {
+export function createChangeHub({ logger, now = Date.now }: ChangeHubOptions) {
   /** This run of the core: an event id of another run can't be resumed. */
   const boot = randomUUID().slice(0, 8);
   const streams = new Set<OpenStream>();
@@ -133,7 +131,7 @@ export function createChangeHub({ isTokenValid, logger, now = Date.now }: Change
   async function checkTokens() {
     for (const stream of [...streams]) {
       try {
-        if (!(await isTokenValid(stream.token))) close(stream);
+        if (!(await stream.isValid())) close(stream);
       } catch (error) {
         logger.warn({ err: error }, 'A stream’s token could not be checked');
       }

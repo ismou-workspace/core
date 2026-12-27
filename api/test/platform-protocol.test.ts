@@ -336,7 +336,7 @@ describe('sign-in and consent', () => {
     const response = await readLauncher();
     expect(response.status).toBe(200);
     const { entries } = (await response.json()) as Launcher;
-    expect(entries.map((entry) => entry.kind)).toEqual(['account', 'app']);
+    expect(entries.map((entry) => entry.kind)).toEqual(['app', 'app', 'account']);
     expect(entries[1]).toMatchObject({
       kind: 'app',
       name: SAMPLE_MANIFEST.name,
