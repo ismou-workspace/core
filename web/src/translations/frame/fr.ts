@@ -1,0 +1,27 @@
+import type { frame as en } from './en';
+
+export const frame: typeof en = {
+  backHome: 'Retour à Ismou',
+  settings: 'Réglages',
+  account: 'Compte',
+  apps: 'Apps',
+  sources: 'Sources',
+  admin: 'Administration',
+  backTo: (app) => `Retour à ${app}`,
+  loading: 'Chargement des réglages…',
+  notFound: 'Page introuvable',
+  notFoundText: 'Elle a peut-être été déplacée ou supprimée.',
+  backToSettings: 'Retour aux réglages',
+  broken: 'Un problème est survenu',
+  brokenText: 'Réessayez. Si cela continue, prévenez votre administrateur.',
+  silent: (app) => `${app} ne répond pas`,
+  silentText: 'Ses réglages reviendront avec elle.',
+  openFirst: (app) => `Ouvrez d'abord ${app}`,
+  openFirstText: "Ses réglages apparaissent dès que vous l'avez utilisée.",
+  open: (app) => `Ouvrir ${app}`,
+  noRight: "Vous n'avez pas accès",
+  noRightText: (right) => `Demandez le droit « ${right} » à un administrateur.`,
+  signedOut: 'Vous êtes déconnecté',
+  signedOutText: 'Connectez-vous pour continuer.',
+  signIn: 'Se connecter',
+};

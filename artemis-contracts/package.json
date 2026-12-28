@@ -1,0 +1,76 @@
+{
+  "name": "@ismou-workspace/artemis-contracts",
+  "version": "1.0.0",
+  "description": "The contracts of Artemis, the assistant of Ismou's core: its API's DTOs, its answer stream (the AI SDK's UI messages), its visual blocks; and its client (./client), shared by the core's web client and the mobile app.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ismou-workspace/contracts": "catalog:",
+    "ai": "catalog:",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@ismou-workspace/app-client": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "react": "catalog:",
+    "use-debounce": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@ismou-workspace/app-client": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "use-debounce": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@ismou-workspace/app-client": "catalog:",
+    "@ismou-workspace/tsconfig": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "use-debounce": "catalog:",
+    "vitest": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ismou-workspace/core.git",
+    "directory": "artemis-contracts"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./client": {
+        "types": "./dist/client/index.d.ts",
+        "default": "./dist/client/index.js"
+      }
+    }
+  }
+}

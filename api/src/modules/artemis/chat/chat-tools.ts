@@ -1,0 +1,154 @@
+import type { Tool } from '@anthropic-ai/sdk/resources/messages';
+import { ReactionInputSchema, TOOL_NAMES } from '@ismou-workspace/artemis-contracts';
+import { z } from 'zod';
+import {
+  ReadSummarySchema,
+  ReadTurnsSchema,
+  SearchSummariesSchema,
+  SearchTurnsSchema,
+} from '../compaction/compaction-tools';
+import { IMAGE_QUALITIES, IMAGE_SIZES, MAX_IMAGE_SOURCES } from '../openai/openai.gateway';
+import { artemisTool } from './artemis-tool';
+import { entityTools } from './entity-tools';
+import { memoryTools } from './memory-tools';
+import { sandboxTools } from './sandbox-tools';
+
+/**
+ * A tool a model is given: Artemis's, one of Melious's hosted tools (`meliousSlug`, which Artemis
+ * runs through Melious's API), or one the model's provider runs itself (`providerRun`).
+ */
+export type ChatTool = Tool & { meliousSlug?: string; providerRun?: boolean };
+
+/** What `generate_image` takes: the model's input is checked against it before it runs. */
+export const GenerateImageInputSchema = z.object({
+  prompt: z
+    .string()
+    .min(1)
+    .max(32_000)
+    .describe(
+      'What to draw, in detail: the subject, the style, the composition, the colours, any text it shows. To edit pictures, the change to make.',
+    ),
+  name: z
+    .string()
+    .min(1)
+    .max(200)
+    .regex(/^[^/\\]+$/, 'A file name, without a folder.')
+    .describe(
+      'The name of the PNG file it is saved as, without spaces (`red-fox.png`). A name already taken gets a number.',
+    ),
+  size: z
+    .enum(IMAGE_SIZES)
+    .default('auto')
+    .describe('Square, landscape or portrait; `auto` lets the model choose from the prompt.'),
+  quality: z
+    .enum(IMAGE_QUALITIES)
+    .default('auto')
+    .describe('Higher takes longer; `low` for a quick draft.'),
+  sources: z
+    .array(z.string().min(1).max(255))
+    .max(MAX_IMAGE_SOURCES)
+    .default([])
+    .describe(
+      'To edit pictures or start from them: the names of files of this conversation (PNG, JPEG or WebP), ones the person attached or earlier generated images.',
+    ),
+});
+
+export type GenerateImageInput = z.output<typeof GenerateImageInputSchema>;
+
+/** What `send_message` takes: one message, shown to the person as it is written. */
+export const SendMessageInputSchema = z.object({
+  text: z
+    .string()
+    .min(1)
+    .max(4000)
+    .describe(
+      'The message, in Markdown: what the person reads in a bubble of its own. Short, like an SMS.',
+    ),
+});
+
+export type SendMessageInput = z.output<typeof SendMessageInputSchema>;
+
+/** What `stay_silent` takes: nothing. */
+export const StaySilentInputSchema = z.object({});
+
+/**
+ * The tools of compacted history, given with each request once the path has a summary. They are
+ * not stored with the conversation: a conversation that never compacted never has them.
+ */
+export function compactionTools(): ChatTool[] {
+  return [
+    artemisTool(
+      TOOL_NAMES.searchSummaries,
+      'Searches the summaries of the earlier turns of this conversation, which were compacted. Returns each summary id, its turns and an excerpt.',
+      SearchSummariesSchema,
+    ),
+    artemisTool(
+      TOOL_NAMES.readSummary,
+      'Reads the full text of a summary by its id, with what its turns did (tool calls and their outcomes).',
+      ReadSummarySchema,
+    ),
+    artemisTool(
+      TOOL_NAMES.searchTurns,
+      'Searches the verbatim text of the compacted turns, for exact wording (an id, a quote, a figure).',
+      SearchTurnsSchema,
+    ),
+    artemisTool(
+      TOOL_NAMES.readTurns,
+      'Reads the verbatim text of compacted turns, by the ids that search_turns gives.',
+      ReadTurnsSchema,
+    ),
+  ];
+}
+
+export interface ChatToolsOptions {
+  /** The assistant draws pictures: OpenAI is set. */
+  images: boolean;
+  /** Each account has a computer of its own: Dormice is set. */
+  sandbox: boolean;
+  /** Artemis says what she is doing as she does it: she may send messages meanwhile. */
+  progress: boolean;
+}
+
+/**
+ * The tools an answer is given: the web's (`WebService.toolsFor`), the person's computer's, the
+ * memory's and Artemis's.
+ */
+export function chatTools(
+  { images, sandbox, progress }: ChatToolsOptions,
+  web: readonly ChatTool[],
+): ChatTool[] {
+  return [
+    ...web,
+    ...(sandbox ? sandboxTools() : []),
+    ...memoryTools(),
+    ...(progress
+      ? [
+          artemisTool(
+            TOOL_NAMES.sendMessage,
+            'Sends a message to the person now, in a bubble of its own, while you keep working: before a long task, or between its steps, say what you are doing. Your final answer is still written as your reply, after the messages you sent.',
+            SendMessageInputSchema,
+          ),
+        ]
+      : []),
+    artemisTool(
+      TOOL_NAMES.react,
+      "Reacts to the person's last message with one emoji, shown under its bubble: a laugh, a thanks, a heart. It is not a message: alone, it is a reply; with your answer, it goes with it.",
+      ReactionInputSchema,
+    ),
+    artemisTool(
+      TOOL_NAMES.staySilent,
+      'Ends your turn without a message. Call it last, after `react` alone when a reaction is all you give, or when there is nothing to say. Once called, your turn is over.',
+      StaySilentInputSchema,
+    ),
+    ...(images
+      ? [
+          artemisTool(
+            TOOL_NAMES.generateImage,
+            "Draws a picture with OpenAI's GPT Image, or edits pictures of this conversation (`sources`), and saves it as a PNG file of the conversation. Drawing takes up to a minute or two. Returns the file's name, to show it as an image.",
+            GenerateImageInputSchema,
+          ),
+        ]
+      : []),
+    ...entityTools({ sandbox }),
+  ];
+}

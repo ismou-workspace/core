@@ -1,0 +1,184 @@
+import type { TurnPage } from '@ismou-workspace/artemis-contracts';
+import type { CardService } from '../cards/card.service';
+import type { ConversationRepository } from '../conversations/conversation.repository';
+import type {
+  MessageRecord,
+  MessageRepository,
+  PersonMessageRecord,
+} from '../conversations/message.repository';
+import type { Attachment, PersonContent } from '../conversations/message-content';
+import { createMessageTree } from '../conversations/message-tree';
+import type { EntityCatalogService } from '../entities/entity-catalog';
+import type { ConversationFileService } from '../files/conversation-file.service';
+import type { MemoryService } from '../memory/memory.service';
+import type { ArtemisPlatform } from '../platform';
+import type { PreferencesService } from '../preferences/preferences.service';
+import type { Sandbox } from '../sandbox/sandbox.service';
+import type { SkillService } from '../skills/skill.service';
+import type { ConversationSetup } from './conversation-setup';
+import { type EntityTypeEntry, entityTypeEntries, pageEntry } from './entity-context';
+import { asText, attachmentModeOf, type LocalMessageFile } from './file-content';
+import { systemContextFor } from './system-context';
+import { mainConversationOf, takeUndone } from './turn-background';
+import type { Job } from './turn-job';
+
+/** A file read from Artemis storage. */
+interface GivenFile extends LocalMessageFile {
+  size: number;
+}
+
+export interface TurnPreparationOptions {
+  messages: Pick<MessageRepository, 'updatePerson' | 'updateAnswer' | 'listByConversation'>;
+  conversations: Pick<ConversationRepository, 'findMain'>;
+  apps: ArtemisPlatform['apps'];
+  preferences: Pick<PreferencesService, 'get'>;
+  files: Pick<ConversationFileService, 'findMany' | 'content' | 'keep' | 'freeName'>;
+  memory: Pick<MemoryService, 'current'>;
+  skills: Pick<SkillService, 'current'>;
+  catalog: Pick<EntityCatalogService, 'current'>;
+  cards: Pick<CardService, 'forAnswer'>;
+}
+
+/**
+ * Whether a message's context is still to be written: it has none yet, or it was written with a
+ * computer and there is none now, or the other way round (an answer written again).
+ */
+export function needsPreparation(content: PersonContent, sandbox: boolean): boolean {
+  if (!content.context) return true;
+  const written = content.sent?.computer;
+  return written !== undefined && written !== sandbox;
+}
+
+/** The person's messages before this one on its path, the nearest first. */
+function earlierPersons(path: readonly MessageRecord[]): PersonMessageRecord[] {
+  return path
+    .slice(0, -1)
+    .flatMap((message) => (message.author === 'person' ? [message] : []))
+    .reverse();
+}
+
+/**
+ * Prepares Artemis-owned attachment references and conversation context once. File bytes stay in
+ * Artemis storage, and reach each request from there (and the person's computer).
+ */
+export function createTurnPreparation({
+  messages,
+  files,
+  memory,
+  skills,
+  catalog,
+  cards,
+  conversations,
+  apps,
+  preferences,
+}: TurnPreparationOptions) {
+  /** The page a message was written from, its things kept under the refs it is told with. */
+  function namedPage(accountId: string, page: TurnPage) {
+    const named = cards.forAnswer(accountId);
+    for (const { type, providerId, ownerId, id, via } of page.context.entities) {
+      named.name({ entity: { type, providerId, ownerId, id }, via });
+    }
+    return pageEntry(page);
+  }
+
+  /** The entity types the person reaches, with what their session grants now. */
+  async function entityTypesOf(job: Job): Promise<EntityTypeEntry[] | 'unavailable'> {
+    const { accountId, session, granted } = job.asker;
+    const known = await catalog.current(accountId, session);
+    if (known === 'unavailable') return known;
+    return entityTypeEntries(known.types, known.providers, granted);
+  }
+
+  return {
+    /**
+     * Writes the file descriptors and context once. The memory, the skills and the entity types are
+     * read at once, while the conversation's setup is still being made.
+     */
+    async prepare(
+      job: Job,
+      setup: Promise<Pick<ConversationSetup, 'secret'>>,
+      computer: Sandbox | undefined,
+      signal: AbortSignal,
+    ): Promise<PersonContent> {
+      const { person, conversation } = job;
+      const path = createMessageTree(messages.listByConversation(conversation.id)).pathTo(
+        person.id,
+      );
+      const previous = earlierPersons(path).find((message) => message.content.sent)?.content.sent;
+      const { accountId } = conversation;
+      // The memory, the skills, the entity types and the setup don't wait for each other.
+      const read = Promise.all([
+        memory.current(accountId, previous?.memory),
+        computer && skills.current(accountId, computer, signal),
+        entityTypesOf(job),
+        setup,
+      ]);
+      // Awaited below, once the attachments are: its failure is heard there.
+      read.catch(() => undefined);
+      const found = new Map(
+        files
+          .findMany(person.content.attachments.map((attachment) => attachment.fileId))
+          .map((file) => [file.id, file]),
+      );
+      const attachments: Attachment[] = [];
+      for (const attachment of person.content.attachments) {
+        const file = found.get(attachment.fileId);
+        if (!file) continue;
+        const readable =
+          attachment.mode !== 'text' || asText(await files.content(file)) !== undefined;
+        attachments.push({ ...attachment, mode: readable ? attachment.mode : 'file' });
+      }
+
+      const [held, known, entityTypes, { secret }] = await read;
+      const { context, sent } = systemContextFor({
+        secret,
+        now: new Date(),
+        user: {
+          name: job.asker.name,
+          email: job.asker.email,
+          administrator: job.asker.administrator,
+        },
+        memory: held,
+        skills: known,
+        entityTypes,
+        page: job.page && namedPage(job.asker.accountId, job.page),
+        previous,
+        style: {
+          length: preferences.get(accountId).responseLength,
+          progress: preferences.get(accountId).showProgress,
+        },
+        apps: apps.listed(accountId),
+        undone: takeUndone(path, messages),
+        mainConversation:
+          person.content.fromMain && !previous
+            ? mainConversationOf(accountId, conversations, messages)
+            : undefined,
+      });
+      const content: PersonContent = { ...person.content, attachments, context, sent };
+      messages.updatePerson(person.id, content);
+      return content;
+    },
+
+    /**
+     * Keeps an entity file in the conversation's local storage for later model turns.
+     */
+    async giveEntityFile(job: Job, file: Omit<GivenFile, 'size'>, _signal: AbortSignal) {
+      const kept = await files.keep({
+        ...file,
+        name: files.freeName(job.conversation.id, file.name),
+        accountId: job.asker.accountId,
+        conversationId: job.conversation.id,
+      });
+      return {
+        name: kept.name,
+        contentType: kept.contentType,
+        size: kept.size,
+        mode: attachmentModeOf(kept),
+        fileId: kept.id,
+        content: file.content,
+      };
+    },
+  };
+}
+
+export type TurnPreparation = ReturnType<typeof createTurnPreparation>;

@@ -1,0 +1,15 @@
+export const bar = {
+  commands: 'Commands',
+  settings: 'Settings',
+  searching: (app: string) => `Searching ${app}…`,
+  failed: (app: string) => `${app} didn’t answer.`,
+  retry: 'Try again',
+  noResults: (text: string) => `No results for “${text}”`,
+  seeAll: (app: string) => `See all in ${app}`,
+  unlock: (app: string) => `Unlock ${app} to search it`,
+  artemisOffline: 'Artemis is offline. Search still works.',
+  offline: 'You’re offline. Search needs a connection.',
+  signedOut: 'Sign in to search and ask Artemis',
+  signIn: 'Sign in',
+  signedIn: 'You’re signed in. You can close this window.',
+};

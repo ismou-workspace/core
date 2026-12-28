@@ -1,0 +1,52 @@
+# Ismou in production: one container, its data in one volume and its backups in another. Put a
+# TLS proxy (Caddy, Traefik, Coolify...) in front of its port. Apps are installed from the app
+# store in Settings: Ismou downloads them into its volume and runs them itself, each at an origin
+# of its own. With a domain name, that is <id>.<the domain>: point *.<the domain> (or each app's
+# name) at the server, and give the proxy its certificate. With an IP address only, each app takes
+# a port of APP_PORTS: uncomment the range below (see README.md).
+#
+#   ISMOU_URL=https://ismou.example.com docker compose -f deploy/docker-compose.yml up -d
+#
+# Mail receives mail on port 2525 of the container: port 25 of the host leads there (it must be
+# free on the host, and open in its firewall). Without Mail, the mapping does nothing.
+#
+# Office edits files with an ONLYOFFICE Document Server: add `--profile office`, with
+# DOCUMENT_SERVER_SECRET (32 characters at least), then give its address and that secret in
+# Office › Settings.
+services:
+  ismou:
+    image: ${ISMOU_IMAGE:-ghcr.io/ismou-workspace/core:0.13.0}
+    build:
+      context: ..
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: ${ISMOU_URL:?Set ISMOU_URL to the public address of Ismou}
+      # Put this volume on another disk than the data: a disk that fails takes both otherwise.
+      BACKUP_FOLDER: /backups
+    ports:
+      - "${ISMOU_PORT:-8080}:8080"
+      - "${ISMOU_SMTP_PORT:-25}:2525"
+      # At an IP address: the apps' ports, published under the same numbers.
+      # - "8100-8149:8100-8149"
+    volumes:
+      - ismou-data:/data
+      - ${ISMOU_BACKUPS:-ismou-backups}:/backups
+
+  documentserver:
+    profiles: [office]
+    image: onlyoffice/documentserver:10.0.0
+    restart: unless-stopped
+    environment:
+      JWT_ENABLED: "true"
+      JWT_SECRET: ${DOCUMENT_SERVER_SECRET:-}
+    ports:
+      - "${DOCUMENT_SERVER_PORT:-8081}:80"
+    volumes:
+      - documentserver-data:/var/www/onlyoffice/Data
+      - documentserver-cache:/var/lib/onlyoffice
+
+volumes:
+  ismou-data:
+  ismou-backups:
+  documentserver-data:
+  documentserver-cache:

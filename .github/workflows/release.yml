@@ -1,0 +1,148 @@
+name: Release
+
+# A version tag (v0.2.0, matching package.json's version) releases the core in two jobs that run
+# side by side: its bundle on a GitHub release, named by ismou-release.json on main, which every
+# running core reads to update itself (seconds), and its image, a whole Ismou
+# (ghcr.io/ismou-workspace/core), which only a new installation needs (minutes). An update never
+# waits for the image.
+on:
+  push:
+    tags: ["v*"]
+  # A tag pushed with GITHUB_TOKEN triggers no workflow: sdk-refresh.yml, which tags a refresh of
+  # the platform's packages that way, calls this one with its tag.
+  workflow_call:
+    inputs:
+      tag:
+        description: The version tag to release (v0.7.1)
+        type: string
+        required: true
+
+env:
+  # The tag released: the one pushed, or the one the calling workflow made.
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      # A SHA-256 repository, which actions/checkout can't fetch: git checks it out itself.
+      - name: Check out
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --quiet --depth 1 origin "refs/tags/$TAG"
+          git checkout --quiet FETCH_HEAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Check the tag names the core's version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$TAG" || { echo "package.json is $version, not $TAG"; exit 1; }
+      # The bundle running cores update to: the same build as the image's, without its native
+      # modules (the image gives them).
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack the core's bundle
+        run: pnpm --filter @ismou-workspace/core-api package ../release --bundle-base "$BASE" --notes "$NOTES"
+        env:
+          BASE: https://github.com/${{ github.repository }}/releases/download/${{ env.TAG }}/
+          NOTES: https://github.com/${{ github.repository }}/releases/tag/${{ env.TAG }}
+      - name: Publish the bundle on a GitHub release
+        run: gh release create "$TAG" release/*.tar.gz --repo "$GITHUB_REPOSITORY" --title "Ismou ${TAG#v}" --generate-notes ${{ contains(env.TAG, '-') && '--prerelease' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Last: once main names it, every core offers it.
+      # A prerelease isn't named: running cores are never offered one (they pull the `next` image).
+      - name: Name the bundle in ismou-release.json on main
+        if: ${{ !contains(env.TAG, '-') }}
+        run: |
+          cp release/ismou-release.json "$RUNNER_TEMP/ismou-release.json"
+          git fetch origin main
+          git checkout main
+          cp "$RUNNER_TEMP/ismou-release.json" ismou-release.json
+          git add ismou-release.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Name the bundle of $TAG"
+          git push origin main
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      # A SHA-256 repository, which actions/checkout can't fetch: git checks it out itself.
+      - name: Check out
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --quiet --depth 1 origin "refs/tags/$TAG"
+          git checkout --quiet FETCH_HEAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Check the tag names the core's version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$TAG" || { echo "package.json is $version, not $TAG"; exit 1; }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          # The checkout above: Docker can't fetch a SHA-256 repository either.
+          context: .
+          push: true
+          # The layers a release shares with the last one (toolchain, fetched packages) come from
+          # the Actions cache.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ env.TAG }}
+            ghcr.io/${{ github.repository }}:${{ contains(env.TAG, '-') && 'next' || 'latest' }}
+
+  # Artemis's contracts, for its other clients (the mobile app): npm trusted publishing, no token.
+  # Its own job, so a release never waits on npm.
+  contracts:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # A SHA-256 repository, which actions/checkout can't fetch: git checks it out itself.
+      - name: Check out
+        run: |
+          git init --quiet --object-format=sha256 .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --quiet --depth 1 origin "refs/tags/$TAG"
+          git checkout --quiet FETCH_HEAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: Publish a version npm doesn't have
+        run: |
+          version=$(node -p "require('./artemis-contracts/package.json').version")
+          if [ -n "$(npm view "@ismou-workspace/artemis-contracts@$version" version 2>/dev/null)" ]; then
+            echo "artemis-contracts@$version is on npm already."
+          else
+            pnpm --filter @ismou-workspace/artemis-contracts build
+            pnpm --filter @ismou-workspace/artemis-contracts exec pnpm pack --pack-destination "$RUNNER_TEMP/contracts"
+            dist_tag=latest
+            case "$version" in *-*) dist_tag=next ;; esac
+            npm publish "$RUNNER_TEMP"/contracts/*.tgz --access public --tag "$dist_tag"
+          fi

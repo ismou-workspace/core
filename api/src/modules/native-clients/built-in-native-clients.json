@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "native",
+    "id": "ismou-mobile",
+    "name": "Ismou for Android",
+    "description": "Ismou on Android: signs your account in for Artemis, Contacts and Pass on this phone.",
+    "permissions": [
+      "account:read",
+      "artemis:use",
+      "contacts.contact:read",
+      "contacts.contact:write"
+    ],
+    "apps": ["pass", "contacts"],
+    "redirectUris": ["net.ismou.workspace:/oauth"]
+  },
+  {
+    "kind": "native",
+    "id": "ismou-pass-browser",
+    "name": "Ismou Pass",
+    "description": "Pass, Ismou's password manager, in Chrome and Firefox: fills in your passwords, codes and passkeys, signed in with your Ismou account.",
+    "permissions": ["account:read"],
+    "apps": ["pass"],
+    "redirectUris": [
+      "https://bkkhmjadciohmapinhnpochajdginfim.chromiumapp.org/oauth",
+      "https://37a100d55660164522fedf379bac51a1c1d2b642.extensions.allizom.org/oauth"
+    ]
+  }
+]
