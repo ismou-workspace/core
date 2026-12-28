@@ -1,0 +1,22 @@
+{
+  "version": "1.0.0",
+  "platform": "1.0.0",
+  "runtime": 1,
+  "notes": "https://github.com/ismou-workspace/core/releases/tag/v1.0.0",
+  "highlights": {
+    "en": [
+      "One design for the whole suite, with a bar that searches every app",
+      "All settings in one place",
+      "Backups and restore"
+    ],
+    "fr": [
+      "Un seul design pour toute la suite, avec une barre qui cherche dans toutes les apps",
+      "Tous les réglages au même endroit",
+      "Sauvegardes et restauration"
+    ]
+  },
+  "bundle": {
+    "url": "https://github.com/ismou-workspace/core/releases/download/v1.0.0/ismou-core-1.0.0.tar.gz",
+    "sha256": "542852abf3600111058117c26df76d3aa9d4cb102fd19b081e65acfe2843a640"
+  }
+}
