@@ -22,8 +22,9 @@ const patch = (browser: TestBrowser, body: unknown) =>
   });
 
 describe('display preferences', () => {
-  it('refuses changes, the endpoint no longer serves', async () => {
-    expect((await patch(ada, {})).status).toBe(400);
+  it('accepts an empty patch, refuses any change', async () => {
+    expect((await patch(ada, {})).status).toBe(200);
+    expect((await patch(ada, { compactRows: true })).status).toBe(400);
     expect((await patch(createTestBrowser(), {})).status).toBe(401);
   });
 });

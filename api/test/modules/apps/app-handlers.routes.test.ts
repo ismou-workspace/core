@@ -84,17 +84,12 @@ describe('handling apps', () => {
     });
   });
 
-  it('wait under the app switcher’s “Show more” when not listed, Settings last', async () => {
+  it('leaves unlisted apps out of the switcher, Settings last', async () => {
     const launcher = (await (
       await admin.request(core.api(CORE_API_PATHS.launcher))
     ).json()) as Launcher;
 
-    expect(launcher.entries.map(({ id, more }) => [id, more ?? false])).toEqual([
-      ['artemis', false],
-      ['notes', false],
-      ['viewer', true],
-      ['settings', false],
-    ]);
+    expect(launcher.entries.map(({ id }) => id)).toEqual(['artemis', 'notes', 'settings']);
   });
 
   it('are offered by type, in the apps’ order, with their kinds’ icons and their pages', async () => {

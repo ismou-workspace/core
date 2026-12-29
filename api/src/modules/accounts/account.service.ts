@@ -290,7 +290,11 @@ export function createAccountService({
     updatePreferences(accountId: string, update: AccountPreferencesUpdate): AccountPreferences {
       getWithPermissions(accountId);
       const { notifications, ...columns } = update;
-      accounts.update(accountId, { ...columns, notificationLevel: notifications });
+      const changes = {
+        ...Object.fromEntries(Object.entries(columns).filter(([, value]) => value !== undefined)),
+        ...(notifications !== undefined && { notificationLevel: notifications }),
+      };
+      if (Object.keys(changes).length > 0) accounts.update(accountId, changes);
       notifyAppsOfUpdate(accountId);
       const preferences = accounts.findPreferences(accountId);
       if (!preferences) throw new HTTPException(404, { message: 'Account not found.' });

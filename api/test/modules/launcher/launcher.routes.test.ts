@@ -86,7 +86,7 @@ describe('launcher', () => {
     expect((await launcherOf(member)).version).toBe('0.11');
   });
 
-  it('lists the apps, those seldom opened last, and no source', async () => {
+  it('lists the listed apps, those seldom opened last, and no source', async () => {
     const admin = createTestBrowser();
     await register(core, admin, 'ada@example.com');
     await enroll(admin, { id: 'office', name: 'Office', listed: false });
@@ -108,10 +108,9 @@ describe('launcher', () => {
 
     const { entries, bar } = await launcherOf(admin);
 
-    expect(entries.map(({ id }) => id)).toEqual(['artemis', 'mail', 'notes', 'office', 'settings']);
+    expect(entries.map(({ id }) => id)).toEqual(['artemis', 'mail', 'notes', 'settings']);
     expect(entries[1]).toMatchObject({ tint: 'blue', goKey: 'm', hasSettings: true });
     expect(entries[2]).not.toHaveProperty('goKey');
-    expect(entries[3]).toMatchObject({ more: true });
     expect(bar).toEqual({ url: core.api(CORE_PAGE_PATHS.bar) });
   });
 

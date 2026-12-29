@@ -3,7 +3,6 @@ import { CORE_SETTINGS_APP_ID, type NativeClientManifest } from '@ismou-workspac
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  act,
   enrollNativeClient,
   listOf,
   pageOf,
@@ -57,17 +56,23 @@ const actionIds = (page: SettingsPage) =>
   );
 
 describe('the apps pages', () => {
-  it('order the apps everywhere, with undo', async () => {
+  it('order the apps everywhere', async () => {
     await enroll('Zebra');
     await enroll('Alpha');
     expect(await titles()).toEqual(['Zebra', 'Alpha']);
 
-    const done = await act(core, admin, 'administration', 'move-up', { of: 'alpha' });
-    const { undo } = (await done.json()) as { undo: { action: string } };
-    expect(await titles()).toEqual(['Alpha', 'Zebra']);
+    const url = core.api(
+      fillPath(CORE_SETTINGS_PATHS.listOrder, {
+        appId: CORE_SETTINGS_APP_ID,
+        scope: 'administration',
+        page: 'apps',
+        list: 'apps',
+      }),
+    );
+    const response = await admin.sendJson(url, { items: ['alpha', 'zebra'] }, 'PUT');
 
-    await act(core, admin, 'administration', undo.action, { of: 'alpha' });
-    expect(await titles()).toEqual(['Zebra', 'Alpha']);
+    expect(response.status).toBe(200);
+    expect(await titles()).toEqual(['Alpha', 'Zebra']);
   });
 
   it('let the switcher be dragged, for everyone', async () => {
@@ -95,7 +100,15 @@ describe('the apps pages', () => {
   it('keep the place of an app enrolled again', async () => {
     await enroll('Zebra');
     await enroll('Alpha');
-    await act(core, admin, 'administration', 'move-up', { of: 'alpha' });
+    const url = core.api(
+      fillPath(CORE_SETTINGS_PATHS.listOrder, {
+        appId: CORE_SETTINGS_APP_ID,
+        scope: 'administration',
+        page: 'apps',
+        list: 'apps',
+      }),
+    );
+    await admin.sendJson(url, { items: ['alpha', 'zebra'] }, 'PUT');
     const alpha = apps[1];
     if (!alpha) throw new Error('No app.');
 
