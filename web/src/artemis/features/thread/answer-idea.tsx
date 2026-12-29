@@ -26,8 +26,9 @@ const same = (before: AnswerIdeaProps, after: AnswerIdeaProps) =>
 
 /** One idea of an answer, drawn again only when it changes. */
 export const AnswerIdea = memo(function AnswerIdea({ part, context, menu }: AnswerIdeaProps) {
-  const drawn = <AnswerPartView part={part} context={context} />;
-  if (!inBubble(part)) return <div className="w-full max-w-115">{drawn}</div>;
+  const bubbled = inBubble(part);
+  const drawn = <AnswerPartView part={part} context={context} flat={bubbled} />;
+  if (!bubbled) return <div className="w-full max-w-115">{drawn}</div>;
   return (
     <Bubble from="her" rich={part.kind === 'block'} actions={menu()}>
       {drawn}

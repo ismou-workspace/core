@@ -1,5 +1,5 @@
 import type { AppRepository } from '@ismou-workspace/core-contracts';
-import { AppIcon, Check, PageState, SignIn } from '@ismou-workspace/ui';
+import { AppIcon, PageState, SignIn, Tick } from '@ismou-workspace/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CORE_WEB_PATHS } from '../../app.paths';
@@ -68,6 +68,7 @@ function AppChoices({ apps }: { apps: Offered[] }) {
       title={t.title}
       sentence={t.sentence}
       action={t.action}
+      step={3}
       onSubmit={() => {
         // Not waited for: a failure shows on the Apps card.
         for (const app of apps) {
@@ -76,30 +77,25 @@ function AppChoices({ apps }: { apps: Offered[] }) {
         leave(CORE_WEB_PATHS.home, { kind: 'serverReady' });
       }}
     >
-      <ul>
+      <ul className="flex flex-wrap gap-x-4 gap-y-2">
         {apps.map(({ id, listing }) => (
           <li key={id}>
-            <Check
-              checked={ticked.has(listing.package.id)}
-              onChange={(event) => {
-                const next = new Set(ticked);
-                if (event.target.checked) next.add(listing.package.id);
-                else next.delete(listing.package.id);
-                setTicked(next);
-              }}
-            >
-              <span className="flex items-center gap-3">
-                {listing.iconUrl && <AppIcon src={listing.iconUrl} size={32} />}
-                <span className="min-w-0">
-                  <span className="block font-medium">{listing.package.name}</span>
-                  {listing.package.description && (
-                    <small className="block text-grey text-small">
-                      {listing.package.description}
-                    </small>
-                  )}
-                </span>
+            {/* biome-ignore lint/a11y/noLabelWithoutControl: `Tick` holds the input. */}
+            <label className="relative grid justify-items-center gap-2 rounded-box bg-white px-2 pt-4 pb-3 shadow-rest">
+              <span className="absolute top-2 right-2">
+                <Tick
+                  checked={ticked.has(listing.package.id)}
+                  onChange={(event) => {
+                    const next = new Set(ticked);
+                    if (event.target.checked) next.add(listing.package.id);
+                    else next.delete(listing.package.id);
+                    setTicked(next);
+                  }}
+                />
               </span>
-            </Check>
+              {listing.iconUrl && <AppIcon src={listing.iconUrl} size={56} />}
+              <span className="text-center">{listing.package.name}</span>
+            </label>
           </li>
         ))}
       </ul>

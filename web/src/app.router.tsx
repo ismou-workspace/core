@@ -157,6 +157,8 @@ export const appRoutes: RouteObject[] = [
               ),
             ],
           },
+          // Any other address, signed in: the frame stays, with the bar.
+          page('*', () => import('./shared/pages/page-not-found.page'), 'PageNotFoundPage'),
         ],
       },
     ],

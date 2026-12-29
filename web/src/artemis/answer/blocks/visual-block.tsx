@@ -20,10 +20,11 @@ import { type Fence, fenceOf } from './fence';
 import { ImagesBlock } from './images-block';
 import { ProductsBlock } from './products-block';
 
-function chart(block: TrendChartBlock) {
+function chart(block: TrendChartBlock, flat: boolean) {
   const rising = block.trend === 'up';
   return (
     <ChartAnswer
+      flat={flat}
       label={block.label}
       value={block.value}
       {...(block.delta && {
@@ -48,6 +49,7 @@ function drawn<Schema extends z.ZodType>(
   { body, language }: Fence,
   schema: Schema,
   render: (block: z.output<Schema>) => React.ReactNode,
+  flat: boolean,
 ) {
   try {
     const parsed = schema.safeParse(JSON.parse(body));
@@ -55,7 +57,7 @@ function drawn<Schema extends z.ZodType>(
   } catch {
     // Not JSON: shown as written.
   }
-  return <CodeAnswer code={body} language={language} />;
+  return <CodeAnswer code={body} language={language} flat={flat} />;
 }
 
 /** A node's `@{ … }` metadata, strings included. */
@@ -74,15 +76,24 @@ export function safeDiagram(source: string): string {
 
 /**
  * A block the model wrote for the client to draw: waiting from its opening fence until it is
- * whole (`complete`). Choices are drawn under the answer, not here.
+ * whole (`complete`). Choices are drawn under the answer, not here. `flat`: it stands in a bubble,
+ * which is its surface.
  */
-export function VisualBlock({ markdown, complete }: { markdown: string; complete: boolean }) {
+export function VisualBlock({
+  markdown,
+  complete,
+  flat = false,
+}: {
+  markdown: string;
+  complete: boolean;
+  flat?: boolean;
+}) {
   const t = useAnswerMessages();
   const fence = fenceOf(markdown);
   const { language } = fence;
   if (language === VISUAL_LANGUAGES.choices) return null;
   if (language === VISUAL_LANGUAGES.diagram) {
-    return <DiagramAnswer source={safeDiagram(fence.body)} pending={!complete} />;
+    return <DiagramAnswer source={safeDiagram(fence.body)} pending={!complete} flat={flat} />;
   }
   if (!complete) {
     const images = language === VISUAL_LANGUAGES.images || language === VISUAL_LANGUAGES.products;
@@ -90,24 +101,34 @@ export function VisualBlock({ markdown, complete }: { markdown: string; complete
   }
   switch (language) {
     case VISUAL_LANGUAGES.images:
-      return drawn(fence, ImageGroupBlockSchema, (block) => <ImagesBlock block={block} />);
+      return drawn(fence, ImageGroupBlockSchema, (block) => <ImagesBlock block={block} />, flat);
     case VISUAL_LANGUAGES.products:
-      return drawn(fence, ProductGroupBlockSchema, (block) => <ProductsBlock block={block} />);
+      return drawn(
+        fence,
+        ProductGroupBlockSchema,
+        (block) => <ProductsBlock block={block} />,
+        flat,
+      );
     case VISUAL_LANGUAGES.specs:
-      return drawn(fence, SpecSheetBlockSchema, (block) => (
-        <FactCard
-          title={block.title}
-          {...(block.subtitle && { detail: block.subtitle })}
-          facts={block.rows.map(({ label, value, emphasis }) => ({
-            label,
-            value,
-            strong: emphasis ?? false,
-          }))}
-        />
-      ));
+      return drawn(
+        fence,
+        SpecSheetBlockSchema,
+        (block) => (
+          <FactCard
+            title={block.title}
+            {...(block.subtitle && { detail: block.subtitle })}
+            facts={block.rows.map(({ label, value, emphasis }) => ({
+              label,
+              value,
+              strong: emphasis ?? false,
+            }))}
+          />
+        ),
+        flat,
+      );
     case VISUAL_LANGUAGES.chart:
-      return drawn(fence, TrendChartBlockSchema, chart);
+      return drawn(fence, TrendChartBlockSchema, (block) => chart(block, flat), flat);
     default:
-      return <CodeAnswer code={fence.body} language={language} />;
+      return <CodeAnswer code={fence.body} language={language} flat={flat} />;
   }
 }

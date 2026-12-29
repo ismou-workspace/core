@@ -24,8 +24,8 @@ const created = (current = MEMBER) => ({
 /** Signed out until an account is created, then as the pages after it find it. */
 const afterwards = (current = MEMBER) => ({ ...signedIn(current), ...SIGNED_OUT });
 
-function fill(password = 'correct horse battery') {
-  type('Name', 'Alan Turing');
+function fill(password = 'correct horse battery', name = 'Name') {
+  type(name, 'Alan Turing');
   type('Email', 'alan@example.com');
   type('Password', password);
 }
@@ -39,7 +39,9 @@ describe('RegisterPage', () => {
       screen.getByText('Create the first account. It will be the administrator of this server.'),
     ).toBeDefined();
 
-    fill();
+    // The first step's first field is the first name, and its bar shows the first of three steps.
+    expect(screen.getByRole('img', { name: 'Step 1 of 3' })).toBeDefined();
+    fill('correct horse battery', 'First name');
     press('Continue');
 
     await waitFor(() => expect(router.state.location.pathname).toBe(CORE_WEB_PATHS.setupArtemis));
@@ -122,7 +124,7 @@ describe('RegisterPage', () => {
       screen.getByText('Ask an administrator of this server for an invitation link.'),
     ).toBeDefined();
 
-    press('I already have an account');
+    press('Sign in');
 
     await waitFor(() => expect(router.state.location.pathname).toBe(CORE_WEB_PATHS.signIn));
   });

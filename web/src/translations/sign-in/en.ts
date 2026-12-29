@@ -14,6 +14,7 @@ export const signIn = {
   busy: 'One moment…',
   capsLock: 'Caps Lock is on',
   name: 'Name',
+  firstName: 'First name',
   email: 'Email',
   password: 'Password',
   signIn: {

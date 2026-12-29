@@ -49,8 +49,8 @@ describe('the routes', () => {
     expect(await pageOf(addressOf(CORE_WEB_PATHS[key as keyof typeof PAGES]))).toBe(page);
   });
 
-  it('keeps the bar out of the client', () => {
-    expect(matchRoutes(appRoutes, CORE_WEB_PATHS.bar)).toBeNull();
+  it('keeps the bar out of the client: only the not-found page takes its address', () => {
+    expect(matchRoutes(appRoutes, CORE_WEB_PATHS.bar)?.at(-1)?.route.path).toBe('*');
   });
 });
 

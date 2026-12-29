@@ -78,12 +78,7 @@ export function SignInPage() {
       }}
       footer={
         <div className="grid justify-items-center gap-2">
-          <Button
-            variant="bare"
-            size="small"
-            aria-expanded={forgot}
-            onClick={() => setForgot(true)}
-          >
+          <Button variant="bare" aria-expanded={forgot} onClick={() => setForgot(true)}>
             {t.signIn.forgot}
           </Button>
           {forgot && <p className="text-grey text-small">{t.signIn.forgotAnswer}</p>}

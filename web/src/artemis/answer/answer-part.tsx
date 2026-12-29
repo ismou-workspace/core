@@ -1,7 +1,7 @@
 import type { ConversationFile, EntityCardData, Source } from '@ismou-workspace/artemis-contracts';
 import type { AnswerPart } from '@ismou-workspace/artemis-contracts/client';
 import { fileContentUrl } from '@ismou-workspace/artemis-contracts/client';
-import { ImageAnswer, RichText, TableAnswer } from '@ismou-workspace/ui/rich';
+import { CodeAnswer, ImageAnswer, RichText, TableAnswer } from '@ismou-workspace/ui/rich';
 import { fileReferencesOf, linkedFile, prepareMarkdown } from './answer-markdown';
 import { fenceOf } from './blocks/fence';
 import { VisualBlock } from './blocks/visual-block';
@@ -19,8 +19,19 @@ export interface AnswerContext {
 
 const PICTURE = /^!\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)\)$/;
 
-/** One idea of an answer: a paragraph, cards, or a block. */
-export function AnswerPartView({ part, context }: { part: AnswerPart; context: AnswerContext }) {
+/**
+ * One idea of an answer: a paragraph, cards, or a block. `flat`: the idea stands in a bubble, which
+ * is its surface, so a table, a chart, a diagram or code draws none of its own.
+ */
+export function AnswerPartView({
+  part,
+  context,
+  flat = false,
+}: {
+  part: AnswerPart;
+  context: AnswerContext;
+  flat?: boolean;
+}) {
   const { running, sources, files, cards, onNavigate } = context;
   if (part.kind === 'cards') {
     const drawn = part.cards.flatMap(({ data }) => (data ? [data] : []));
@@ -56,14 +67,20 @@ export function AnswerPartView({ part, context }: { part: AnswerPart; context: A
     // A fence the answer stopped in the middle of is dropped.
     if (part.block !== 'table' && !running && !fenceOf(part.markdown).closed) return null;
     if (part.block === 'visual' || part.block === 'card') {
-      return <VisualBlock markdown={part.markdown} complete={part.complete} />;
+      return <VisualBlock markdown={part.markdown} complete={part.complete} flat={flat} />;
+    }
+    // A code block is its own fence: its body is code, not Markdown to rewrite.
+    if (part.block === 'code') {
+      const fence = fenceOf(part.markdown);
+      return <CodeAnswer code={fence.body} language={fence.language || undefined} flat={flat} />;
     }
   }
   const references = part.kind === 'text' ? fileReferencesOf(part.markdown, files) : undefined;
   if (references) return <FileRows files={references} />;
   const shown = prepareMarkdown(part.markdown, { sources, files, cards });
   const text = <RichText sources={shown.sources}>{shown.markdown}</RichText>;
-  if (part.kind === 'block' && part.block === 'table') return <TableAnswer>{text}</TableAnswer>;
-  // Code draws its own box.
+  if (part.kind === 'block' && part.block === 'table') {
+    return <TableAnswer flat={flat}>{text}</TableAnswer>;
+  }
   return part.kind === 'block' ? text : <div className="max-w-130 min-w-0">{text}</div>;
 }

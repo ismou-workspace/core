@@ -65,6 +65,7 @@ function ProviderForm({ picks }: { picks: SettingsPick[] }) {
       sentence={words.sentence}
       action={save.isPending ? t.busy : words.action}
       busy={save.isPending}
+      step={2}
       onSubmit={() => {
         const empty = fields.some(
           (field) => field.kind !== 'unsupported' && !values[field.id]?.trim(),

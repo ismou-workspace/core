@@ -1,7 +1,7 @@
 import { ApiError } from '@ismou-workspace/app-client';
 import { fillPath } from '@ismou-workspace/contracts';
 import { CORE_INTERACTION_PATHS, type ConsentRequest } from '@ismou-workspace/core-contracts';
-import { AppIcon, Button, PageState, Toasts } from '@ismou-workspace/ui';
+import { AppIcon, Avatar, Button, PageState, SignIn, Toasts } from '@ismou-workspace/ui';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
 import { DeviceMobileIcon } from '@phosphor-icons/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,11 +36,11 @@ export function ConsentPage() {
       return <SilentPage onRetry={() => void request.refetch()} />;
     }
     return (
-      <PageState
-        state="gone"
+      <SignIn
         title={t.expiredTitle}
-        text={t.expiredText}
-        action={{ label: t.back, onAct: () => void navigate(CORE_WEB_PATHS.home) }}
+        sentence={t.expiredText}
+        action={t.back}
+        onSubmit={() => void navigate(CORE_WEB_PATHS.home)}
       />
     );
   }
@@ -116,7 +116,14 @@ function ConsentForm({ uid, request }: { uid: string; request: ConsentRequest })
             </section>
           ))}
         </div>
-        <p className="text-grey text-small">
+        <p className="flex items-center justify-center gap-2 text-grey text-small">
+          <Avatar
+            name={account.name}
+            {...(account.avatar.kind === 'file'
+              ? { photo: account.avatar.url }
+              : { seed: account.avatar.seed })}
+            size={32}
+          />
           {t.signedInAs(account.name)}
           {' · '}
           <Button variant="bare" size="small" onClick={() => another.mutate()}>

@@ -1,25 +1,26 @@
 import { PageState } from '@ismou-workspace/ui';
-import { isRouteErrorResponse, useNavigate, useRouteError } from 'react-router';
-import { CORE_WEB_PATHS } from '../../app.paths';
-import { useMessages } from '../../translations';
+import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { CoreLocale } from '../session/core-locale-route';
+import { useGoBack } from './use-go-back';
 
 const NOT_FOUND = 404;
 
 function CoreRouteError() {
-  const t = useMessages().frame;
   const error = useRouteError();
-  const navigate = useNavigate();
-  const notFound = isRouteErrorResponse(error) && error.status === NOT_FOUND;
+  const goBack = useGoBack();
+  if (isRouteErrorResponse(error) && error.status === NOT_FOUND) {
+    return <PageState state="pageNotFound" action={{ onAct: goBack }} />;
+  }
   return (
     <PageState
-      state={notFound ? 'notFound' : 'broken'}
-      action={{ label: t.backHome, onAct: () => void navigate(CORE_WEB_PATHS.home) }}
+      state="broken"
+      action={{ onAct: () => window.location.reload() }}
+      secondary={{ onAct: goBack }}
     />
   );
 }
 
-/** Unknown addresses and unexpected rendering errors, on any page of the core. */
+/** Unknown addresses and unexpected rendering errors, on the pages outside the signed-in frame. */
 export function ErrorPage() {
   return (
     <CoreLocale>

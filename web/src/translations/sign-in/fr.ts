@@ -16,6 +16,7 @@ export const signIn: typeof en = {
   busy: 'Un instant…',
   capsLock: 'Verr. Maj est activé',
   name: 'Nom',
+  firstName: 'Prénom',
   email: 'Adresse e-mail',
   password: 'Mot de passe',
   signIn: {

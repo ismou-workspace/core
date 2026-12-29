@@ -52,7 +52,7 @@ export function RegisterPage() {
       <SignIn
         title={words.title}
         sentence={words.sentence}
-        action={t.register.haveAccount}
+        action={t.signIn.action}
         onSubmit={() => void navigate(withReturnTo(CORE_WEB_PATHS.signIn, returnTo))}
       />
     );
@@ -118,6 +118,7 @@ function RegisterForm({ mode, invitation, token, returnTo, onCreating }: Registe
       sentence={words.sentence}
       action={create.isPending ? t.busy : words.action}
       busy={create.isPending}
+      {...(mode === 'setup' && { step: 1 as const })}
       onSubmit={() => {
         const found = {
           name: check.name(name),
@@ -140,7 +141,7 @@ function RegisterForm({ mode, invitation, token, returnTo, onCreating }: Registe
       }
     >
       <Field
-        label={t.name}
+        label={mode === 'setup' ? t.firstName : t.name}
         autoComplete="name"
         value={name}
         onChange={(event) => setName(event.target.value)}
