@@ -67,10 +67,41 @@ const called = (fetch: ReturnType<typeof stubFetch>, method: string) =>
 const pick = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
 
 describe('the account page', () => {
-  it('heads the settings with who is signed in', async () => {
+  it('heads the settings with who is signed in, name and email shown once', async () => {
     show();
-    expect(await screen.findByRole('heading', { name: MEMBER.account.name })).toBeDefined();
-    expect(screen.getByText(MEMBER.account.email)).toBeDefined();
+    expect(await screen.findByText(MEMBER.account.name)).toBeDefined();
+    expect(screen.getAllByText(MEMBER.account.name)).toHaveLength(1);
+    expect(screen.getAllByText(MEMBER.account.email)).toHaveLength(1);
+  });
+
+  it('saves a name edited where it is shown', async () => {
+    const saved = vi.fn();
+    show({
+      [`PATCH ${CORE_WEB_API_PATHS.currentAccount}`]: (request) => {
+        saved(sent(request));
+        return json({ ...MEMBER, account: { ...MEMBER.account, name: 'Ada King' } });
+      },
+    });
+    fireEvent.click(await screen.findByText(MEMBER.account.name));
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    fireEvent.change(input, { target: { value: 'Ada King' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => expect(saved).toHaveBeenCalledWith({ name: 'Ada King' }));
+    expect(await screen.findByText('Ada King')).toBeDefined();
+  });
+
+  it('says under the email field that another account uses it', async () => {
+    show({
+      [`PATCH ${CORE_WEB_API_PATHS.currentAccount}`]: () =>
+        json({ error: { message: 'An account already uses this email.' } }, { status: 409 }),
+    });
+    fireEvent.click(await screen.findByText(MEMBER.account.email));
+    const input = screen.getByRole('textbox', { name: 'Email' });
+    fireEvent.change(input, { target: { value: 'grace@example.com' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(await screen.findByText('Another account uses this address')).toBeDefined();
   });
 
   it('uploads a photo, draws another face and takes the photo away', async () => {

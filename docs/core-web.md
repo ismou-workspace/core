@@ -25,7 +25,7 @@ Both are built with `base: '/'`. `public/push/worker.js` is the push worker, ser
 | Address                                                                              | Page                                                                                     |
 | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `/`, `/conversations/new`, `/conversations/:conversationId`                          | Artemis: the main conversation, a side one (`?message=` opens at a message)              |
-| `/settings`, `/settings/account/:page`                                               | The account: its photo, then Ismou's own settings (profile, preferences, security, data) |
+| `/settings`, `/settings/account/:page`                                               | The account: its photo, name and email (a click changes each), then Ismou's own settings (preferences, security, data) |
 | `/settings/apps`, `…/:appId`, `…/:appId/:page`                                       | A card per app with settings of the account's own, then that app's pages                 |
 | `/settings/sources`, `…/storage`, `…/:appId`, `…/:appId/:page`                       | What this server and the linked services hold; storage; a source's pages                 |
 | `/settings/admin`                                                                    | A card per thing this account may look after                                             |

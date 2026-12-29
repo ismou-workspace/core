@@ -60,6 +60,25 @@ describe('Artemis’s settings of a person', () => {
     }
   });
 
+  it('draws each topic with its tile, and titles the abilities group "Abilities"', async () => {
+    const { page, act } = setup();
+    await act('add-topic', { title: 'My work', content: 'Teaches maths.' });
+    const main = await page('main');
+    const tiles = Object.fromEntries(itemsOf(main, 'memory').map(({ id, media }) => [id, media]));
+
+    expect(tiles['persona.md']).toEqual({ icon: 'smiley' });
+    expect(tiles['my-work.md']).toEqual({ icon: 'file-text' });
+    expect(
+      main.blocks.find((block) => block.block === 'list' && block.id === 'abilities'),
+    ).toMatchObject({
+      title: 'Abilities',
+    });
+    expect(itemsOf(main, 'abilities').map(({ media }) => media)).toEqual([
+      { icon: 'puzzle-piece' },
+      { icon: 'hand' },
+    ]);
+  });
+
   it('adds a topic, changes it, forgets it and brings it back', async () => {
     const { page, act, save } = setup();
     await act('add-topic', { title: 'My work', content: 'Teaches maths.' });

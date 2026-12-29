@@ -1,4 +1,11 @@
 export const account = {
+  name: 'Name',
+  nameHint: 'Shown to other people',
+  email: 'Email',
+  emailHint: 'Also used to sign in',
+  enterName: 'Enter a name',
+  enterEmail: 'Enter a valid email address',
+  emailTaken: 'Another account uses this address',
   changePhoto: 'Change photo',
   photoTitle: 'Your photo',
   badPhoto: "This file isn't a photo we can use.",

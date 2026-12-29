@@ -90,6 +90,13 @@ export function topicFileOf(title: string, taken: readonly string[]): string {
   return file;
 }
 
+/** A topic's tile: her personality, what she knows of you, any other topic. */
+function topicIconOf(file: string): string {
+  if (file === MEMORY_PERSONA_FILE) return 'smiley';
+  if (file === MEMORY_PROFILE_FILE) return 'user';
+  return 'file-text';
+}
+
 const excerptOf = (content: string) =>
   [
     ...content
@@ -157,6 +164,7 @@ export function accountPages(
             ({ name: file, title, content }): SettingsListItem => ({
               id: file,
               title,
+              media: { icon: topicIconOf(file) },
               ...(excerptOf(content) && { description: excerptOf(content) }),
               to: { page: 'topic', of: file },
             }),
@@ -206,12 +214,13 @@ export function accountPages(
         },
         {
           block: 'list',
-          id: 'more',
-          title: words.more,
+          id: 'abilities',
+          title: words.abilities,
           items: [
             {
               id: 'skills',
               title: words.skills,
+              media: { icon: 'puzzle-piece' },
               description: listed.length
                 ? words.skillsOn(listed.filter(({ enabled }) => enabled).length, listed.length)
                 : words.skillsText,
@@ -220,6 +229,7 @@ export function accountPages(
             {
               id: 'permissions',
               title: words.permissions,
+              media: { icon: 'hand' },
               description: words.permissionsText,
               to: { page: 'permissions' },
             },

@@ -1,10 +1,6 @@
 import type { SettingsCall, SettingsDefinition } from '@ismou-workspace/app-server';
 import type { Locale, SettingsPage } from '@ismou-workspace/contracts';
-import {
-  AccountUpdateSchema,
-  CORE_WEB_API_PATHS,
-  PASSWORD_MIN_LENGTH,
-} from '@ismou-workspace/core-contracts';
+import { CORE_WEB_API_PATHS, PASSWORD_MIN_LENGTH } from '@ismou-workspace/core-contracts';
 import { FieldError } from '@ismou-workspace/server-kit';
 import { HTTPException } from 'hono/http-exception';
 import type { AccountService } from '../../accounts/account.service';
@@ -16,11 +12,9 @@ import { type Asking, ago } from './settings-kit';
 export interface AccountPageOptions {
   accountService: Pick<
     AccountService,
-    | 'getWithPermissions'
     | 'findPreferences'
     | 'findPasswordChangedAt'
     | 'isLastGuardian'
-    | 'updateProfile'
     | 'updatePreferences'
     | 'changePassword'
     | 'delete'
@@ -33,14 +27,6 @@ export interface AccountPageOptions {
 const WORDS = {
   en: {
     title: 'Account',
-    profile: 'Profile',
-    name: 'Name',
-    nameHint: 'Shown to other people',
-    email: 'Email',
-    emailHint: 'Also used to sign in',
-    enterName: 'Enter a name',
-    enterEmail: 'Enter a valid email address',
-    emailTaken: 'Another account uses this address',
     preferences: 'Preferences',
     language: 'Language',
     languageHint: 'Artemis uses it too',
@@ -84,14 +70,6 @@ const WORDS = {
   },
   fr: {
     title: 'Compte',
-    profile: 'Profil',
-    name: 'Nom',
-    nameHint: 'Visible par les autres',
-    email: 'Adresse e-mail',
-    emailHint: 'Sert aussi à vous connecter',
-    enterName: 'Saisissez un nom',
-    enterEmail: 'Saisissez une adresse valide',
-    emailTaken: 'Un autre compte utilise cette adresse',
     preferences: 'Préférences',
     language: 'Langue',
     languageHint: "Artemis l'utilise aussi",
@@ -144,35 +122,12 @@ export function accountPage(
 
   function page({ locale }: SettingsCall): SettingsPage {
     const words = WORDS[locale];
-    const { account } = accountService.getWithPermissions(id);
     const preferences = accountService.findPreferences(id);
     const changedAt = accountService.findPasswordChangedAt(id);
     const guardian = accountService.isLastGuardian(id, []);
     return {
       title: words.title,
       blocks: [
-        {
-          block: 'section',
-          title: words.profile,
-          fields: [
-            {
-              kind: 'text',
-              id: 'name',
-              label: words.name,
-              hint: words.nameHint,
-              value: account.name,
-              maxLength: 120,
-            },
-            {
-              kind: 'text',
-              id: 'email',
-              label: words.email,
-              hint: words.emailHint,
-              value: account.email,
-              format: 'email',
-            },
-          ],
-        },
         {
           block: 'section',
           title: words.preferences,
@@ -224,7 +179,7 @@ export function accountPage(
             {
               id: 'change-password',
               label: words.changePassword,
-              icon: 'key',
+              icon: 'lock-simple',
               form: {
                 title: words.changePassword,
                 text: words.changePasswordText,
@@ -274,12 +229,11 @@ export function accountPage(
           title: words.data,
           note: [...exceptions(locale), words.signOutNote].join(' '),
           actions: [
-            { id: 'export', label: words.exportData, icon: 'download-simple' },
-            { id: 'sign-out', label: words.signOut, icon: 'sign-out' },
+            { id: 'export', label: words.exportData },
+            { id: 'sign-out', label: words.signOut },
             {
               id: 'delete-account',
               label: words.deleteAccount,
-              icon: 'trash',
               tone: 'danger',
               ...(guardian && { disabled: words.lastGuardian }),
               confirm: {
@@ -304,22 +258,6 @@ export function accountPage(
     return [WORDS[locale].separately(new Intl.ListFormat(locale).format(apps))];
   }
 
-  function updateProfile(locale: Locale, field: 'name' | 'email', value: unknown) {
-    const words = WORDS[locale];
-    const update = AccountUpdateSchema.safeParse({ [field]: value });
-    if (!update.success) {
-      throw new FieldError({ [field]: field === 'name' ? words.enterName : words.enterEmail });
-    }
-    try {
-      accountService.updateProfile(id, update.data);
-    } catch (error) {
-      if (error instanceof HTTPException && error.status === 409) {
-        throw new FieldError({ email: words.emailTaken });
-      }
-      throw error;
-    }
-  }
-
   const prefer = (update: Parameters<typeof accountService.updatePreferences>[1]) => {
     accountService.updatePreferences(id, update);
   };
@@ -329,8 +267,6 @@ export function accountPage(
       const words = WORDS[locale];
       return (
         [
-          [words.name, 'name'],
-          [words.email, 'email'],
           [words.language, 'locale'],
           [words.notifications, 'notifications'],
           [words.compactRows, 'compact-rows'],
@@ -345,8 +281,6 @@ export function accountPage(
     page: {
       page,
       fields: {
-        name: ({ locale, value }) => updateProfile(locale, 'name', value),
-        email: ({ locale, value }) => updateProfile(locale, 'email', value),
         locale: ({ value }) => prefer({ locale: value as Locale }),
         notifications: ({ value }) =>
           prefer({ notifications: value as 'important' | 'all' | 'none' }),

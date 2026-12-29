@@ -63,6 +63,7 @@ export function ActionRow({ action }: { action: SettingsAction }) {
   return (
     <SettingRow
       title={action.label}
+      {...(action.icon && { media: { icon: action.icon } })}
       {...(action.disabled !== undefined && { detail: action.disabled })}
       {...(leaves(action) && {
         end: <ArrowSquareOutIcon aria-label={t.leaves} className="size-4" />,

@@ -28,6 +28,21 @@ const type = (label: string, value: string) =>
 const submit = (name: string) => fireEvent.click(within(dialog()).getByRole('button', { name }));
 
 describe('actions', () => {
+  it('draws an action with an icon on a tile, one without none', async () => {
+    showSettings(
+      actions(
+        { id: 'change-password', label: 'Change password', icon: 'lock-simple' },
+        { id: 'sign-out', label: 'Sign out' },
+      ),
+    );
+
+    const tile = 'span[data-free-corners]';
+    expect(
+      (await screen.findByRole('button', { name: 'Change password' })).querySelector(tile),
+    ).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign out' }).querySelector(tile)).toBeNull();
+  });
+
   it('chains form, confirmation and password, then sends it all', async () => {
     const bodies: unknown[] = [];
     let tries = 0;

@@ -1,6 +1,13 @@
 import type { account as en } from './en';
 
 export const account: typeof en = {
+  name: 'Nom',
+  nameHint: 'Visible par les autres',
+  email: 'Adresse e-mail',
+  emailHint: 'Sert aussi à vous connecter',
+  enterName: 'Saisissez un nom',
+  enterEmail: 'Saisissez une adresse valide',
+  emailTaken: 'Un autre compte utilise cette adresse',
   changePhoto: 'Changer la photo',
   photoTitle: 'Votre photo',
   badPhoto: "Ce fichier n'est pas une photo utilisable.",

@@ -52,19 +52,30 @@ describe('the account page', () => {
     );
   });
 
-  it('changes the name and email, refusing another account’s address', async () => {
+  it('changes the name and email from the profile, refusing another account’s address', async () => {
     await register(core, createTestBrowser(), 'grace@example.com');
+    const patch = (body: object) =>
+      browser.sendJson(core.api(CORE_WEB_API_PATHS.currentAccount), body, 'PATCH');
 
-    await save(core, browser, 'account', 'main', { name: ' Ada King ' });
-    await save(core, browser, 'account', 'main', { email: 'Countess@Example.com' });
-    const taken = await save(core, browser, 'account', 'main', { email: 'grace@example.com' });
+    expect((await patch({ name: ' Ada King ' })).status).toBe(200);
+    expect((await patch({ email: 'Countess@Example.com' })).status).toBe(200);
+    const taken = await patch({ email: 'grace@example.com' });
 
-    expect(taken.status).toBe(422);
-    expect(await fieldsError(taken)).toEqual({ email: 'Another account uses this address' });
+    expect(taken.status).toBe(409);
     expect((await current(browser)).current?.account).toMatchObject({
       name: 'Ada King',
       email: 'countess@example.com',
     });
+  });
+
+  it('lists neither name nor email on the page: the profile edits them', async () => {
+    const page = await pageOf(core, browser, 'account', 'main');
+    const fields = page.blocks.flatMap((block) =>
+      block.block === 'section' ? (block.fields ?? []).map((field) => field.id) : [],
+    );
+
+    expect(fields).not.toContain('name');
+    expect(fields).not.toContain('email');
   });
 
   it('keeps preferences, and speaks the language picked', async () => {

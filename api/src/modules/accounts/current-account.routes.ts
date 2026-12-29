@@ -1,6 +1,7 @@
 import { type AccountPreferences, AvatarRegenerationSchema } from '@ismou-workspace/contracts';
 import {
   AccountPreferencesUpdateSchema,
+  AccountUpdateSchema,
   type AccountWithPermissions,
   CORE_WEB_API_PATHS,
 } from '@ismou-workspace/core-contracts';
@@ -24,6 +25,17 @@ export function createCurrentAccountRoutes({
   requirePermissions,
 }: CurrentAccountRoutesOptions) {
   return new Hono()
+    .patch(
+      CORE_WEB_API_PATHS.currentAccount,
+      requirePermissions(),
+      validate('json', AccountUpdateSchema),
+      (context) => {
+        const { account } = context.get('current');
+        const updated = accountService.updateProfile(account.id, context.req.valid('json'));
+        return context.json(updated satisfies AccountWithPermissions);
+      },
+    )
+
     .patch(
       CORE_WEB_API_PATHS.currentAccountPreferences,
       requirePermissions(),
