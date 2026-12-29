@@ -22,19 +22,19 @@ Both are built with `base: '/'`. `public/push/worker.js` is the push worker, ser
 
 `SessionGate` sends anyone signed out to sign-in, coming back afterwards. The sign-in, registration, reset and consent pages are outside it.
 
-| Address                                                                              | Page                                                                                     |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `/`, `/conversations/new`, `/conversations/:conversationId`                          | Artemis: the main conversation, a side one (`?message=` opens at a message)              |
+| Address                                                                              | Page                                                                                                                   |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `/`, `/conversations/new`, `/conversations/:conversationId`                          | Artemis: the main conversation, a side one (`?message=` opens at a message)                                            |
 | `/settings`, `/settings/account/:page`                                               | The account: its photo, name and email (a click changes each), then Ismou's own settings (preferences, security, data) |
-| `/settings/apps`, `…/:appId`, `…/:appId/:page`                                       | A card per app with settings of the account's own, then that app's pages                 |
-| `/settings/sources`, `…/storage`, `…/:appId`, `…/:appId/:page`                       | What this server and the linked services hold; storage; a source's pages                 |
-| `/settings/admin`                                                                    | A card per thing this account may look after                                             |
-| `/settings/admin/people`, `…/backup`, `…/services/:appId`, `…/services/:appId/:page` | People, backups, an app's server settings                                                |
-| `/settings/admin/apps`, `…/apps/:appId`                                              | The apps (`?enroll=<app url>` adds one), and one app (`?review`: its pending update)     |
-| `/settings/admin/store`                                                              | The repositories' apps                                                                   |
-| `/settings/admin/ismou`                                                              | Ismou's version and updates                                                              |
-| `/settings/admin/activity`                                                           | The activity log                                                                         |
-| `/setup/artemis`, `/setup/apps`                                                      | Steps 2 and 3 of setting up, for `admin:apps:write`                                      |
+| `/settings/apps`, `…/:appId`, `…/:appId/:page`                                       | A card per app with settings of the account's own, then that app's pages                                               |
+| `/settings/sources`, `…/storage`, `…/:appId`, `…/:appId/:page`                       | What this server and the linked services hold; storage; a source's pages                                               |
+| `/settings/admin`                                                                    | A card per thing this account may look after                                                                           |
+| `/settings/admin/people`, `…/backup`, `…/services/:appId`, `…/services/:appId/:page` | People, backups, an app's server settings                                                                              |
+| `/settings/admin/apps`, `…/apps/:appId`                                              | The apps (`?enroll=<app url>` adds one), and one app (`?review`: its pending update)                                   |
+| `/settings/admin/store`                                                              | The repositories' apps                                                                                                 |
+| `/settings/admin/ismou`                                                              | Ismou's version and updates                                                                                            |
+| `/settings/admin/activity`                                                           | The activity log                                                                                                       |
+| `/setup/artemis`, `/setup/apps`                                                      | Steps 2 and 3 of setting up, for `admin:apps:write`                                                                    |
 
 Settings' frame (`settings/features/layout`) has four places at the top (Account, Apps, Sources, Admin), the account menu, and the bar at the bottom. A person arriving from an app (`?from=<app id>`) gets "Back to <App>". `Esc` goes up a page unless a dialog or a field has it.
 
