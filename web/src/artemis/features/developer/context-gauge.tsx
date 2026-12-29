@@ -27,11 +27,7 @@ export function ContextUsage({ compaction, onSummaries }: ContextUsageProps) {
 
   return (
     <>
-      <ContextGauge
-        value={percent}
-        paused={status === 'paused'}
-        onPress={() => setOpen(true)}
-      />
+      <ContextGauge value={percent} paused={status === 'paused'} onPress={() => setOpen(true)} />
       {open && (
         <Dialog
           open

@@ -88,11 +88,7 @@ export function createLauncherService({
         .filter((app) => consents.exists(account.id, app.id))
         .flatMap((app) => Object.keys(app.opens));
       return {
-        entries: [
-          artemisEntry,
-          ...entries,
-          settingsEntry,
-        ],
+        entries: [artemisEntry, ...entries, settingsEntry],
         bar: { url: coreEndpoint(CORE_PAGE_PATHS.bar) },
         administers: permissions.some(isAdminPermission),
         version: platform,

@@ -3,10 +3,7 @@ import {
   type Locale,
   SettingsAppListSchema,
 } from '@ismou-workspace/contracts';
-import {
-  BAR_API_PATHS,
-  BarCommandListSchema,
-} from '@ismou-workspace/core-contracts';
+import { BAR_API_PATHS, BarCommandListSchema } from '@ismou-workspace/core-contracts';
 import { fetchJson } from '@ismou-workspace/web-kit';
 
 export function fetchCommands(locale: Locale, signal?: AbortSignal) {

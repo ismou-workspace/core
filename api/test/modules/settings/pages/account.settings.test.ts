@@ -79,11 +79,7 @@ describe('the account page', () => {
   });
 
   it('keeps preferences, and speaks the language picked', async () => {
-    for (const values of [
-      { locale: 'fr' },
-      { notifications: 'all' },
-      { 'reduced-motion': true },
-    ]) {
+    for (const values of [{ locale: 'fr' }, { notifications: 'all' }, { 'reduced-motion': true }]) {
       expect((await save(core, browser, 'account', 'main', values)).status).toBe(200);
     }
 
