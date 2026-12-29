@@ -257,7 +257,7 @@ export function StorePage() {
     return <SettingsState state={{ kind: 'noRight', right: 'admin:apps:read' }} />;
   }
   return (
-    <PageColumn title={t.title}>
+    <PageColumn title={t.title} trail="admin">
       <Store />
     </PageColumn>
   );

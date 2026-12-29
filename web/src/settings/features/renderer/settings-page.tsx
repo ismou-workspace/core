@@ -9,18 +9,18 @@ import {
   type SettingsValue,
 } from '@ismou-workspace/contracts';
 import { CORE_SETTINGS_APP_ID, CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
-import { AppIcon, Button, Notice, usePageTitle } from '@ismou-workspace/ui';
+import { Notice, SettingColumns, usePageTitle } from '@ismou-workspace/ui';
 import { ApiError, navigateToUrl } from '@ismou-workspace/web-kit';
-import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { type ReactNode, useCallback, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useMessages } from '../../../translations';
 import { fetchSettingsOptions, type SettingsTarget } from '../../api/settings.api';
 import { useSettingsApps } from '../../api/use-settings-apps';
+import { type SettingsPlaceId, useSettingsHead } from '../layout/settings-head';
 import { ActionDialog } from './actions/action-dialog';
-import { ActionButtons } from './actions/actions';
+import { ActionRows } from './actions/actions';
 import { useActionFlow } from './actions/use-action-flow';
-import { Blocks } from './blocks/blocks';
+import { PageBlocks } from './blocks/blocks';
 import { type Renderer, RendererContext } from './renderer-context';
 import { parentPath, type SettingsPlace, settingsPath } from './settings-path';
 import { SettingsState, type SettingsStateOf } from './settings-states';
@@ -106,8 +106,11 @@ export function SettingsPageView({
   const app = apps.data?.apps.find((one) => one.id === appId);
   const entry = launcher.data?.entries.find((one) => one.id === appId);
   const name = own ? undefined : (app?.name ?? entry?.name ?? appId);
-  const icon = own ? undefined : (app?.iconUrl ?? entry?.iconUrl);
-  const tint = own ? undefined : (app?.tint ?? entry?.tint ?? undefined);
+  // An app's pages take its light; Ismou's own, and administration's, stay neutral.
+  const tint =
+    own || scope === 'administration' ? undefined : (app?.tint ?? entry?.tint ?? undefined);
+  // The place the page is in: the head's trail.
+  const trail: SettingsPlaceId = scope === 'administration' ? 'admin' : own ? 'account' : place;
 
   const settings = useSettingsPage(target, page, of);
   const { query } = settings;
@@ -216,35 +219,42 @@ export function SettingsPageView({
       ? () => void navigate(parentPath(pathname) ?? pathname)
       : undefined;
 
+  // The head is the layout's: a thing's name, its trail, its back (an item's, else the page above).
+  // A place's own page (Account, or Ismou's settings at its root) has none: the places stay.
+  const topLevel = own && scope === 'account' && page === 'main' && !opened;
+  useSettingsHead(
+    topLevel
+      ? null
+      : {
+          title: title ?? name ?? '',
+          trail,
+          ...(tint && { tint }),
+          ...(up && { back: up }),
+        },
+  );
+
   return (
-    <div
-      {...(tint && { 'data-tint': tint })}
-      className="mx-auto grid w-full max-w-170 grid-cols-1 gap-7"
-    >
-      {name && (
-        <div className="flex items-center gap-3">
-          {icon && <AppIcon src={icon} size={40} />}
-          <b className="font-medium text-subtitle">{name}</b>
-        </div>
-      )}
+    <div className="grid w-full min-w-0 gap-7">
       {state ? (
         <SettingsState state={state} />
       ) : (
         data && (
           <RendererContext.Provider value={renderer}>
-            <div className="flex flex-wrap items-center gap-3">
-              {up && (
-                <Button variant="white" icon={ArrowLeftIcon} onClick={up}>
-                  {t.back}
-                </Button>
-              )}
-              <h1 className={up || name ? 'min-w-0 flex-1 text-title' : 'sr-only'}>{title}</h1>
-              {!opened && data.actions && <ActionButtons actions={data.actions} />}
-            </div>
-            {!opened && data.description && <p className="text-grey">{data.description}</p>}
-            {!online && <Notice tone="warning" title={t.offline} />}
-            {head}
-            <Blocks blocks={blocks} />
+            {(!online || (!opened && data.description) || head) && (
+              <SettingColumns>
+                <div className="grid gap-7">
+                  {!online && <Notice tone="warning" title={t.offline} />}
+                  {!opened && data.description && <p className="text-grey">{data.description}</p>}
+                  {head}
+                </div>
+              </SettingColumns>
+            )}
+            <PageBlocks blocks={blocks} />
+            {!opened && data.actions && (
+              <SettingColumns>
+                <ActionRows actions={data.actions} />
+              </SettingColumns>
+            )}
             {children}
             <ActionDialog actions={actions} />
           </RendererContext.Provider>

@@ -1,5 +1,12 @@
 import type { SettingsAction, SettingsItemRef } from '@ismou-workspace/contracts';
-import { Button, IconButton, Menu, platformIcon, SettingRow } from '@ismou-workspace/ui';
+import {
+  Button,
+  IconButton,
+  Menu,
+  platformIcon,
+  SettingGroup,
+  SettingRow,
+} from '@ismou-workspace/ui';
 import { ArrowSquareOutIcon, DotsThreeIcon } from '@phosphor-icons/react';
 import { useMessages } from '../../../../translations';
 import { useRenderer } from '../renderer-context';
@@ -64,6 +71,17 @@ export function ActionRow({ action }: { action: SettingsAction }) {
       danger={action.tone === 'danger'}
       disabled={offline || action.disabled !== undefined || running === action.id}
     />
+  );
+}
+
+/** A page's actions: a card of rows, the destructive one last. */
+export function ActionRows({ actions }: { actions: readonly SettingsAction[] }) {
+  return (
+    <SettingGroup>
+      {ordered(actions).map((action) => (
+        <ActionRow key={action.id} action={action} />
+      ))}
+    </SettingGroup>
   );
 }
 

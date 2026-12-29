@@ -1,20 +1,19 @@
 import type { SettingsBlock, SettingsListPage } from '@ismou-workspace/contracts';
 import {
   Button,
-  Empty,
   Field,
-  List,
   Reorder,
   Segments,
   Select,
-  Surface,
+  SettingGroup,
+  SettingRow,
 } from '@ismou-workspace/ui';
 import { type InfiniteData, useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useDebounce } from 'use-debounce';
 import { useMessages } from '../../../../translations';
 import { fetchSettingsList } from '../../../api/settings.api';
-import { ActionButtons } from '../actions/actions';
+import { ActionRows } from '../actions/actions';
 import { useRenderer } from '../renderer-context';
 import { useMedia } from '../use-media';
 import { ListItem } from './list-item';
@@ -71,7 +70,6 @@ export function ListBlock({ block }: { block: ListBlockType }) {
   const filters = block.filters && [{ value: ALL, label: t.all }, ...block.filters];
   return (
     <div className="grid grid-cols-1 gap-2">
-      {block.title && <h3 className="px-7 font-medium">{block.title}</h3>}
       {block.note && <p className="px-7 text-grey text-small">{block.note}</p>}
       {block.search && (
         <Field
@@ -98,11 +96,15 @@ export function ListBlock({ block }: { block: ListBlockType }) {
         asked ? (
           <p className="py-3 text-center text-grey">{t.noResults}</p>
         ) : (
-          block.empty && <Empty title={block.empty.title}>{block.empty.text}</Empty>
+          block.empty && (
+            <SettingGroup label={block.title}>
+              <SettingRow title={block.empty.title} detail={block.empty.text} />
+            </SettingGroup>
+          )
         )
       ) : (
         items.length > 0 && (
-          <Surface padding="rows">
+          <SettingGroup label={block.title}>
             {block.reorder && !asked && !offline ? (
               <Reorder
                 items={items.map((item) => ({ id: item.id, label: item.title, item }))}
@@ -112,13 +114,11 @@ export function ListBlock({ block }: { block: ListBlockType }) {
                 )}
               />
             ) : (
-              <List aria-label={block.title}>
-                {items.map((item) => (
-                  <ListItem key={item.id} item={item} list={block.id} media={media(item.media)} />
-                ))}
-              </List>
+              items.map((item) => (
+                <ListItem key={item.id} item={item} list={block.id} media={media(item.media)} />
+              ))
             )}
-          </Surface>
+          </SettingGroup>
         )
       )}
       {more && (
@@ -126,7 +126,7 @@ export function ListBlock({ block }: { block: ListBlockType }) {
           {t.showMore}
         </Button>
       )}
-      {block.actions && <ActionButtons actions={block.actions} />}
+      {block.actions && <ActionRows actions={block.actions} />}
     </div>
   );
 }

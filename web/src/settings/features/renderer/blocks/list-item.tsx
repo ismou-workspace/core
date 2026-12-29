@@ -82,9 +82,9 @@ export function ListItem({
   return (
     <>
       {row}
-      <li className="px-3">
+      <div className="px-3 pb-3">
         <PageField field={field} item={place} />
-      </li>
+      </div>
     </>
   );
 }

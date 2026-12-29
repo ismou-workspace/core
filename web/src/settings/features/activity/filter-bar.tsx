@@ -21,7 +21,7 @@ function Pick({ label, items, search }: { label: string; items: MenuItem[]; sear
       items={items}
       {...(search && { search })}
       trigger={
-        <Button variant="white" size="small">
+        <Button variant="mist" size="small">
           {label}
           <CaretDownIcon aria-hidden weight="bold" className="size-3.5" />
         </Button>

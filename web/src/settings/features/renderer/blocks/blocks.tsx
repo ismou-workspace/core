@@ -1,4 +1,5 @@
 import { type SettingsBlock, settingsWhenHolds } from '@ismou-workspace/contracts';
+import { SettingColumns } from '@ismou-workspace/ui';
 import { useRenderer } from '../renderer-context';
 import { CustomBlock } from './custom-block';
 import { ListBlock } from './list-block';
@@ -53,5 +54,41 @@ export function Blocks({ blocks }: { blocks: SettingsBlock[] }) {
         ),
       )}
     </div>
+  );
+}
+
+/** Notices and text read across the page: they stand above the groups, one column wide. */
+const isAbove = (block: SettingsBlock) => block.block === 'notice' || block.block === 'text';
+
+/**
+ * A page's blocks: its notices and text first, then every other block as a group, in columns from
+ * 1101 px (`SettingColumns`), one column of 680 otherwise.
+ */
+export function PageBlocks({ blocks }: { blocks: SettingsBlock[] }) {
+  const { values } = useRenderer();
+  const shown = blocks
+    .map((block, index) => ({ block, key: `${block.block}-${'id' in block ? block.id : index}` }))
+    .filter(({ block }) => !('when' in block) || settingsWhenHolds(block.when, values));
+  const above = shown.filter(({ block }) => isAbove(block));
+  const groups = shown.filter(({ block }) => !isAbove(block));
+  return (
+    <>
+      {above.length > 0 && (
+        <SettingColumns>
+          <div className="grid gap-7">
+            {above.map(({ block, key }) => (
+              <Block key={key} block={block} />
+            ))}
+          </div>
+        </SettingColumns>
+      )}
+      {groups.length > 0 && (
+        <SettingColumns>
+          {groups.map(({ block, key }) => (
+            <Block key={key} block={block} />
+          ))}
+        </SettingColumns>
+      )}
+    </>
   );
 }

@@ -57,7 +57,7 @@ export function ActivityPage() {
     return <Empty title={t.noRight}>{t.noRightText}</Empty>;
   }
   return (
-    <PageColumn title={t.title}>
+    <PageColumn title={t.title} trail="admin">
       <Log />
     </PageColumn>
   );

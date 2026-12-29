@@ -66,8 +66,34 @@ describe('fields', () => {
     expect(screen.getByRole('button', { name: /mint/i }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText('mail.test')).toBeDefined();
     expect(screen.getByText('This setting needs a newer version of Ismou.')).toBeDefined();
-    // The app is named above what it describes.
-    expect(screen.getAllByText('Mail').length).toBeGreaterThan(0);
+  });
+
+  it('sets fewer than four short choices side by side, and longer ones in a menu', async () => {
+    showSettings(
+      page(
+        section(
+          field('choice', 'short', 'Theme', {
+            value: 'a',
+            options: [option('a', 'Day'), option('b', 'Night'), option('c', 'Auto')],
+          }),
+          field('choice', 'long', 'Reading mode', {
+            value: 'a',
+            options: [
+              option('a', 'Continuous scrolling'),
+              option('b', 'Page by page'),
+              option('c', 'Two pages side by side'),
+            ],
+          }),
+          field('choice', 'four', 'Density', {
+            value: 'a',
+            options: ['a', 'b', 'c', 'd'].map((v) => option(v, v)),
+          }),
+        ),
+      ),
+    );
+    expect(await screen.findByRole('group', { name: 'Theme' })).toBeDefined();
+    expect(screen.queryByRole('group', { name: 'Reading mode' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Density' })).toBeNull();
   });
 
   it('draws the fallback of a piece it does not know', async () => {

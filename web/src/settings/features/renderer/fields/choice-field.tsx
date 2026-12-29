@@ -4,12 +4,12 @@ import { useMedia } from '../use-media';
 import { type FieldProps, helpOf } from './field-types';
 import { SearchOptions } from './search-options';
 
-/** Two or three short ones sit side by side. */
+/** Fewer than four short ones, under 27 characters in all, sit side by side; longer ones are a menu. */
 const asSegments = (options: SettingsOption[]) =>
   options.length >= 2 &&
-  options.length <= 3 &&
+  options.length < 4 &&
   options.every((one) => !one.hint && !one.media && !one.group && !one.disabled) &&
-  options.reduce((total, one) => total + one.label.length, 0) <= 30;
+  options.reduce((total, one) => total + one.label.length, 0) < 27;
 
 export function ChoiceField({
   field,
