@@ -63,7 +63,8 @@ describe('the administration cards', () => {
       expect((await card('Apps')).textContent).toContain('1 update available'),
     );
     expect((await card('Apps')).textContent).toContain('To review');
-    expect((await card('Ismou')).textContent).toContain('Version 1.0.0');
+    expect((await card('Ismou')).textContent).toContain('1.0');
+    expect((await card('Ismou')).textContent).toContain('Up to date');
     absent('People');
     absent('Backup');
   });

@@ -109,7 +109,9 @@ describe('the people page', () => {
   });
 
   it('lets nobody change their own permissions', async () => {
-    expect((await setPermissions(core, admin, adminId, [])).status).toBe(409);
+    // Their row offers no action, so the page refuses the change: nothing is asked of it.
+    expect((await itemOf(adminId))?.actions).toBeUndefined();
+    expect((await setPermissions(core, admin, adminId, [])).status).toBe(403);
     expect((await itemOf(adminId))?.description).toContain('All permissions');
   });
 

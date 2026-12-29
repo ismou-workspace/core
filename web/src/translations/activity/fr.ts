@@ -2,6 +2,7 @@ import type { activity as en } from './en';
 
 export const activity: typeof en = {
   title: 'Journal',
+  recent: 'Activité récente',
   filters: 'Filtres',
   everyone: 'Tout le monde',
   allApps: 'Toutes les apps',

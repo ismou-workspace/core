@@ -26,7 +26,7 @@ import type { AccountService } from '../../accounts/account.service';
 import type { AppService } from '../../apps/app.service';
 import type { PasswordResetService } from '../../password-resets/password-reset.service';
 import type { SignUpService } from '../../sign-up/sign-up.service';
-import { type Asking, onDate, rightsOf } from './settings-kit';
+import { type Asking, onDay, rightsOf } from './settings-kit';
 
 export interface PeoplePageOptions {
   accountService: Pick<
@@ -59,6 +59,8 @@ const WORDS = {
     all: 'All permissions',
     nothing: 'Only their own data',
     you: 'You',
+    count: (count: number) => (count === 1 ? '1 person' : `${count} people`),
+    expires: (when: string) => `Expires ${when}`,
     permissionsOf: 'Permissions',
     ownPermissions: 'Only another administrator can change your permissions',
     permissions: {
@@ -114,6 +116,8 @@ const WORDS = {
     all: 'Tous les droits',
     nothing: 'Seulement ses données',
     you: 'Vous',
+    count: (count: number) => (count === 1 ? '1 personne' : `${count} personnes`),
+    expires: (when: string) => `Expire le ${when}`,
     permissionsOf: 'Droits',
     ownPermissions: 'Seul un autre administrateur peut changer vos droits',
     permissions: {
@@ -246,12 +250,11 @@ export function peoplePage(
       description: `${email} · ${summaryOf(person, locale)}`,
       media: { account: id },
       ...(id === myId && { status: { tone: 'neutral', label: WORDS[locale].you } }),
-      ...(rights.writes && {
-        actions: [
-          permissionsAction(person, locale),
-          ...(id === myId ? [] : [resetAction(person, locale)]),
-        ],
-      }),
+      // Nobody changes their own permissions or password from here: their row has no action.
+      ...(rights.writes &&
+        id !== myId && {
+          actions: [permissionsAction(person, locale), resetAction(person, locale)],
+        }),
     };
   }
 
@@ -279,15 +282,22 @@ export function peoplePage(
   function invitationItem(invitation: Invitation, locale: Locale): SettingsListItem {
     const words = WORDS[locale];
     const usedBy = invitation.usedBy?.name;
-    const state = {
-      pending: words.pending,
-      used: usedBy ? words.used(usedBy) : words.usedByGone,
-      expired: words.expired,
-    }[invitation.state];
+    const when = onDay(new Date(invitation.expiresAt), locale);
+    const status = {
+      pending: { tone: 'warning', label: words.pending },
+      used: { tone: 'success', label: words.usedByGone },
+      expired: { tone: 'neutral', label: words.expired },
+    } as const;
     return {
       id: invitation.id,
       title: invitation.name ?? invitation.email ?? words.anyone,
-      description: `${state} · ${onDate(new Date(invitation.expiresAt), locale)}`,
+      description:
+        invitation.state === 'pending'
+          ? words.expires(when)
+          : invitation.state === 'used'
+            ? (usedBy && words.used(usedBy)) || undefined
+            : when,
+      status: status[invitation.state],
       media: { icon: 'envelope-simple' },
       ...(rights.writes &&
         invitation.state !== 'used' && {
@@ -295,7 +305,6 @@ export function peoplePage(
             {
               id: 'cancel-invitation',
               label: words.cancel,
-              tone: 'danger',
               confirm: {
                 title: words.cancelTitle,
                 text: words.cancelText,
@@ -373,6 +382,7 @@ export function peoplePage(
         {
           block: 'list',
           id: 'people',
+          title: words.count(accountService.list().length),
           search: true,
           empty: { title: words.noMatch },
           ...peopleList(call),
@@ -482,7 +492,7 @@ export function peoplePage(
         const body = words.body(
           invitation.name,
           url,
-          onDate(new Date(invitation.expiresAt), locale),
+          onDay(new Date(invitation.expiresAt), locale),
         );
         const mailto = `mailto:${encodeURIComponent(invitation.email ?? '')}?subject=${encodeURIComponent(words.subject)}&body=${encodeURIComponent(body)}`;
         return {

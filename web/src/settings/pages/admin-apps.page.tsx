@@ -1,18 +1,18 @@
 import { CORE_SETTINGS_APP_ID } from '@ismou-workspace/core-contracts';
-import { Button } from '@ismou-workspace/ui';
-import { PlusIcon, StorefrontIcon } from '@phosphor-icons/react';
+import { SettingGroup, SettingRow } from '@ismou-workspace/ui';
+import { PlugIcon, StorefrontIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { CORE_WEB_PATHS } from '../../app.paths';
 import { useHasPermission } from '../../shared/session/use-current-account';
 import { useMessages } from '../../translations';
-import { UpdateAll } from '../features/apps/update-all';
 import { EnrollDialog } from '../features/enrollment/enroll-dialog';
 import { SettingsPageView } from '../features/renderer/settings-page';
 
 /** An app's address, to add: the page an app not yet added links here with. */
 const ENROLL_PARAM = 'enroll';
 
+/** Where apps come from: the store, or an address the administrator knows. */
 function AddApps() {
   const t = useMessages().admin.apps;
   const navigate = useNavigate();
@@ -33,22 +33,25 @@ function AddApps() {
       );
     }
   };
+  if (!writes) return null;
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button
-        variant="white"
-        icon={StorefrontIcon}
-        onClick={() => void navigate(CORE_WEB_PATHS.adminStore)}
-      >
-        {t.store}
-      </Button>
-      {writes && (
-        <Button variant="white" icon={PlusIcon} onClick={() => setOpened(true)}>
-          {t.addHosted}
-        </Button>
-      )}
-      {writes && (opened || url) && <EnrollDialog {...(url && { url })} onClose={close} />}
-    </div>
+    <>
+      <SettingGroup label={t.addApps}>
+        <SettingRow
+          media={{ icon: StorefrontIcon }}
+          title={t.store}
+          detail={t.storeDetail}
+          onOpen={() => void navigate(CORE_WEB_PATHS.adminStore)}
+        />
+        <SettingRow
+          media={{ icon: PlugIcon }}
+          title={t.addHosted}
+          detail={t.addHostedDetail}
+          onAct={() => setOpened(true)}
+        />
+      </SettingGroup>
+      {(opened || url) && <EnrollDialog {...(url && { url })} onClose={close} />}
+    </>
   );
 }
 
@@ -59,9 +62,7 @@ export function AdminAppsPage() {
       appId={CORE_SETTINGS_APP_ID}
       scope="administration"
       page="apps"
-      head={<UpdateAll />}
-    >
-      <AddApps />
-    </SettingsPageView>
+      after={<AddApps />}
+    />
   );
 }

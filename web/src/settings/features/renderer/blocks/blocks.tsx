@@ -1,5 +1,6 @@
 import { type SettingsBlock, settingsWhenHolds } from '@ismou-workspace/contracts';
 import { SettingColumns } from '@ismou-workspace/ui';
+import type { ReactNode } from 'react';
 import { useRenderer } from '../renderer-context';
 import { CustomBlock } from './custom-block';
 import { ListBlock } from './list-block';
@@ -62,9 +63,10 @@ const isAbove = (block: SettingsBlock) => block.block === 'notice' || block.bloc
 
 /**
  * A page's blocks: its notices and text first, then every other block as a group, in columns from
- * 1101 px (`SettingColumns`), one column of 680 otherwise.
+ * 1101 px (`SettingColumns`), one column of 680 otherwise. `after` is one more group of the page,
+ * drawn by the page itself, among the others and in their columns.
  */
-export function PageBlocks({ blocks }: { blocks: SettingsBlock[] }) {
+export function PageBlocks({ blocks, after }: { blocks: SettingsBlock[]; after?: ReactNode }) {
   const { values } = useRenderer();
   const shown = blocks
     .map((block, index) => ({ block, key: `${block.block}-${'id' in block ? block.id : index}` }))
@@ -82,11 +84,12 @@ export function PageBlocks({ blocks }: { blocks: SettingsBlock[] }) {
           </div>
         </SettingColumns>
       )}
-      {groups.length > 0 && (
+      {(groups.length > 0 || after) && (
         <SettingColumns>
           {groups.map(({ block, key }) => (
             <Block key={key} block={block} />
           ))}
+          {after}
         </SettingColumns>
       )}
     </>

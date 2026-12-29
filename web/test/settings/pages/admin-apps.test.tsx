@@ -1,14 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  app,
-  corePage,
-  holding,
-  installation,
-  json,
-  settingsIndex,
-  showAdmin,
-} from '../../support/admin';
+import { app, corePage, holding, json, settingsIndex, showAdmin } from '../../support/admin';
 
 afterEach(() => {
   cleanup();
@@ -61,7 +53,7 @@ describe('the apps page', () => {
 
   it('says a pasted text is no manifest, and an address is wrong', async () => {
     showAdmin('/settings/admin/apps', WRITER, base());
-    fireEvent.click(await screen.findByRole('button', { name: 'Add an app hosted elsewhere' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Add an app hosted elsewhere/ }));
     fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'nonsense' } });
     fireEvent.click(screen.getByRole('button', { name: 'Review' }));
     expect(await screen.findByText('Enter an address starting with https://')).toBeTruthy();
@@ -72,34 +64,34 @@ describe('the apps page', () => {
     expect(await screen.findByText("This isn't a valid manifest.")).toBeTruthy();
   });
 
-  it('updates every app that can be, one after the other', async () => {
-    let version = '1.0.0';
-    const due = () =>
-      installation({
-        version,
-        update:
-          version === '1.0.0'
-            ? { version: '1.1.0', platform: '1.0.0', compatibility: 'compatible' }
-            : null,
-      });
-    const put = vi.fn(() => {
-      version = '1.1.0';
-      return json(due(), { status: 202 });
-    });
+  it('updates every app that can be, from the notice', async () => {
+    const run = vi.fn(() => json({ message: 'The apps are updating' }));
     showAdmin('/settings/admin/apps', WRITER, {
       ...base(),
-      'GET /api/marketplace/installations': () => json({ installations: [due()] }),
-      'PUT /api/marketplace/installations/mail': put,
+      [`GET ${corePage('apps')}`]: () =>
+        json({
+          title: 'Apps',
+          blocks: [
+            {
+              block: 'notice',
+              tone: 'info',
+              title: '1 update available',
+              text: 'Each app restarts in a few seconds.',
+              action: { id: 'update-all', label: 'Update all' },
+            },
+          ],
+        }),
+      'POST /api/settings/core/administration/actions/update-all': run,
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Update all' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Update all' })).toBeNull());
-    expect(put).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
   });
 
   it('offers no way to add to who only views', async () => {
     showAdmin('/settings/admin/apps', holding('admin:apps:read'), base());
-    expect(await screen.findByRole('button', { name: 'App store' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Add an app hosted elsewhere' })).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Apps' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^App store/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Add an app hosted elsewhere/ })).toBeNull();
   });
 });
 

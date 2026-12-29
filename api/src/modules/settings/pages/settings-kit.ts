@@ -47,8 +47,9 @@ export function ago(date: Date, { locale }: Pick<SettingsCall, 'locale'>, now = 
   );
 }
 
-export const onDate = (date: Date, locale: Locale) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
+/** "12 March": a day and its month in words, as the pages write a day. */
+export const onDay = (date: Date, locale: Locale) =>
+  new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(date);
 
 const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
 

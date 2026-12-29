@@ -39,7 +39,9 @@ export interface SettingsPageViewProps extends SettingsTarget {
   of?: string | undefined;
   /** Above the blocks: the account's photo. */
   head?: ReactNode;
-  /** After the blocks. */
+  /** A group of the page drawn by the page, after the blocks, in their columns. */
+  after?: ReactNode;
+  /** After the page: what is not a group (dialogs). */
   children?: ReactNode;
   /** Told of a toggle or choice as the person makes it, within their click. */
   onPick?: (field: string, value: SettingsValue) => void;
@@ -89,6 +91,7 @@ export function SettingsPageView({
   page = 'main',
   of,
   head,
+  after,
   children,
   onPick,
 }: SettingsPageViewProps) {
@@ -244,12 +247,12 @@ export function SettingsPageView({
               <SettingColumns>
                 <div className="grid gap-7">
                   {!online && <Notice tone="warning" title={t.offline} />}
-                  {!opened && data.description && <p className="text-grey">{data.description}</p>}
                   {head}
+                  {!opened && data.description && <p className="text-grey">{data.description}</p>}
                 </div>
               </SettingColumns>
             )}
-            <PageBlocks blocks={blocks} />
+            <PageBlocks blocks={blocks} after={after} />
             {!opened && data.actions && (
               <SettingColumns>
                 <ActionRows actions={data.actions} />

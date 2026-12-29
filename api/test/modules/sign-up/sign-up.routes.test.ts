@@ -80,7 +80,7 @@ describe('invitations', () => {
 
     const page = await pageOf(core, admin, 'administration', 'people');
     expect(listOf(page, 'invitations')).toMatchObject([
-      { description: expect.stringMatching(/^Used by Someone · /) },
+      { description: 'Used by Someone', status: { tone: 'success', label: 'Used' } },
     ]);
   });
 

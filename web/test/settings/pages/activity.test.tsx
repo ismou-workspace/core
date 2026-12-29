@@ -68,8 +68,9 @@ describe('the activity log', () => {
       }),
       event({ account: null, appId: 'gone', level: 'error' }),
     ]);
-    expect(await screen.findByText('Ada Lovelace, through Artemis · Ismou')).toBeTruthy();
-    expect(screen.getByText('Deleted account · Removed app')).toBeTruthy();
+    expect(await screen.findByText(/^Ada Lovelace, through Artemis\./)).toBeTruthy();
+    expect(screen.getByText(/^Deleted account\. /)).toBeTruthy();
+    expect(screen.getByText(/^Removed app, /)).toBeTruthy();
     expect(screen.getByText('Error')).toBeTruthy();
     expect(
       screen.getByText("You've reached the start of the log. Activity is kept for 90 days."),
@@ -78,7 +79,7 @@ describe('the activity log', () => {
 
   it('shows an event, and only its person', async () => {
     const { router } = log('/settings/admin/activity');
-    fireEvent.click(await screen.findByText('Signed in'));
+    fireEvent.click(await screen.findByRole('button', { name: /Signed in/ }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Who')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'This person' }));

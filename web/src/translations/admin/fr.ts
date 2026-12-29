@@ -10,6 +10,8 @@ export const admin: typeof en = {
     apps: 'Apps',
     updates: (count) => (count === 1 ? '1 mise à jour' : `${count} mises à jour`),
     upToDate: 'Tout est à jour',
+    coreUpToDate: 'À jour',
+    coreAvailable: (version) => `${version} est disponible`,
     toReview: 'À relire',
     version: (version) => `Version ${version}`,
     backup: 'Sauvegarde',
@@ -21,11 +23,11 @@ export const admin: typeof en = {
     silent: 'Ne répond pas',
   },
   apps: {
-    updateAll: 'Tout mettre à jour',
-    updatingAll: (app, index, total) => `Mise à jour de ${app}, ${index} sur ${total}`,
-    updateFailed: (app) => `${app} n’a pas pu être mise à jour`,
     store: 'Boutique',
     addHosted: 'Ajouter une app hébergée ailleurs',
+    addHostedDetail: 'Avec son adresse ou son manifeste',
+    addApps: 'Ajouter des apps',
+    storeDetail: 'Des apps des dépôts en qui vous avez confiance',
   },
   review: {
     address: 'Adresse',
@@ -102,6 +104,7 @@ export const admin: typeof en = {
     check: 'Vérifier',
     checkedNow: 'Vérifié à l’instant',
     whatsNew: 'Nouveautés',
+    currentVersion: 'Version actuelle',
     notes: 'Lire les notes de version',
     confirmTitle: (version) => `Passer à ${version} ?`,
     confirmText:

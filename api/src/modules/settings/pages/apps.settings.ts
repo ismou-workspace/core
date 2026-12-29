@@ -8,6 +8,7 @@ import type {
   SettingsStatus,
 } from '@ismou-workspace/contracts';
 import {
+  CORE_PAGE_PATHS,
   type EnrolledApp,
   type EnrolledNativeClient,
   type Installation,
@@ -18,11 +19,11 @@ import type { AppService } from '../../apps/app.service';
 import type { MarketplaceService } from '../../marketplace/marketplace.service';
 import type { NativeClientService } from '../../native-clients/native-client.service';
 import { appMedia } from './app-words';
-import { type Asking, onDate, rightsOf } from './settings-kit';
+import { type Asking, onDay, rightsOf } from './settings-kit';
 
 export interface AppsPageOptions {
-  appService: Pick<AppService, 'list'>;
-  marketplaceService: Pick<MarketplaceService, 'listInstallations' | 'unreachableHosts'>;
+  appService: Pick<AppService, 'list' | 'reorder'>;
+  marketplaceService: Pick<MarketplaceService, 'listInstallations' | 'unreachableHosts' | 'update'>;
   nativeClientService: Pick<NativeClientService, 'list' | 'enroll' | 'revoke' | 'restore'>;
   coreUrl: string;
 }
@@ -34,6 +35,10 @@ const WORDS = {
     updatesText: 'Each app restarts in a few seconds. Nothing updates without your approval.',
     needsNewer: (app: string) => `${app} needs a newer Ismou`,
     needsNewerText: 'Update Ismou first.',
+    updateAll: 'Update all',
+    updating: 'The apps are updating, each restarts in a few seconds',
+    view: 'View',
+    orderNote: 'This order applies to everyone. Change it from an app’s page.',
     unreachable: (hosts: string) => `${hosts} don’t reach this server.`,
     order: 'In app switcher order',
     noApp: 'No app yet',
@@ -66,6 +71,10 @@ const WORDS = {
       'Chaque app redémarre en quelques secondes. Rien ne se met à jour sans votre accord.',
     needsNewer: (app: string) => `${app} demande un Ismou plus récent`,
     needsNewerText: 'Mettez d’abord Ismou à jour.',
+    updateAll: 'Tout mettre à jour',
+    updating: 'Les apps se mettent à jour, chacune redémarre en quelques secondes',
+    view: 'Voir',
+    orderNote: 'Cet ordre vaut pour tout le monde. Changez-le depuis la page d’une app.',
     unreachable: (hosts: string) => `${hosts} ne mènent pas à ce serveur.`,
     order: 'Dans l’ordre du sélecteur',
     noApp: 'Aucune app pour l’instant',
@@ -114,6 +123,12 @@ export function appsPage(
     return undefined;
   }
 
+  /** An address as people read it: `home.example/apps/mail`. */
+  const addressOf = (url: string) => {
+    const { host, pathname } = new URL(url);
+    return `${host}${pathname === '/' ? '' : pathname.replace(/\/$/, '')}`;
+  };
+
   function appItem(
     app: EnrolledApp,
     installation: Installation | undefined,
@@ -124,8 +139,8 @@ export function appsPage(
       id: app.id,
       title: app.name,
       description: installation
-        ? WORDS[locale].version(installation.version)
-        : new URL(app.url).host,
+        ? `${installation.version}, ${addressOf(app.url)}`
+        : addressOf(app.url),
       media: appMedia(app, coreUrl),
       ...(status && { status }),
       to: { page: 'app', of: app.id },
@@ -137,7 +152,7 @@ export function appsPage(
     return {
       id: installation.appId,
       title: installation.name,
-      description: words.version(installation.version),
+      description: installation.version,
       media: { icon: 'squares-four' },
       ...(installation.state === 'failed' && {
         status: { tone: 'danger', label: words.failed },
@@ -150,7 +165,7 @@ export function appsPage(
     const words = WORDS[locale];
     const origin = client.builtIn
       ? words.builtIn
-      : words.added(onDate(new Date(client.enrolledAt), locale));
+      : words.added(onDay(new Date(client.enrolledAt), locale));
     const media = { icon: 'device-mobile' };
     if (client.removedAt) {
       return {
@@ -249,6 +264,9 @@ export function appsPage(
               tone: 'info' as const,
               title: words.updates(updates),
               text: words.updatesText,
+              ...(rights.writes && {
+                action: { id: 'update-all', label: words.updateAll },
+              }),
             },
           ]
         : []),
@@ -259,6 +277,7 @@ export function appsPage(
           tone: 'warning' as const,
           title: words.needsNewer(name),
           text: words.needsNewerText,
+          action: { id: 'view-ismou', label: words.view, to: { path: CORE_PAGE_PATHS.adminIsmou } },
         })),
     ];
     return {
@@ -269,11 +288,13 @@ export function appsPage(
           block: 'list',
           id: 'apps',
           title: words.order,
+          note: words.orderNote,
           items: [
             ...apps.map((app) => appItem(app, installations.get(app.id), locale)),
             ...unenrolled.map((each) => unenrolledItem(each, locale)),
           ],
           empty: { title: words.noApp },
+          ...(rights.writes && { reorder: true as const }),
         },
         {
           block: 'list',
@@ -294,9 +315,30 @@ export function appsPage(
       ];
     },
 
-    page: { page } satisfies SettingsDefinition['pages'][string],
+    page: {
+      page,
+      /** The order of the switcher: every enrolled app, once. Apps not enrolled keep their place. */
+      orders: {
+        apps: ({ items }) => {
+          rights.requireWrite();
+          const enrolled = new Set(appService.list().map(({ id }) => id));
+          appService.reorder(
+            items.filter((id) => enrolled.has(id)),
+            myId,
+          );
+        },
+      },
+    } satisfies SettingsDefinition['pages'][string],
 
     actions: {
+      'update-all': async ({ locale }) => {
+        rights.requireWrite();
+        const installations = await marketplaceService.listInstallations();
+        for (const { appId, update } of installations) {
+          if (update?.compatibility === 'compatible') await marketplaceService.update(appId, myId);
+        }
+        return { message: WORDS[locale].updating };
+      },
       'enroll-client': ({ locale, input }) => {
         rights.requireWrite();
         const words = WORDS[locale];

@@ -2,6 +2,7 @@ import type { SettingsCall, SettingsDefinition } from '@ismou-workspace/app-serv
 import {
   isLaterVersion,
   type Locale,
+  type SettingsAction,
   type SettingsBlock,
   type SettingsListItem,
   type SettingsPage,
@@ -32,6 +33,7 @@ const WORDS = {
     title: 'Backup',
     last: 'Last backup',
     verified: (when: string, size: string) => `${when}, ${size}, verified`,
+    verifiedSize: (size: string) => `${size}, verified`,
     none: 'No backup yet',
     first: 'The first one runs tonight.',
     now: 'Back up now',
@@ -43,7 +45,7 @@ const WORDS = {
     sameDisk: 'These backups are on the same disk as Ismou. If it fails, both are lost.',
     notCovered: 'Not covered',
     elsewhere: (apps: string) => `${apps} run elsewhere: back them up there.`,
-    schedule: 'Schedule',
+    schedule: 'Schedule and location',
     frequency: 'Frequency',
     daily: 'Every night',
     weekly: 'Every week',
@@ -56,11 +58,13 @@ const WORDS = {
     cannotWrite: "Ismou can't write in this folder. Mount it in the container first.",
     key: 'Server key',
     keyHint: 'Required to restore a backup',
+    recovery: 'Recovery',
     showKey: 'Show the server key?',
     keepKey: 'Store it somewhere other than this server.',
     download: 'Download',
     backups: 'Restore a backup',
     backupsNote: 'Returns all of Ismou to an earlier state',
+    latest: 'Latest backup',
     restore: 'Restore',
     restoreTitle: (date: string) => `Restore the backup from ${date}?`,
     restoreText: (when: string) =>
@@ -81,6 +85,7 @@ const WORDS = {
     title: 'Sauvegarde',
     last: 'Dernière sauvegarde',
     verified: (when: string, size: string) => `${when}, ${size}, vérifiée`,
+    verifiedSize: (size: string) => `${size}, vérifiée`,
     none: 'Aucune sauvegarde',
     first: 'La première aura lieu cette nuit.',
     now: 'Sauvegarder maintenant',
@@ -93,7 +98,7 @@ const WORDS = {
       'Ces sauvegardes sont sur le même disque qu’Ismou. S’il tombe en panne, tout est perdu.',
     notCovered: 'Non compris',
     elsewhere: (apps: string) => `${apps} tournent ailleurs : sauvegardez-les là-bas.`,
-    schedule: 'Programme',
+    schedule: 'Programme et emplacement',
     frequency: 'Fréquence',
     daily: 'Chaque nuit',
     weekly: 'Chaque semaine',
@@ -106,10 +111,12 @@ const WORDS = {
     cannotWrite: 'Ismou ne peut pas écrire dans ce dossier. Montez-le d’abord dans le conteneur.',
     key: 'Clé du serveur',
     keyHint: 'Nécessaire pour restaurer',
+    recovery: 'Récupération',
     showKey: 'Montrer la clé du serveur ?',
     keepKey: 'Gardez-la ailleurs que sur ce serveur.',
     download: 'Télécharger',
     backups: 'Restaurer une sauvegarde',
+    latest: 'Dernière sauvegarde',
     backupsNote: 'Ramène tout Ismou à un état antérieur',
     restore: 'Restaurer',
     restoreTitle: (date: string) => `Restaurer la sauvegarde du ${date} ?`,
@@ -266,6 +273,11 @@ export function backupPage({ backups, serverKey, coreVersion }: BackupPageOption
     const list = await backups.list();
     const [latest] = list;
     const { frequency, keep } = backups.schedule();
+    const backUp: SettingsAction = {
+      id: 'back-up',
+      label: words.now,
+      ...(backups.running() && { disabled: words.running(null) }),
+    };
     const running = backups.running();
     return {
       title: words.title,
@@ -273,21 +285,24 @@ export function backupPage({ backups, serverKey, coreVersion }: BackupPageOption
       blocks: [
         ...restoreBlocks(locale),
         ...(await notices(list, locale)),
+        // The newest backup, its row carrying the one action: a backup now.
         {
-          block: 'section',
-          fields: [
-            {
-              kind: 'info',
-              id: 'last',
-              label: latest ? words.last : words.none,
-              value: latest
-                ? words.verified(whenOf(latest.createdAt, locale), fileSize(sizeOf(latest), locale))
-                : words.first,
-            },
-          ],
-          actions: [
-            { id: 'back-up', label: words.now, ...(running && { disabled: words.running(null) }) },
-          ],
+          block: 'list',
+          id: 'latest',
+          title: words.last,
+          items: latest
+            ? [
+                {
+                  id: latest.id,
+                  title: whenOf(latest.createdAt, locale),
+                  description: words.verifiedSize(fileSize(sizeOf(latest), locale)),
+                  media: { icon: 'check-circle' },
+                  actions: [backUp],
+                },
+              ]
+            : [],
+          empty: { title: words.none, text: words.first },
+          ...(!latest && { actions: [backUp] }),
         },
         {
           block: 'section',
@@ -329,7 +344,7 @@ export function backupPage({ backups, serverKey, coreVersion }: BackupPageOption
               {
                 block: 'list' as const,
                 id: 'backups',
-                title: words.backups,
+                title: words.recovery,
                 note: words.backupsNote,
                 ...itemsFrom(list, 0, locale),
               },

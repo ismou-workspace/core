@@ -1,6 +1,14 @@
 import { useSharedMessages } from '@ismou-workspace/translations/react';
-import { Button, Dialog, Empty, Row, Surface, usePageTitle } from '@ismou-workspace/ui';
-import { HouseSimpleIcon, PlusIcon } from '@phosphor-icons/react';
+import {
+  Badge,
+  Button,
+  Dialog,
+  SettingColumns,
+  SettingGroup,
+  SettingRow,
+  usePageTitle,
+} from '@ismou-workspace/ui';
+import { HouseSimpleIcon, PlusIcon, StorefrontIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { CORE_WEB_PATHS } from '../../app.paths';
@@ -26,43 +34,57 @@ export function SourcesPage() {
   const connected = connectedRows(index.data.apps);
   const connectable = connectableRows(index.data.apps);
   return (
-    <div className="mx-auto grid w-full max-w-170 grid-cols-1 gap-4">
+    <div className="grid w-full min-w-0 gap-7">
       <h1 className="sr-only">{t.frame.sources}</h1>
-      <p className="px-7 text-grey">{t.account.sourcesIntro}</p>
-      <Surface padding="rows">
-        <SourceList rows={connected}>
-          <Row
+      <SettingColumns>
+        <SettingGroup label={t.account.sourcesIntro}>
+          <SettingRow
             media={{ icon: HouseSimpleIcon }}
             title={t.account.onYourServer}
             {...(space && { detail: space })}
-            chevron
             href={CORE_WEB_PATHS.settingsStorage}
             onOpen={() => void navigate(CORE_WEB_PATHS.settingsStorage)}
           />
-        </SourceList>
-      </Surface>
-      {connectable.length > 0 && (
-        <Button
-          variant="white"
-          icon={PlusIcon}
-          className="justify-self-start"
-          onClick={() => setConnecting(true)}
-        >
-          {t.account.connect}
-        </Button>
-      )}
-      {!connectable.length && !connected.length && (
-        <Empty
-          title={t.account.noSource}
-          action={
-            administers && (
-              <Button onClick={() => void navigate(CORE_WEB_PATHS.adminStore)}>
-                {t.account.openStore}
-              </Button>
-            )
-          }
-        />
-      )}
+          {connected.map(({ key, title, iconUrl, path, detail, status, unheard }) => {
+            const said =
+              unheard === 'silent'
+                ? t.account.notResponding
+                : unheard === 'unopened'
+                  ? t.account.notConnected
+                  : detail;
+            return (
+              <SettingRow
+                key={key}
+                media={{ app: iconUrl }}
+                title={title}
+                {...(said && { detail: said })}
+                {...(status && { end: <Badge tone={status.tone}>{status.label}</Badge> })}
+                href={path}
+                onOpen={() => void navigate(path)}
+              />
+            );
+          })}
+        </SettingGroup>
+        <SettingGroup label={t.account.addSources}>
+          {connectable.length > 0 && (
+            <SettingRow
+              media={{ icon: PlusIcon }}
+              title={t.account.connect}
+              onAct={() => setConnecting(true)}
+            />
+          )}
+          {!connectable.length && !connected.length && (
+            <SettingRow media={{ icon: PlusIcon }} title={t.account.noSource} />
+          )}
+          {administers && (
+            <SettingRow
+              media={{ icon: StorefrontIcon }}
+              title={t.account.openStore}
+              onOpen={() => void navigate(CORE_WEB_PATHS.adminStore)}
+            />
+          )}
+        </SettingGroup>
+      </SettingColumns>
       <Dialog
         open={connecting}
         onClose={() => setConnecting(false)}

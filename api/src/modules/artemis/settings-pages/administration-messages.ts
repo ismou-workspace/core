@@ -3,7 +3,7 @@ import type { Locale } from '@ismou-workspace/contracts';
 /* The words of Artemis's settings of an administrator. */
 
 const en = {
-  title: 'Artemis',
+  title: 'Artemis for everyone',
   offline: 'Offline',
   offlineTitle: 'Artemis is offline',
   offlineKey: 'She needs a working API key. Search still works.',
@@ -79,7 +79,7 @@ const en = {
 export type AdministrationWords = typeof en;
 
 const fr: AdministrationWords = {
-  title: 'Artemis',
+  title: 'Artemis pour tout le monde',
   offline: 'Hors ligne',
   offlineTitle: 'Artemis est hors ligne',
   offlineKey: 'Il lui faut une clé API valable. La recherche marche encore.',

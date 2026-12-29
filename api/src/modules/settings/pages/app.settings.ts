@@ -9,11 +9,12 @@ import type {
 import { CORE_PAGE_PATHS, type EnrolledApp } from '@ismou-workspace/core-contracts';
 import { HTTPException } from 'hono/http-exception';
 import type { AppService } from '../../apps/app.service';
+import { ARTEMIS_APP_ID } from '../../artemis/platform';
 import type { UsageService } from '../../data/usage.service';
 import type { EntityTypeService } from '../../entity-types/entity-type.service';
 import type { MarketplaceService } from '../../marketplace/marketplace.service';
 import { isSensitive, operationName, permissionName, typeName } from './app-words';
-import { type Asking, fileSize, onDate, rightsOf } from './settings-kit';
+import { type Asking, fileSize, onDay, rightsOf } from './settings-kit';
 
 export interface AppPageOptions {
   appService: Pick<AppService, 'list' | 'reorder' | 'revoke' | 'remove'>;
@@ -34,8 +35,12 @@ export interface AppPageOptions {
 
 const WORDS = {
   en: {
-    version: (version: string, date: string) => `Version ${version}, added ${date}`,
+    version: (version: string, date: string) => `${version}, added ${date}`,
     addedOn: (date: string) => `Added ${date}`,
+    artemisLine: 'Assistant in every app',
+    assistant: 'Assistant in every app',
+    assistantHint: 'The first app in the list that offers an assistant is used',
+    inUse: 'Assistant in use',
     failed: (app: string) => `${app} didn't start`,
     retry: 'Try again',
     wantsMore: (app: string) => `${app} wants more permissions`,
@@ -77,8 +82,12 @@ const WORDS = {
     updating: (app: string) => `${app} is updating`,
   },
   fr: {
-    version: (version: string, date: string) => `Version ${version}, ajoutée le ${date}`,
+    version: (version: string, date: string) => `${version}, ajoutée le ${date}`,
     addedOn: (date: string) => `Ajoutée le ${date}`,
+    artemisLine: 'Assistant dans toutes les apps',
+    assistant: 'Assistant dans toutes les apps',
+    assistantHint: 'La première app de la liste qui propose un assistant est utilisée',
+    inUse: 'Assistant utilisé',
     failed: (app: string) => `${app} n’a pas démarré`,
     retry: 'Réessayer',
     wantsMore: (app: string) => `${app} demande plus de droits`,
@@ -197,22 +206,22 @@ export function appPage(
     return blocks;
   }
 
+  /** What the app may do, one row each: its text is the row's title. */
   function permissions(app: EnrolledApp, locale: Locale): SettingsBlock {
     const words = WORDS[locale];
     const types = entityTypeService.byId();
     return {
-      block: 'section',
+      block: 'list',
+      id: 'permissions',
       title: words.permissions,
-      ...(!app.permissions.length && { note: words.ownData }),
-      fields: app.permissions.map((permission, index) => ({
-        kind: 'info' as const,
+      items: app.permissions.map((permission, index) => ({
         id: `permission-${index + 1}`,
-        label: permissionName(permission, types, locale),
-        value: '',
+        title: permissionName(permission, types, locale),
         ...(isSensitive(permission) && {
           status: { tone: 'warning' as const, label: words.sensitive },
         }),
       })),
+      empty: { title: words.ownData },
     };
   }
 
@@ -350,12 +359,37 @@ export function appPage(
     ];
   }
 
+  /** Artemis is the core's own assistant: no app to install, but its page is the one of an app. */
+  function artemisPage(locale: Locale): SettingsPage {
+    const words = WORDS[locale];
+    return {
+      title: 'Artemis',
+      description: words.artemisLine,
+      blocks: [
+        {
+          block: 'section',
+          title: words.features,
+          fields: [
+            {
+              kind: 'info',
+              id: 'assistant',
+              label: words.assistant,
+              value: words.assistantHint,
+              status: { tone: 'success', label: words.inUse },
+            },
+          ],
+        },
+      ],
+    };
+  }
+
   async function page({ locale, of }: SettingsCall): Promise<SettingsPage> {
     rights.requireRead();
+    if (of === ARTEMIS_APP_ID && !enrolledOf(of)) return artemisPage(locale);
     const words = WORDS[locale];
     const subject = await subjectOf(of);
     const { name, app, installation } = subject;
-    const added = onDate(
+    const added = onDay(
       new Date(app?.enrolledAt ?? installation?.installedAt ?? Date.now()),
       locale,
     );

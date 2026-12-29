@@ -7,6 +7,8 @@ export const admin = {
     apps: 'Apps',
     updates: (count: number) => (count === 1 ? '1 update available' : `${count} updates available`),
     upToDate: 'All up to date',
+    coreUpToDate: 'Up to date',
+    coreAvailable: (version: string) => `${version} is available`,
     toReview: 'To review',
     version: (version: string) => `Version ${version}`,
     backup: 'Backup',
@@ -18,12 +20,11 @@ export const admin = {
     silent: 'Not responding',
   },
   apps: {
-    updateAll: 'Update all',
-    updatingAll: (app: string, index: number, total: number) =>
-      `Updating ${app}, ${index} of ${total}`,
-    updateFailed: (app: string) => `${app} couldn't be updated`,
     store: 'App store',
     addHosted: 'Add an app hosted elsewhere',
+    addHostedDetail: 'With its address or manifest',
+    addApps: 'Add apps',
+    storeDetail: 'Apps from repositories you trust',
   },
   review: {
     address: 'Address',
@@ -100,6 +101,7 @@ export const admin = {
     check: 'Check for updates',
     checkedNow: 'Checked just now',
     whatsNew: "What's new",
+    currentVersion: 'Current version',
     notes: 'Read the release notes',
     confirmTitle: (version: string) => `Update to ${version}?`,
     confirmText:

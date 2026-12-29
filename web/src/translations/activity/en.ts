@@ -1,5 +1,6 @@
 export const activity = {
   title: 'Activity log',
+  recent: 'Recent activity',
   filters: 'Filters',
   everyone: 'Everyone',
   allApps: 'All apps',

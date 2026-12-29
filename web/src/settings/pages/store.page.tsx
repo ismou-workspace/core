@@ -5,14 +5,14 @@ import {
   Badge,
   Button,
   Dialog,
-  Empty,
-  GroupTitle,
   IconButton,
-  List,
   Menu,
   Notice,
   PageState,
-  Row,
+  SettingColumns,
+  SettingGroup,
+  SettingRow,
+  usePageTitle,
 } from '@ismou-workspace/ui';
 import {
   ArrowSquareOutIcon,
@@ -26,7 +26,7 @@ import { useHasPermission } from '../../shared/session/use-current-account';
 import { useMessages } from '../../translations';
 import { addRepository, installApp, removeRepository } from '../api/admin.api';
 import { useAppsChanged, useInstallations, useRepositories } from '../api/use-admin';
-import { PageColumn } from '../features/layout/page-column';
+import { useSettingsHead } from '../features/layout/settings-head';
 import { SettingsState } from '../features/renderer/settings-states';
 import { useOnline } from '../features/renderer/use-online';
 import { AddRepositoryDialog } from '../features/store/add-repository-dialog';
@@ -124,12 +124,12 @@ function Store() {
     const { listing } = repository;
     if (listing.status === 'unavailable') {
       return (
-        <Row
+        <SettingRow
           key={repository.id}
           media={{ icon: SquaresFourIcon }}
           title={repository.url}
           detail={t.unreadable(listing.reason)}
-          actions={more(repository, repository.url)}
+          end={more(repository, repository.url)}
         />
       );
     }
@@ -142,7 +142,7 @@ function Store() {
           ? t.needsNewerApp
           : undefined;
     return (
-      <Row
+      <SettingRow
         key={repository.id}
         media={iconUrl ? { app: iconUrl } : { icon: SquaresFourIcon }}
         title={offer.name}
@@ -150,14 +150,12 @@ function Store() {
           .filter(Boolean)
           .join(' · ')}
         end={
-          moving ? (
-            <Badge tone="info">{t.installing}</Badge>
-          ) : refused ? (
-            <Badge tone="warning">{t.incompatible}</Badge>
-          ) : undefined
-        }
-        actions={
           <>
+            {moving ? (
+              <Badge tone="info">{t.installing}</Badge>
+            ) : refused ? (
+              <Badge tone="warning">{t.incompatible}</Badge>
+            ) : undefined}
             {!moving && !refused && writes && (
               <Button
                 size="small"
@@ -181,13 +179,17 @@ function Store() {
     const listing = repository?.listing;
     const iconUrl = listing?.status === 'available' ? listing.iconUrl : null;
     return (
-      <Row
+      <SettingRow
         key={installation.appId}
         media={iconUrl ? { app: iconUrl } : { icon: SquaresFourIcon }}
         title={installation.name}
         detail={[installation.error, t.version(installation.version)].filter(Boolean).join(' · ')}
-        end={<Badge tone="success">{t.installedBadge}</Badge>}
-        actions={repository && more(repository, installation.name)}
+        end={
+          <>
+            <Badge tone="success">{t.installedBadge}</Badge>
+            {repository && more(repository, installation.name)}
+          </>
+        }
       />
     );
   };
@@ -195,32 +197,26 @@ function Store() {
   return (
     <>
       {!online && <Notice tone="warning" title={renderer.offline} />}
-      <section>
-        <GroupTitle>{t.available}</GroupTitle>
-        {offered.length ? (
-          <List>{offered.map(offerRow)}</List>
-        ) : (
-          <Empty title={here.length ? t.everything : t.nothing} />
-        )}
-        {writes && (
-          <div className="mt-4">
-            <Button
-              variant="white"
-              icon={PlusIcon}
+      <SettingColumns>
+        <SettingGroup label={t.available}>
+          {offered.length ? (
+            offered.map(offerRow)
+          ) : (
+            <SettingRow title={here.length ? t.everything : t.nothing} />
+          )}
+          {writes && (
+            <SettingRow
+              media={{ icon: PlusIcon }}
+              title={t.add}
               disabled={!online}
-              onClick={() => setAdding(true)}
-            >
-              {t.add}
-            </Button>
-          </div>
-        )}
-      </section>
-      {here.length > 0 && (
-        <section>
-          <GroupTitle>{t.installed}</GroupTitle>
-          <List>{here.map(installedRow)}</List>
-        </section>
-      )}
+              onAct={() => setAdding(true)}
+            />
+          )}
+        </SettingGroup>
+        <SettingGroup label={t.installed}>
+          {here.length ? here.map(installedRow) : <SettingRow title={t.nothing} />}
+        </SettingGroup>
+      </SettingColumns>
       {adding && (
         <AddRepositoryDialog onClose={() => setAdding(false)} onAdded={() => void changed()} />
       )}
@@ -253,12 +249,15 @@ function Store() {
 
 export function StorePage() {
   const t = useMessages().admin.store;
+  usePageTitle(t.title);
+  useSettingsHead({ title: t.title, trail: 'admin' });
   if (!useHasPermission('admin:apps:read')) {
     return <SettingsState state={{ kind: 'noRight', right: 'admin:apps:read' }} />;
   }
   return (
-    <PageColumn title={t.title} trail="admin">
+    <>
+      <h1 className="sr-only">{t.title}</h1>
       <Store />
-    </PageColumn>
+    </>
   );
 }

@@ -1,5 +1,5 @@
-import type { SettingsPage } from '@ismou-workspace/contracts';
-import type { NativeClientManifest } from '@ismou-workspace/core-contracts';
+import { CORE_SETTINGS_PATHS, fillPath, type SettingsPage } from '@ismou-workspace/contracts';
+import { CORE_SETTINGS_APP_ID, type NativeClientManifest } from '@ismou-workspace/core-contracts';
 import { createTestBrowser, type TestBrowser } from '@ismou-workspace/test-kit';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -68,6 +68,28 @@ describe('the apps pages', () => {
 
     await act(core, admin, 'administration', undo.action, { of: 'alpha' });
     expect(await titles()).toEqual(['Zebra', 'Alpha']);
+  });
+
+  it('let the switcher be dragged, for everyone', async () => {
+    await enroll('Zebra');
+    await enroll('Alpha');
+    const page = await pageOf(core, admin, 'administration', 'apps');
+    expect(
+      page.blocks.find((block) => block.block === 'list' && block.id === 'apps'),
+    ).toMatchObject({ reorder: true });
+
+    const url = core.api(
+      fillPath(CORE_SETTINGS_PATHS.listOrder, {
+        appId: CORE_SETTINGS_APP_ID,
+        scope: 'administration',
+        page: 'apps',
+        list: 'apps',
+      }),
+    );
+    const response = await admin.sendJson(url, { items: ['alpha', 'zebra'] }, 'PUT');
+
+    expect(response.status).toBe(200);
+    expect(await titles()).toEqual(['Alpha', 'Zebra']);
   });
 
   it('keep the place of an app enrolled again', async () => {

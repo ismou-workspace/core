@@ -387,13 +387,16 @@ export function administrationPages(options: AdministrationPagesOptions): Settin
       title: words.title,
       blocks: [
         ...asleepNotice(words),
+        // With no provider, the notice above carries the one way to add one.
         {
           block: 'list',
           id: 'providers',
           title: words.providers,
           empty: { title: words.none, text: words.noneText },
           items: providerItems(words),
-          actions: [addAction(words)],
+          ...(services.settings().some(({ keys }) => keys.length > 0) && {
+            actions: [addAction(words)],
+          }),
         },
         {
           block: 'section',

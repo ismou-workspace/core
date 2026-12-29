@@ -22,6 +22,7 @@ export const account = {
   connectText: 'Its content will appear alongside everything else, in each app.',
   noSource: 'Add Google or another service from the app store.',
   openStore: 'Open the app store',
+  addSources: 'Add',
   seeSpace: "See what's taking up space",
   storageQuestion: "What's taking up space?",
 };

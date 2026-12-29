@@ -1,7 +1,16 @@
 import type { CoreStatus } from '@ismou-workspace/core-contracts';
 import { useLocale } from '@ismou-workspace/translations/react';
-import { Button, Dialog, GroupTitle, linkStyles, Notice, PageState } from '@ismou-workspace/ui';
-import { ArrowsClockwiseIcon } from '@phosphor-icons/react';
+import {
+  Button,
+  Dialog,
+  GroupTitle,
+  linkStyles,
+  Notice,
+  PageState,
+  SettingGroup,
+  SettingRow,
+} from '@ismou-workspace/ui';
+import { ArrowsClockwiseIcon, HouseLineIcon } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { CORE_WEB_PATHS } from '../../app.paths';
@@ -112,37 +121,40 @@ function Ismou() {
           {data.reason}
         </Notice>
       )}
-      <div
-        data-surface
-        className="flex flex-wrap items-center gap-3 rounded-box bg-white p-5 shadow-rest"
-      >
-        <div className="min-w-0 flex-1">
-          <b className="block font-medium">{t.name(data.version)}</b>
-          <p className="text-grey">
-            {available
+      <SettingGroup label={t.currentVersion}>
+        <SettingRow
+          media={{ icon: HouseLineIcon }}
+          title={t.name(data.version)}
+          detail={
+            available
               ? t.available(available.version)
               : release.status === 'unavailable'
                 ? release.reason
-                : t.upToDate}
-          </p>
-          {check.isSuccess && <p className="text-grey text-small">{t.checkedNow}</p>}
-        </div>
+                : t.upToDate
+          }
+          end={
+            !target && available && data.updatable && writes ? (
+              <Button
+                variant="ink"
+                size="small"
+                busy={update.isPending}
+                onClick={() => setConfirming(true)}
+              >
+                {t.update}
+              </Button>
+            ) : undefined
+          }
+        />
         {!target && (
-          <Button
-            variant="white"
-            icon={ArrowsClockwiseIcon}
-            busy={check.isPending}
-            onClick={() => check.mutate()}
-          >
-            {t.check}
-          </Button>
+          <SettingRow
+            media={{ icon: ArrowsClockwiseIcon }}
+            title={t.check}
+            {...(check.isSuccess && { detail: t.checkedNow })}
+            disabled={check.isPending}
+            onAct={() => check.mutate()}
+          />
         )}
-        {!target && available && data.updatable && writes && (
-          <Button variant="ink" busy={update.isPending} onClick={() => setConfirming(true)}>
-            {t.update}
-          </Button>
-        )}
-      </div>
+      </SettingGroup>
       {target && <UpdateSteps at={stepOf(data, target, status.isError)} />}
       {available && <WhatsNew release={available} />}
       {confirming && available && (

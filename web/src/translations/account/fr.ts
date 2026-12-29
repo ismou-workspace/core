@@ -24,6 +24,7 @@ export const account: typeof en = {
   connectText: "Son contenu s'affichera avec le reste, dans chaque app.",
   noSource: 'Ajoutez Google ou un autre service depuis la boutique.',
   openStore: 'Ouvrir la boutique',
+  addSources: 'Ajouter',
   seeSpace: 'Voir ce qui prend de la place',
   storageQuestion: "Qu'est-ce qui prend de la place ?",
 };
