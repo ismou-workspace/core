@@ -42,9 +42,9 @@ export function ThreadHead({ state, line, items, unread, onConversations }: Thre
           />
         )}
       </div>
-      <div className="grid min-w-0 justify-items-center gap-1">
-        <Artemis size={72} state={state} className="phone:scale-85" />
-        <ArtemisName items={items} doing={line} className="pointer-events-auto" />
+      <div className="grid min-w-0 justify-items-center">
+        <Artemis size={72} state={state} className="relative z-10 phone:scale-85" />
+        <ArtemisName items={items} doing={line} className="pointer-events-auto -mt-2" />
       </div>
       <div className="mt-4 justify-self-end pointer-events-auto phone:mt-2">
         <AppAccount />

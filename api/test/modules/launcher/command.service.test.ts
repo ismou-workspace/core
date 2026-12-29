@@ -109,7 +109,6 @@ describe('commands', () => {
       'core:settings-mail',
       'core:account-settings',
       'core:sources',
-      'core:toggle-compact-rows',
       'core:shortcuts',
       'core:sign-out',
     ]);

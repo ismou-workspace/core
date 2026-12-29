@@ -38,7 +38,6 @@ const WORDS = {
     updateAll: 'Update all',
     updating: 'The apps are updating, each restarts in a few seconds',
     view: 'View',
-    orderNote: 'This order applies to everyone. Change it from an app’s page.',
     unreachable: (hosts: string) => `${hosts} don’t reach this server.`,
     order: 'In app switcher order',
     noApp: 'No app yet',
@@ -74,7 +73,6 @@ const WORDS = {
     updateAll: 'Tout mettre à jour',
     updating: 'Les apps se mettent à jour, chacune redémarre en quelques secondes',
     view: 'Voir',
-    orderNote: 'Cet ordre vaut pour tout le monde. Changez-le depuis la page d’une app.',
     unreachable: (hosts: string) => `${hosts} ne mènent pas à ce serveur.`,
     order: 'Dans l’ordre du sélecteur',
     noApp: 'Aucune app pour l’instant',
@@ -288,7 +286,6 @@ export function appsPage(
           block: 'list',
           id: 'apps',
           title: words.order,
-          note: words.orderNote,
           items: [
             ...apps.map((app) => appItem(app, installations.get(app.id), locale)),
             ...unenrolled.map((each) => unenrolledItem(each, locale)),

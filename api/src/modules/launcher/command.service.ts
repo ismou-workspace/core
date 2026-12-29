@@ -27,7 +27,6 @@ export interface CommandServiceOptions {
 
 /** What the core's own commands do in the page itself, and their icons. */
 const PAGE_COMMANDS = [
-  { action: 'toggle-compact-rows', icon: 'rows', words: 'compactRows' },
   { action: 'shortcuts', icon: 'keyboard', words: 'shortcuts' },
   { action: 'sign-out', icon: 'sign-out', words: 'signOut' },
 ] as const;

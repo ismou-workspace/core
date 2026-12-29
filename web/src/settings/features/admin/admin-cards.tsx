@@ -52,9 +52,6 @@ function backupState(page: SettingsPage, now = Date.now()) {
   };
 }
 
-/** Ismou's version without its patch number: the figure of its card. */
-const majorMinor = (version: string) => version.split('.').slice(0, 2).join('.');
-
 const badgeOf = (status: SettingsStatus | undefined) =>
   status && (status.tone === 'warning' || status.tone === 'danger' || status.tone === 'success')
     ? { badge: { label: status.label, tone: status.tone } }
@@ -177,7 +174,7 @@ export function useAdminCards(): Card[] {
         scene: (
           // The figure is the card's drawing: the name and the state say it in words.
           <b aria-hidden className="text-display phone:text-display-phone">
-            {status && majorMinor(status.version)}
+            {status && status.version}
           </b>
         ),
       },

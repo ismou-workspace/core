@@ -1,7 +1,6 @@
 import { setAppTransport } from '@ismou-workspace/app-client';
 import { coreTransport } from '@ismou-workspace/app-react';
 import { DEFAULT_PREFERENCES } from '@ismou-workspace/contracts';
-import { CORE_WEB_API_PATHS } from '@ismou-workspace/core-contracts';
 import { LocaleProvider } from '@ismou-workspace/translations/react';
 import { createQueryClient } from '@ismou-workspace/web-kit';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
@@ -69,35 +68,5 @@ describe('the bar on a page of the core', () => {
     fireEvent.click(await screen.findByRole('option', { name: /Préférences/ }));
 
     expect(navigate).toHaveBeenCalledWith('/settings');
-  });
-
-  it('turns compact rows on for the account', async () => {
-    const sent: unknown[] = [];
-    stubFetch({
-      ...barRoutesStubs(),
-      'GET /api/commands': () =>
-        Response.json({
-          commands: [
-            {
-              id: 'core:toggle-compact-rows',
-              app: { id: 'core', name: 'Ismou', iconUrl: 'http://core.test/brand/settings.svg' },
-              icon: 'rows',
-              label: 'Compact rows',
-              keywords: [],
-              run: { kind: 'core', action: 'toggle-compact-rows' },
-            },
-          ],
-        }),
-      [`PATCH ${CORE_WEB_API_PATHS.currentAccountPreferences}`]: ({ init }) => {
-        sent.push(JSON.parse(String(init?.body)));
-        return Response.json({ ...DEFAULT_PREFERENCES, compactRows: true });
-      },
-    });
-    renderView();
-    await write('compact');
-
-    fireEvent.click(await screen.findByRole('option', { name: /Compact rows/ }));
-
-    await waitFor(() => expect(sent).toEqual([{ compactRows: true }]));
   });
 });

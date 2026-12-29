@@ -38,12 +38,11 @@ describe('account preferences', () => {
     const patch = (body: object) =>
       browser.sendJson(core.api(CORE_WEB_API_PATHS.currentAccountPreferences), body, 'PATCH');
 
-    await patch({ compactRows: true, notifications: 'none' });
+    await patch({ notifications: 'none' });
     const response = await patch({ reducedMotion: true });
 
     expect(await response.json()).toEqual({
       ...DEFAULT_PREFERENCES,
-      compactRows: true,
       reducedMotion: true,
       notifications: 'none',
     });

@@ -1,4 +1,4 @@
-import { PlatformMessages, useAppSession, useLauncher } from '@ismou-workspace/app-react';
+import { PlatformMessages, useLauncher } from '@ismou-workspace/app-react';
 import {
   CAPABILITIES_QUERY_KEY,
   fetchCapabilities,
@@ -8,7 +8,7 @@ import { CORE_PAGE_PATHS } from '@ismou-workspace/core-contracts';
 import { useLocale } from '@ismou-workspace/translations/react';
 import { Bar, BarZone, Launcher, Notice, Results, Skeleton } from '@ismou-workspace/ui';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   type ComponentType,
   type KeyboardEvent,
@@ -23,8 +23,6 @@ import { useLocation } from 'react-router';
 import { useMessages } from '../../translations';
 import type { AnswerPanelProps } from '../answer/answer-props';
 import { signOut } from '../api/sessions.api';
-import { setCurrentPreferences } from '../session/use-current-session';
-import { setCompactRows } from './bar.api';
 import type { BarGroup, BarRow } from './bar-row';
 import { ConfirmationGuard } from './confirmation-guard';
 import { useBarFill } from './fill-bar';
@@ -60,8 +58,6 @@ export function BarView({ answer: Answer, host, navigate, initialText = '' }: Ba
   const locale = useLocale();
   const framed = isFramed();
   const online = useOnline();
-  const session = useAppSession();
-  const queryClient = useQueryClient();
   const launcher = useLauncher();
   const { pathname } = useLocation();
   const listId = useId();
@@ -105,14 +101,7 @@ export function BarView({ answer: Answer, host, navigate, initialText = '' }: Ba
       collapse();
     },
     core: (action) => {
-      if (action === 'toggle-compact-rows') {
-        const compactRows = !session.preferences.compactRows;
-        setCurrentPreferences(queryClient, { ...session.preferences, compactRows });
-        setCompactRows(compactRows).catch(() =>
-          setCurrentPreferences(queryClient, session.preferences),
-        );
-        collapse();
-      } else if (action === 'shortcuts') {
+      if (action === 'shortcuts') {
         collapse();
         // The sheet is the platform's, opened by its key once the field is left.
         setTimeout(() => window.dispatchEvent(new window.KeyboardEvent('keydown', { key: '?' })));

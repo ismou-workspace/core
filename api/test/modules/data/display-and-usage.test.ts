@@ -22,13 +22,9 @@ const patch = (browser: TestBrowser, body: unknown) =>
   });
 
 describe('display preferences', () => {
-  it('changes the compact rows, and nothing else', async () => {
-    const response = await patch(ada, { compactRows: true });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ compactRows: true, notifications: 'important' });
-    expect((await patch(ada, { notifications: 'none' })).status).toBe(400);
-    expect((await patch(createTestBrowser(), { compactRows: true })).status).toBe(401);
+  it('refuses changes, the endpoint no longer serves', async () => {
+    expect((await patch(ada, {})).status).toBe(400);
+    expect((await patch(createTestBrowser(), {})).status).toBe(401);
   });
 });
 

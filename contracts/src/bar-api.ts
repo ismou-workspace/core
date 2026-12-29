@@ -79,7 +79,7 @@ export const BarCommandSchema = z.object({
     z.object({ kind: z.literal('open'), url: z.url() }),
     z.object({
       kind: z.literal('core'),
-      action: z.enum(['toggle-compact-rows', 'shortcuts', 'sign-out']),
+      action: z.enum(['shortcuts', 'sign-out']),
     }),
   ]),
 });

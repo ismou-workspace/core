@@ -43,15 +43,13 @@ export interface ComposerOptions {
   draftKey: string;
   session: ThreadSession;
   navigate: (url: string) => void;
-  /** Developer mode's gauge, beside the composer. */
-  beside?: React.ReactNode;
 }
 
 /**
  * Where the person writes or speaks to her, with what is joined: the bar's zone of her page, and
  * where files dropped on the page go. Asleep, it searches.
  */
-export function useComposer({ draftKey, session, navigate, beside }: ComposerOptions) {
+export function useComposer({ draftKey, session, navigate }: ComposerOptions) {
   const t = useArtemisMessages();
   const { done } = useUndoable();
   const capabilities = useCapabilities().data;
@@ -223,7 +221,6 @@ export function useComposer({ draftKey, session, navigate, beside }: ComposerOpt
       >
         <div ref={frame} className="flex items-end gap-2">
           <div className="min-w-0 flex-1">{composer}</div>
-          {beside}
         </div>
       </BarZone>
       {picking && (

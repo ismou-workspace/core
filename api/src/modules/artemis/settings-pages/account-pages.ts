@@ -235,7 +235,6 @@ export function accountPages(
             },
           ],
         },
-        { block: 'notice', tone: 'neutral', title: words.pass, text: words.passText },
         {
           block: 'section',
           title: words.conversations,

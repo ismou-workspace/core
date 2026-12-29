@@ -31,7 +31,6 @@ export function ContextUsage({ compaction, onSummaries }: ContextUsageProps) {
         value={percent}
         paused={status === 'paused'}
         onPress={() => setOpen(true)}
-        className="shrink-0 self-center phone:scale-75"
       />
       {open && (
         <Dialog

@@ -82,7 +82,6 @@ describe('the account page', () => {
     for (const values of [
       { locale: 'fr' },
       { notifications: 'all' },
-      { 'compact-rows': true },
       { 'reduced-motion': true },
     ]) {
       expect((await save(core, browser, 'account', 'main', values)).status).toBe(200);
@@ -91,7 +90,6 @@ describe('the account page', () => {
     expect((await current(browser)).preferences).toEqual({
       locale: 'fr',
       notifications: 'all',
-      compactRows: true,
       reducedMotion: true,
     });
     expect((await pageOf(core, browser, 'account', 'main')).title).toBe('Compte');

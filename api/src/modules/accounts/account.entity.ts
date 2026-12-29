@@ -12,7 +12,6 @@ export const accounts = sqliteTable('accounts', {
   avatar: text().$type<AvatarReference>().notNull(),
   /** The account's language, in every app (`AccountPreferences`). */
   locale: text().$type<Locale>().notNull().default('en'),
-  compactRows: integer({ mode: 'boolean' }).notNull().default(false),
   reducedMotion: integer({ mode: 'boolean' }).notNull().default(false),
   /** Which notifications reach the account's devices. */
   notificationLevel: text().$type<NotificationLevel>().notNull().default('important'),

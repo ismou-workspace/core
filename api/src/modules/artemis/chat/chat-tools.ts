@@ -125,7 +125,7 @@ export function chatTools(
       ? [
           artemisTool(
             TOOL_NAMES.sendMessage,
-            'Sends a message to the person now, in a bubble of its own, while you keep working: before a long task, or between its steps, say what you are doing. Your final answer is still written as your reply, after the messages you sent.',
+            'Sends a message to the person now, in a bubble of its own, while you keep working. Before starting a task, say briefly and naturally what you are doing: "I\'m checking that online", "Looking into it". Keep it very short and casual, like a person texting. Your final answer is still written as your reply, after the messages you sent.',
             SendMessageInputSchema,
           ),
         ]

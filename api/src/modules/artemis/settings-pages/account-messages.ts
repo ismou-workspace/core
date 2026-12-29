@@ -33,9 +33,6 @@ const en = {
   skillsText: 'Artemis uses these when relevant.',
   permissions: 'Permissions',
   permissionsText: 'What Artemis can do without asking.',
-  pass: 'Artemis can’t read your passwords',
-  passText:
-    'Pass finds the login by its name on this device, once unlocked. Neither Artemis nor your server can see what’s in it.',
   conversations: 'Conversations',
   export: 'Export conversations',
   deleteConversations: 'Delete all conversations',
@@ -118,9 +115,6 @@ const fr: AccountWords = {
   skillsText: 'Artemis s’en sert quand c’est utile.',
   permissions: 'Autorisations',
   permissionsText: 'Ce qu’Artemis peut faire sans demander.',
-  pass: 'Artemis ne peut pas lire vos mots de passe',
-  passText:
-    'Pass trouve l’identifiant par son nom sur cet appareil, une fois déverrouillé. Ni Artemis ni votre serveur ne voient son contenu.',
   conversations: 'Conversations',
   export: 'Exporter les conversations',
   deleteConversations: 'Supprimer toutes les conversations',

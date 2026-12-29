@@ -36,7 +36,6 @@ export interface AccountChanges {
   passwordChangedAt?: Date;
   avatar?: AvatarReference;
   locale?: Locale;
-  compactRows?: boolean;
   reducedMotion?: boolean;
   notificationLevel?: AccountPreferences['notifications'];
 }
@@ -248,7 +247,6 @@ export function createAccountRepository(
       return database
         .select({
           locale: accounts.locale,
-          compactRows: accounts.compactRows,
           reducedMotion: accounts.reducedMotion,
           notifications: accounts.notificationLevel,
         })

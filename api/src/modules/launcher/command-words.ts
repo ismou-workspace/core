@@ -13,7 +13,6 @@ interface CoreCommandWords {
   accountSettings: CommandWords;
   sources: CommandWords;
   admin: CommandWords;
-  compactRows: CommandWords;
   shortcuts: CommandWords;
   signOut: CommandWords;
 }
@@ -26,7 +25,6 @@ export const COMMAND_WORDS: Record<Locale, CoreCommandWords> = {
     accountSettings: words('Account settings', 'preferences', 'password', 'profile'),
     sources: words('Sources', 'storage', 'connections'),
     admin: words('Admin', 'administration', 'people', 'apps'),
-    compactRows: words('Compact rows', 'density'),
     shortcuts: words('Keyboard shortcuts', 'keys', 'help'),
     signOut: words('Sign out', 'log out'),
   },
@@ -36,7 +34,6 @@ export const COMMAND_WORDS: Record<Locale, CoreCommandWords> = {
     accountSettings: words('Réglages du compte', 'préférences', 'mot de passe', 'profil'),
     sources: words('Sources', 'stockage', 'connexions'),
     admin: words('Administration', 'personnes', 'applications'),
-    compactRows: words('Lignes serrées', 'densité'),
     shortcuts: words('Raccourcis clavier', 'touches', 'aide'),
     signOut: words('Se déconnecter', 'déconnexion'),
   },

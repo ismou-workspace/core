@@ -17,7 +17,7 @@ import { isSensitive, operationName, permissionName, typeName } from './app-word
 import { type Asking, fileSize, onDay, rightsOf } from './settings-kit';
 
 export interface AppPageOptions {
-  appService: Pick<AppService, 'list' | 'reorder' | 'revoke' | 'remove'>;
+  appService: Pick<AppService, 'list' | 'revoke' | 'remove'>;
   entityTypeService: Pick<EntityTypeService, 'byId'>;
   usage: Pick<UsageService, 'spaceOfApp'>;
   marketplaceService: Pick<
@@ -58,10 +58,6 @@ const WORDS = {
     address: 'Address',
     identifier: 'Identifier',
     space: 'Space used',
-    position: 'Position',
-    moveUp: 'Move up',
-    moveDown: 'Move down',
-    moved: 'Order changed for everyone',
     manage: 'Manage',
     restart: 'Restart',
     restarted: (app: string) => `${app} restarted`,
@@ -105,10 +101,6 @@ const WORDS = {
     address: 'Adresse',
     identifier: 'Identifiant',
     space: 'Place utilisée',
-    position: 'Position',
-    moveUp: 'Monter',
-    moveDown: 'Descendre',
-    moved: 'Ordre changé pour tout le monde',
     manage: 'Gérer',
     restart: 'Redémarrer',
     restarted: (app: string) => `${app} a redémarré`,
@@ -315,22 +307,10 @@ export function appPage(
   /** What an enrolled app may do, where it lives and where it stands. */
   function describe(app: EnrolledApp, space: number, locale: Locale): SettingsBlock[] {
     const words = WORDS[locale];
-    const apps = appService.list();
-    const position = apps.findIndex(({ id }) => id === app.id);
     const unlisted: SettingsBlock = {
       block: 'section',
       title: words.features,
       fields: [{ kind: 'info', id: 'unlisted', label: words.unlisted, value: words.unlistedHint }],
-    };
-    const order: SettingsBlock = {
-      block: 'section',
-      title: words.position,
-      actions: [
-        ...(position > 0 ? [{ id: 'move-up', label: words.moveUp, icon: 'arrow-up' }] : []),
-        ...(position < apps.length - 1
-          ? [{ id: 'move-down', label: words.moveDown, icon: 'arrow-down' }]
-          : []),
-      ],
     };
     return [
       permissions(app, locale),
@@ -355,7 +335,6 @@ export function appPage(
           actions: [{ id: 'open', label: app.name, to: { url: app.url } }],
         }),
       },
-      ...(rights.writes && apps.length > 1 ? [order] : []),
     ];
   }
 
@@ -413,27 +392,10 @@ export function appPage(
     };
   }
 
-  function move(of: string | undefined, step: -1 | 1, locale: Locale) {
-    rights.requireWrite();
-    const app = appOf(of);
-    const ids = appService.list().map(({ id }) => id);
-    const from = ids.indexOf(app.id);
-    const to = from + step;
-    if (to < 0 || to >= ids.length) return {};
-    ids.splice(to, 0, ...ids.splice(from, 1));
-    appService.reorder(ids, myId);
-    return {
-      message: WORDS[locale].moved,
-      undo: { action: step < 0 ? 'move-down' : 'move-up', call: { input: {} } },
-    };
-  }
-
   return {
     page: { page } satisfies SettingsDefinition['pages'][string],
 
     actions: {
-      'move-up': ({ of, locale }) => move(of, -1, locale),
-      'move-down': ({ of, locale }) => move(of, 1, locale),
       restart: async ({ of, locale }) => {
         rights.requireWrite();
         const app = await subjectOf(of);

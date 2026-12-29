@@ -32,7 +32,7 @@ export function ProfileHead() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-5">
+    <div className="flex flex-wrap items-start gap-5">
       <button
         type="button"
         aria-label={t.changePhoto}

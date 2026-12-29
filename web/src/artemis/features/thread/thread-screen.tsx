@@ -105,9 +105,6 @@ export function ThreadScreen({ conversationId, main, pages }: ThreadScreenProps)
     draftKey: main ? 'main' : (conversationId ?? 'new'),
     session,
     navigate: actions.navigate,
-    beside: compaction && (
-      <ContextUsage compaction={compaction} onSummaries={() => setOpen({ dialog: 'summaries' })} />
-    ),
   });
   const focused = useMessageFocus(pages.conversation, session.running);
   const unread = useNewAnswers(conversationId);
@@ -150,13 +147,23 @@ export function ThreadScreen({ conversationId, main, pages }: ThreadScreenProps)
         plain
         bar={composer.bar}
         float={
-          <ThreadHead
-            state={asleep ? 'asleep' : session.running ? 'thinks' : 'waits'}
-            line={asleep ? client.offline : (activity ?? title)}
-            items={menu}
-            unread={unread}
-            onConversations={() => setOpen({ dialog: 'conversations' })}
-          />
+          <>
+            <ThreadHead
+              state={asleep ? 'asleep' : session.running ? 'thinks' : 'waits'}
+              line={asleep ? client.offline : (activity ?? title)}
+              items={menu}
+              unread={unread}
+              onConversations={() => setOpen({ dialog: 'conversations' })}
+            />
+            {compaction && (
+              <div className="pointer-events-auto absolute right-4 bottom-24 z-20">
+                <ContextUsage
+                  compaction={compaction}
+                  onSummaries={() => setOpen({ dialog: 'summaries' })}
+                />
+              </div>
+            )}
+          </>
         }
       >
         <div data-page-id="artemis" className="mx-auto w-full max-w-160">

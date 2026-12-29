@@ -25,9 +25,9 @@ const ARTEMIS_GO_KEY = 'a';
 const SETTINGS_GO_KEY = 's';
 
 /**
- * What an account can open: Artemis, then the listed apps, then those seldom opened themselves (an
- * editor other apps send people to), then Settings, always last; sources aren't here. And the bar,
- * and the schemes some app the account allowed opens.
+ * What an account can open: Artemis, then the listed apps, then Settings, always last; sources
+ * and unlisted apps (an editor other apps send people to) aren't here. And the bar, and the
+ * schemes some app the account allowed opens.
  */
 export function createLauncherService({
   coreUrl,
@@ -63,7 +63,7 @@ export function createLauncherService({
   function appEntries(apps: EnrolledApp[]): LauncherEntry[] {
     const taken = new Set([ARTEMIS_GO_KEY, SETTINGS_GO_KEY]);
     return apps
-      .filter((app) => !isSource(app))
+      .filter((app) => !isSource(app) && app.listed)
       .map((app) => {
         const goKey = app.goKey && !taken.has(app.goKey) ? app.goKey : undefined;
         if (goKey) taken.add(goKey);
@@ -76,7 +76,6 @@ export function createLauncherService({
           tint: app.tint,
           ...(goKey && { goKey }),
           hasSettings: app.settings?.scopes.includes('account') ?? false,
-          ...(!app.listed && { more: true }),
         };
       });
   }
@@ -91,8 +90,7 @@ export function createLauncherService({
       return {
         entries: [
           artemisEntry,
-          ...entries.filter((entry) => !entry.more),
-          ...entries.filter((entry) => entry.more),
+          ...entries,
           settingsEntry,
         ],
         bar: { url: coreEndpoint(CORE_PAGE_PATHS.bar) },

@@ -35,8 +35,6 @@ const WORDS = {
     important: 'Important',
     all: 'All',
     none: 'None',
-    compactRows: 'Compact rows',
-    compactRowsHint: 'Fit more on screen',
     reducedMotion: 'Reduce motion',
     reducedMotionHint: 'Turn off sliding animations',
     security: 'Security',
@@ -78,8 +76,6 @@ const WORDS = {
     important: 'Importantes',
     all: 'Toutes',
     none: 'Aucune',
-    compactRows: 'Lignes serrées',
-    compactRowsHint: 'Voir plus de choses à l’écran',
     reducedMotion: 'Moins d’animations',
     reducedMotionHint: 'Arrêter les glissements',
     security: 'Sécurité',
@@ -154,13 +150,6 @@ export function accountPage(
                 { value: 'all', label: words.all },
                 { value: 'none', label: words.none },
               ],
-            },
-            {
-              kind: 'toggle',
-              id: 'compact-rows',
-              label: words.compactRows,
-              hint: words.compactRowsHint,
-              value: preferences?.compactRows ?? false,
             },
             {
               kind: 'toggle',
@@ -269,7 +258,6 @@ export function accountPage(
         [
           [words.language, 'locale'],
           [words.notifications, 'notifications'],
-          [words.compactRows, 'compact-rows'],
           [words.reducedMotion, 'reduced-motion'],
           [words.changePassword, undefined],
           [words.exportData, undefined],
@@ -284,7 +272,6 @@ export function accountPage(
         locale: ({ value }) => prefer({ locale: value as Locale }),
         notifications: ({ value }) =>
           prefer({ notifications: value as 'important' | 'all' | 'none' }),
-        'compact-rows': ({ value }) => prefer({ compactRows: value === true }),
         'reduced-motion': ({ value }) => prefer({ reducedMotion: value === true }),
       },
     } satisfies SettingsDefinition['pages'][string],
