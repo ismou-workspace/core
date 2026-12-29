@@ -507,6 +507,7 @@ export function createCoreApp({
   });
   const launcherService = createLauncherService({
     coreUrl: publicUrl,
+    version: config.version,
     appService,
     consents,
   });

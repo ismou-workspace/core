@@ -34,8 +34,8 @@ export function nameMenu(options: NameMenuOptions): MenuItem[] {
     : [];
   const fresh = { id: 'new', label: t.new, onSelect: () => go(ARTEMIS_PATHS.newConversation) };
   if (main) {
+    // A new conversation is in the Conversations dialog, not here.
     return [
-      fresh,
       { id: 'conversations', label: t.conversations, onSelect: options.onConversations },
       { id: 'memory', label: t.memory, onSelect: () => go(SETTINGS) },
       { id: 'skills', label: t.skills, onSelect: () => go(SKILLS) },

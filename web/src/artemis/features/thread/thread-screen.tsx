@@ -145,8 +145,11 @@ export function ThreadScreen({ conversationId, main, pages }: ThreadScreenProps)
       disabled={composer.asleep}
       onDrop={(files) => composer.addFiles(files.map(({ file }) => file))}
     >
-      <AppPage tint="none" plain bar={composer.bar}>
-        <div data-page-id="artemis" className="mx-auto flex h-full w-full max-w-180 flex-col">
+      <AppPage
+        tint="none"
+        plain
+        bar={composer.bar}
+        float={
           <ThreadHead
             state={asleep ? 'asleep' : session.running ? 'thinks' : 'waits'}
             line={asleep ? client.offline : (activity ?? title)}
@@ -154,12 +157,16 @@ export function ThreadScreen({ conversationId, main, pages }: ThreadScreenProps)
             unread={unread}
             onConversations={() => setOpen({ dialog: 'conversations' })}
           />
+        }
+      >
+        <div data-page-id="artemis" className="mx-auto w-full max-w-160">
           {pages.isError && !pages.conversation ? (
             <PageState
               state="broken"
               title={t.loadFailed}
               text={t.loadFailedText}
               action={{ label: t.retry, onAct: pages.refetch }}
+              className="pt-41 phone:pt-35"
             />
           ) : (
             <ThreadView

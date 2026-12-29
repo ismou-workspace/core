@@ -50,6 +50,7 @@ export const en = {
   placeholder: 'Message Artemis',
   placeholderPhone: 'Message',
   placeholderAsleep: 'Artemis is offline. You can still search',
+  offlineFiles: 'Artemis is offline: files can’t be added yet',
   attach: 'Attach',
   takePhoto: 'Take a photo',
   photosFiles: 'Photos and files',

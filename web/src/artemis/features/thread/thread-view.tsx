@@ -83,7 +83,10 @@ export function ThreadView({
   let day: string | undefined;
 
   return (
-    <Thread followKey={`${conversationId}:${persons}:${queued.length}`}>
+    <Thread
+      followKey={`${conversationId}:${persons}:${queued.length}`}
+      className="pt-41 phone:pt-35"
+    >
       {older.has && <div ref={older.ref} className="h-px shrink-0" />}
       {older.loading && <Skeleton className="h-11 w-3/5 shrink-0" />}
       {loading &&

@@ -6,7 +6,7 @@ import {
   threadItemsOf,
 } from '@ismou-workspace/artemis-contracts/client';
 import { useLocale } from '@ismou-workspace/translations/react';
-import { BranchPager, Bubble, Button, Notice, QueuedMessage } from '@ismou-workspace/ui';
+import { BranchPager, Bubble, Notice, QueuedMessage } from '@ismou-workspace/ui';
 import { memo } from 'react';
 import { answerContextOf, Choices, choicesOf } from '../../answer/answer-body';
 import { ApprovalCard } from '../../answer/approval-card';
@@ -84,6 +84,9 @@ export const ArtemisMessage = memo(function ArtemisMessage({
     });
 
   if (items.length === 0 && versions.length < 2 && !(showSteps && !running)) return null;
+  // What she read and did stands over her answer: its lines come before the bubbles.
+  const over = (item: (typeof items)[number]) => item.kind === 'read' || item.kind === 'trace';
+  const ordered = [...items.filter(over), ...items.filter((item) => !over(item))];
 
   return (
     <div
@@ -91,7 +94,10 @@ export const ArtemisMessage = memo(function ArtemisMessage({
       {...{ [MESSAGE_ID_ATTRIBUTE]: message.id }}
       className={`flex flex-col gap-1.5 ${focused ? 'rounded-control bg-mist' : ''}`}
     >
-      {items.map((item) => {
+      {showSteps && !running && (
+        <StepsLine message={message} onOpen={() => actions.seeSteps(message.id)} />
+      )}
+      {ordered.map((item) => {
         switch (item.kind) {
           case 'answer':
             return (
@@ -149,9 +155,14 @@ export const ArtemisMessage = memo(function ArtemisMessage({
             );
           case 'failed':
             return (
-              <Notice key={item.key} tone="danger" title={words.panel.failed}>
-                <p>{words.errors[item.error]}</p>
-                {retry && <Button onClick={retry}>{words.panel.tryAgain}</Button>}
+              <Notice
+                key={item.key}
+                tone="danger"
+                title={words.panel.failed}
+                className="max-w-130"
+                {...(retry && { action: { label: words.panel.tryAgain, onAct: retry } })}
+              >
+                {words.errors[item.error]}
               </Notice>
             );
           default:
@@ -159,9 +170,6 @@ export const ArtemisMessage = memo(function ArtemisMessage({
         }
       })}
       <Choices choices={choices} onChoose={(text) => void actions.say({ text }).catch(() => {})} />
-      {showSteps && !running && (
-        <StepsLine message={message} onOpen={() => actions.seeSteps(message.id)} />
-      )}
       {versions.length > 1 && (
         <fieldset disabled={busy} aria-label={t.version} className="self-start">
           <BranchPager

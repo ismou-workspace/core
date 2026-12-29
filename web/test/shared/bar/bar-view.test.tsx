@@ -1,7 +1,7 @@
 import { BAR_API_PATHS } from '@ismou-workspace/core-contracts';
 import { navigateToUrl } from '@ismou-workspace/web-kit';
 import { stubFetch } from '@ismou-workspace/web-kit/testing';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   barRoutesStubs,
@@ -34,7 +34,7 @@ function setup() {
 }
 
 describe('the bar', () => {
-  it('finds commands and settings without accents, grouped', async () => {
+  it('finds commands and settings without accents, in one flat list', async () => {
     setup();
 
     await write('reglages');
@@ -42,8 +42,8 @@ describe('the bar', () => {
 
     await write('preferences');
     await waitFor(() => expect(options().join()).toContain('Préférences'));
-    expect(screen.getByRole('group', { name: 'Settings' })).toBeDefined();
-    expect(screen.getByRole('group', { name: 'Commands' })).toBeDefined();
+    // Results are drawn flat: no group, no app's name over its rows.
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
   });
 
   it('offers first the command whose text looks like this, last the others taking one', async () => {
@@ -95,7 +95,7 @@ describe('the bar', () => {
     expect(screen.queryByText(/Searching/)).toBeNull();
   });
 
-  it('groups results by app, after the commands', async () => {
+  it('lists results flat, apps in order and five at most', async () => {
     const { search } = setup();
 
     await write('report');
@@ -103,15 +103,19 @@ describe('the bar', () => {
     await search.send(
       start(['drive.file', 'Drive'], ['mail.message', 'Mail']),
       results('drive.file', 'Drive', 'A', 'B'),
-      results('mail.message', 'Mail', 'C'),
+      results('mail.message', 'Mail', 'C', 'D', 'E', 'F'),
       { kind: 'end' },
     );
 
-    const names = screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'));
-    expect(names).toEqual(['Commands', 'Drive', 'Mail']);
-    expect(
-      within(screen.getByRole('group', { name: 'Drive' })).getAllByRole('option'),
-    ).toHaveLength(2);
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
+    // Five results, all apps together (the last of Mail's is not drawn), then the row asking Artemis.
+    const rows = options();
+    expect(rows).toHaveLength(6);
+    const at = (name: string) => rows.findIndex((row) => row.includes(name));
+    expect(at('A')).toBeGreaterThan(-1);
+    expect(at('A')).toBeLessThan(at('B'));
+    expect(at('B')).toBeLessThan(at('C'));
+    expect(rows.some((row) => row.includes('F'))).toBe(false);
   });
 
   it('says who did not answer, and searches again on request', async () => {

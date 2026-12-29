@@ -117,4 +117,16 @@ describe('the conversations', () => {
     expect(await screen.findByText(/We’re starting fresh/)).toBeDefined();
     expect(deleted).toHaveBeenCalled();
   });
+
+  it('names its search field in a hidden label, and says what to search in its placeholder', async () => {
+    renderThread(list);
+    const dialog = await openDialog();
+
+    const field = within(dialog).getByRole('searchbox', { name: 'Search conversations' });
+    expect(field.getAttribute('placeholder')).toBe('Search conversations');
+    // The label is for readers only: the placeholder is what shows.
+    expect(
+      within(dialog).getByText('Search conversations', { selector: 'label' }).className,
+    ).toContain('sr-only');
+  });
 });

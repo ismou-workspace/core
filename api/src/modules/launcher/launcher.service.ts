@@ -11,6 +11,8 @@ import type { AppConsentRepository } from '../consents/app-consent.repository';
 
 export interface LauncherServiceOptions {
   coreUrl: string;
+  /** The core's version, `1.0.3`: the launcher's footer names the platform as `1.0`. */
+  version: string;
   appService: Pick<AppService, 'list'>;
   consents: Pick<AppConsentRepository, 'exists'>;
 }
@@ -27,8 +29,14 @@ const SETTINGS_GO_KEY = 's';
  * editor other apps send people to), then Settings, always last; sources aren't here. And the bar,
  * and the schemes some app the account allowed opens.
  */
-export function createLauncherService({ coreUrl, appService, consents }: LauncherServiceOptions) {
+export function createLauncherService({
+  coreUrl,
+  version,
+  appService,
+  consents,
+}: LauncherServiceOptions) {
   const coreEndpoint = (path: string) => new URL(path, coreUrl).toString();
+  const platform = version.split('.').slice(0, 2).join('.');
 
   const artemisEntry: LauncherEntry = {
     id: ARTEMIS_APP_ID,
@@ -89,6 +97,7 @@ export function createLauncherService({ coreUrl, appService, consents }: Launche
         ],
         bar: { url: coreEndpoint(CORE_PAGE_PATHS.bar) },
         administers: permissions.some(isAdminPermission),
+        version: platform,
         opens: [...new Set(opened)].sort(),
       };
     },

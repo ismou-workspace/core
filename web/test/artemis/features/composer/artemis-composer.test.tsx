@@ -1,6 +1,8 @@
+import { CORE_API_PATHS, type LauncherEntry } from '@ismou-workspace/contracts';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CAPABILITIES } from '../../../support/answer';
+import { LAUNCHER } from '../../../support/fixtures';
 import { answer, conversation, MAIN, renderThread, stubUploads } from '../../../support/thread';
 
 const TURNS = `POST /api/artemis/conversations/${MAIN}/turns`;
@@ -156,6 +158,27 @@ describe('the composer', () => {
     expect(await screen.findByText('“film.mov” is larger than 25 MB')).toBeDefined();
   });
 
+  it('says "Apps" on her composer, not her own name', async () => {
+    const artemis: LauncherEntry = {
+      id: 'artemis',
+      kind: 'app',
+      name: 'Artemis',
+      // This page's own origin: the app is current.
+      url: `${window.location.origin}/`,
+      iconUrl: 'http://core.test/brand/artemis.svg',
+      tint: 'pink',
+      goKey: 'a',
+      hasSettings: true,
+    };
+    renderThread({
+      [`GET ${CORE_API_PATHS.launcher}`]: () =>
+        Response.json({ ...LAUNCHER, entries: [artemis, ...LAUNCHER.entries] }),
+    });
+
+    const launcher = await screen.findByRole('button', { name: 'Choose an app' });
+    expect(launcher.textContent).toContain('Apps');
+  });
+
   it('is a search field while she sleeps', async () => {
     renderThread({
       'GET /api/artemis/capabilities': () => Response.json({ ...CAPABILITIES, asleep: 'provider' }),
@@ -163,7 +186,8 @@ describe('the composer', () => {
     const input = await screen.findByRole('textbox', {
       name: 'Artemis is offline. You can still search',
     });
-    expect(screen.queryByRole('button', { name: 'Attach' })).toBeNull();
+    // "+" stays, as the preview has it: files are refused with the reason, not hidden.
+    expect(screen.getByRole('button', { name: 'Attach' })).toBeDefined();
 
     write(input, 'trip');
     fireEvent.keyDown(input, { key: 'Enter' });

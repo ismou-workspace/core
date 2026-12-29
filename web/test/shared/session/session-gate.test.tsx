@@ -36,12 +36,12 @@ describe('SessionGate', () => {
     expect(await screen.findByRole('heading', { name: 'Apps' })).toBeDefined();
   });
 
-  it('offers to try again when the session can not be read', async () => {
+  it('offers to reload when the session can not be read', async () => {
     stubFetch({
       [`GET ${CORE_WEB_API_PATHS.currentSession}`]: () => new Response(null, { status: 500 }),
     });
     renderRoute(CORE_WEB_PATHS.settings);
 
-    expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Reload' })).toBeDefined();
   });
 });

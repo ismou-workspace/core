@@ -22,7 +22,7 @@ import { CORE_STATUS_QUERY_KEY } from '../ismou/use-core-update';
 import { settingsPath } from '../renderer/settings-path';
 import { settingsPageKey } from '../renderer/use-settings-page';
 
-type Card = Omit<SettingsCardProps, 'onOpen' | 'href' | 'app' | 'src' | 'icon'> & {
+type Card = Omit<SettingsCardProps, 'onOpen' | 'href' | 'app' | 'src' | 'icon' | 'scene'> & {
   id: string;
   to: string;
   src?: string;

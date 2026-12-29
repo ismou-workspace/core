@@ -166,6 +166,8 @@ export function ConversationsDialog({
     >
       <Field
         label={t.search}
+        hideLabel
+        placeholder={t.search}
         search
         type="search"
         autoComplete="off"

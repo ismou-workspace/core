@@ -202,4 +202,35 @@ describe('the older messages', () => {
 
     expect(await screen.findByText('Older')).toBeDefined();
   });
+
+  it('draws what she did over her answer, not under it', async () => {
+    renderThread(
+      main(
+        person('Move it'),
+        answer(
+          [
+            text('Done.'),
+            {
+              type: 'data-trace',
+              id: 'call-1',
+              data: {
+                toolUseId: 'call-1',
+                appId: 'calendar',
+                text: 'Moved “Vet”',
+                effect: 'change',
+                ref: null,
+                url: null,
+                undo: 'none',
+              },
+            },
+          ],
+          { createdAt: '2025-01-02T10:00:01Z' },
+        ),
+      ),
+    );
+
+    const trace = await screen.findByText('Moved “Vet”');
+    const bubble = screen.getByText('Done.');
+    expect(trace.compareDocumentPosition(bubble) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

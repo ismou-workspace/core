@@ -30,12 +30,15 @@ import { ConfirmationGuard } from './confirmation-guard';
 import { useBarFill } from './fill-bar';
 import { placeGroups } from './group-order';
 import { type BarHostLink, isFramed } from './use-bar-bridge';
-import { type BarActions, type Section, useBarResults } from './use-bar-results';
+import { type BarActions, useBarResults } from './use-bar-results';
 import { useOnline } from './use-online';
 
-const PER_GROUP = 5;
+/** The results the list draws, all apps together (`Results`): the rows the keys reach. */
+const SHOWN = 5;
 /** The row asking Artemis, after all the others. */
 const ASK = 'ask';
+/** Artemis's entry in the launcher. */
+const ARTEMIS_ID = 'artemis';
 
 export interface BarViewProps {
   /** Artemis's answer panel; without one, nothing can be asked. */
@@ -46,20 +49,6 @@ export interface BarViewProps {
   navigate?: ((path: string) => void) | undefined;
   /** What the field holds at first. */
   initialText?: string | undefined;
-}
-
-/** Sections of one type that ended up beside each other, as one group. */
-function merged(sections: readonly Section[]): BarGroup[] {
-  const groups: (BarGroup & { type?: string | undefined })[] = [];
-  for (const { id, title, rows, type } of sections) {
-    const last = groups.at(-1);
-    if (type && last?.type === type) {
-      last.results = [...last.results, ...rows].slice(0, PER_GROUP);
-    } else {
-      groups.push({ id, type, ...(title && { title }), results: rows.slice(0, PER_GROUP) });
-    }
-  }
-  return groups;
 }
 
 /**
@@ -180,11 +169,13 @@ export function BarView({ answer: Answer, host, navigate, initialText = '' }: Ba
     anchor,
   );
   order.current = { query, ids };
-  const groups = open
-    ? merged(ids.flatMap((id) => sections.find((section) => section.id === id) ?? []))
+  const groups: BarGroup[] = open
+    ? ids
+        .flatMap((id) => sections.find((section) => section.id === id) ?? [])
+        .map(({ id, rows }) => ({ id, results: rows }))
     : [];
 
-  const rows = groups.flatMap((group) => group.results as BarRow[]);
+  const rows = groups.flatMap((group) => group.results).slice(0, SHOWN);
   const rowIds = [...rows.map(({ id }) => id), ...(ask ? [ASK] : [])];
   const selected = Math.max(0, chosenId ? rowIds.indexOf(chosenId) : 0);
   const select = (index: number) => {
@@ -261,7 +252,7 @@ export function BarView({ answer: Answer, host, navigate, initialText = '' }: Ba
   const here = host
     ? entries.find(({ id }) => id === host.appId)
     : entries.find(({ id, kind }) =>
-        pathname.startsWith(CORE_PAGE_PATHS.settings) ? kind === 'settings' : id === 'artemis',
+        pathname.startsWith(CORE_PAGE_PATHS.settings) ? kind === 'settings' : id === ARTEMIS_ID,
       );
   const answering = Answer && (question || (opening?.mode === 'ask' && !query));
   const nothing = open && settled && query.length > 1 && rows.length === 0;
@@ -339,13 +330,19 @@ export function BarView({ answer: Answer, host, navigate, initialText = '' }: Ba
           ref={field}
           app={
             <Launcher
-              {...(here && { current: { id: here.id, name: here.name, src: here.iconUrl } })}
-              apps={entries.map(({ id, name, url, iconUrl }) => ({
+              // Artemis is no "current" app: the button says "Apps", as in the composer.
+              {...(here &&
+                here.id !== ARTEMIS_ID && {
+                  current: { id: here.id, name: here.name, src: here.iconUrl },
+                })}
+              apps={entries.map(({ id, name, url, iconUrl, more }) => ({
                 id,
                 name,
                 href: url,
                 src: iconUrl,
+                ...(more && { more }),
               }))}
+              {...(launcher.data?.version && { version: launcher.data.version })}
               onSelect={({ id, href }) => {
                 if (host && id === host.appId) {
                   host.navigate('/');

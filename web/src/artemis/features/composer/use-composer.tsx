@@ -68,7 +68,12 @@ export function useComposer({ draftKey, session, navigate, beside }: ComposerOpt
   const caret = useRef<number>(undefined);
 
   const addFiles = (files: readonly File[]) => {
-    if (asleep || files.length === 0) return;
+    if (files.length === 0) return;
+    // Offline, "+" is there but files can't go anywhere yet: the reason is said, not hidden.
+    if (asleep) {
+      done({ message: t.offlineFiles });
+      return;
+    }
     if (files.length > MAX_ATTACHMENTS - attachments.attachments.length) {
       done({ message: t.tooMany });
     }
@@ -170,9 +175,7 @@ export function useComposer({ draftKey, session, navigate, beside }: ComposerOpt
       app={
         <span className="flex items-center">
           <ComposerLauncher />
-          {!asleep && (
-            <AttachMenu onFiles={addFiles} onPickFiles={picker.open} onPickType={setPicking} />
-          )}
+          <AttachMenu onFiles={addFiles} onPickFiles={picker.open} onPickType={setPicking} />
         </span>
       }
       placeholder={asleep ? t.placeholderAsleep : phone() ? t.placeholderPhone : t.placeholder}
@@ -194,12 +197,12 @@ export function useComposer({ draftKey, session, navigate, beside }: ComposerOpt
           ),
         }),
         ...(session.running && !text.trim() && !something && { onStop: session.stop }),
-        ...(capabilities?.dictation && {
-          onDictate: () => {
-            caret.current = field()?.selectionStart;
-            void dictation.start();
-          },
-        }),
+      })}
+      {...(capabilities?.dictation && {
+        onDictate: () => {
+          caret.current = field()?.selectionStart;
+          void dictation.start();
+        },
       })}
     />
   );

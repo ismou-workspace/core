@@ -20,12 +20,15 @@ export interface ThreadHeadProps {
   onConversations: () => void;
 }
 
-/** The conversations, Artemis on her name, and the account. */
+/**
+ * The conversations, Artemis on her name, and the account: over the thread, which scrolls under
+ * it. Only its controls take the pointer.
+ */
 export function ThreadHead({ state, line, items, unread, onConversations }: ThreadHeadProps) {
   const t = useArtemisMessages();
   return (
-    <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-start py-4">
-      <div className="relative justify-self-start">
+    <header className="absolute inset-x-0 top-3 grid grid-cols-[1fr_auto_1fr] items-start px-7 phone:top-2 phone:px-4">
+      <div className="relative mt-4 justify-self-start pointer-events-auto phone:mt-2">
         <IconButton
           icon={ChatsCircleIcon}
           label={t.conversations}
@@ -41,9 +44,9 @@ export function ThreadHead({ state, line, items, unread, onConversations }: Thre
       </div>
       <div className="grid min-w-0 justify-items-center gap-1">
         <Artemis size={72} state={state} className="phone:scale-85" />
-        <ArtemisName items={items} doing={line} />
+        <ArtemisName items={items} doing={line} className="pointer-events-auto" />
       </div>
-      <div className="justify-self-end">
+      <div className="mt-4 justify-self-end pointer-events-auto phone:mt-2">
         <AppAccount />
       </div>
     </header>

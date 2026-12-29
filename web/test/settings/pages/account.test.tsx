@@ -95,11 +95,9 @@ describe('the account page', () => {
     fireEvent.change(input as HTMLInputElement, {
       target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] },
     });
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove the photo' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Remove the photo' })).toBeNull(),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Draw a face' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Generate a pattern' }));
     await waitFor(() => expect(drawn).toHaveBeenCalledTimes(2));
     expect(drawn).toHaveBeenCalledWith({ seed: MEMBER.account.id });
   });

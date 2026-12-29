@@ -168,6 +168,6 @@ describe('setup', () => {
     stubFetch(signedIn(MEMBER));
     renderRoute(CORE_WEB_PATHS.setupApps);
 
-    expect(await screen.findByText('This is not for you')).toBeDefined();
+    expect(await screen.findByText('You don’t have access')).toBeDefined();
   });
 });

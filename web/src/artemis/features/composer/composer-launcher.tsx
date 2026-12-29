@@ -2,24 +2,23 @@ import { isCurrentAppEntry, launchEntry, useLauncher } from '@ismou-workspace/ap
 import { Launcher } from '@ismou-workspace/ui';
 import { useNavigate } from 'react-router';
 
-/** The apps, at the left of the composer, as in the bar. */
+/** The apps, at the left of the composer, as in the bar. Artemis is no "current" app: it says "Apps". */
 export function ComposerLauncher() {
   const navigate = useNavigate();
   const launcher = useLauncher();
   const entries = launcher.data?.entries ?? [];
-  const entry = entries.find((candidate) => isCurrentAppEntry(candidate));
-  const current = { id: 'artemis', name: entry?.name ?? 'Artemis', src: entry?.iconUrl ?? '' };
-  const apps = entries.map(({ id, name, url, iconUrl }) => ({
+  const apps = entries.map(({ id, name, url, iconUrl, more }) => ({
     id,
     name,
     href: url,
     src: iconUrl,
+    ...(more && { more }),
   }));
-  if (!entry) return null;
+  if (!entries.some((candidate) => isCurrentAppEntry(candidate))) return null;
   return (
     <Launcher
-      current={current}
       apps={apps}
+      {...(launcher.data?.version && { version: launcher.data.version })}
       onSelect={({ id }) => {
         const chosen = entries.find((candidate) => candidate.id === id);
         if (chosen) launchEntry(chosen, (path) => void navigate(path));

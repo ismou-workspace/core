@@ -22,7 +22,7 @@ export interface Section {
   id: string;
   title: string;
   rows: BarRow[];
-  /** Sections of one type beside each other show as one. */
+  /** The entity type the rows are of. */
   type?: string;
 }
 

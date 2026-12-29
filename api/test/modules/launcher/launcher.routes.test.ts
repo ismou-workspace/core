@@ -78,6 +78,14 @@ describe('launcher', () => {
     expect((await launcherOf(admin)).administers).toBe(true);
   });
 
+  it('names the platform by its major and minor version', async () => {
+    const member = createTestBrowser();
+    await register(core, member, 'grace@example.com');
+
+    // The core under test is 0.11.0 (`TEST_CORE_VERSION`).
+    expect((await launcherOf(member)).version).toBe('0.11');
+  });
+
   it('lists the apps, those seldom opened last, and no source', async () => {
     const admin = createTestBrowser();
     await register(core, admin, 'ada@example.com');
