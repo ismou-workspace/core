@@ -39,7 +39,7 @@ A turn is the answer to one message.
 3. `DELETE` on the same path stops it: what was written is kept, marked stopped.
 4. `POST …/turn/waits/:waitId` answers what the turn waits for (see [Confirmation and page actions](#confirmation-and-page-actions)).
 
-Turns run in the server's memory (`createTurnRegistry`); the turn goes on whether a client follows it or not. An answer still running when the server stops is marked `failed` at the next start. An answer takes at most 40 model requests (`MAX_REQUESTS_PER_ANSWER`), follow-up requests after tools included.
+Turns run in the server's memory (`createTurnRegistry`); the turn goes on whether a client follows it or not. An answer still running when the server stops is marked `failed` at the next start. An answer takes at most 100 model requests (`MAX_REQUESTS_PER_ANSWER`), follow-up requests after tools included.
 
 An answer is a list of parts in the order they were written. Its text, visuals and `send_message` calls are shown as messages; a `react` call is one emoji shown under the bubble of the person's message it answers. An answer with only a reaction ends with `stay_silent`.
 
@@ -63,7 +63,7 @@ The sidebar's search (⌘K or Ctrl K) finds conversations by title and messages 
 
 ## Confirmation and page actions
 
-A tool that does something may wait within the answer. The stream sends a `data-wait` part (open, then closed), and the tool's part stays pending meanwhile. Waits do not count toward the 40 requests.
+A tool that does something may wait within the answer. The stream sends a `data-wait` part (open, then closed), and the tool's part stays pending meanwhile. Waits do not count toward the 100 requests.
 
 - **Confirmation.** Each type tool declares an effect: `change`, `trash`, `destroy`, or an outward `send`, `invite` or `share`. Its input carries `personAsked` for outward and changing effects. `verdictOf` decides from the account's settings: `destroy` always asks; for `send`, `invite` and `share`, "Always allow" runs, "Let Artemis decide" runs only with `personAsked`, "Always ask" asks; `change` and `trash` run unless set to ask, or allowed for the answer. An approval shows what would be done; unanswered within 10 minutes (`APPROVAL_TIMEOUT_MS`), nothing is done.
 - **Page action.** `page_action` runs an action that the page the person writes from offered (listed in its `<page>` block). It changes what the page shows, never data. The bar sends the action to its host with a `pageId` that is random for each load of the bar; the server runs it only for the answer whose page sent the message, and the result is answered with that `pageId`. Unanswered within 30 seconds (`PAGE_ACTION_TIMEOUT_MS`), the page is taken as gone.

@@ -80,7 +80,7 @@ import {
  * The most requests one answer takes: Melious calling Artemis's tools again and again, or
  * pausing its own, stops there.
  */
-const MAX_REQUESTS_PER_ANSWER = 40;
+const MAX_REQUESTS_PER_ANSWER = 100;
 
 type AnswerEnd = { status: 'complete' | 'stopped' | 'failed'; error: AnswerError | null };
 

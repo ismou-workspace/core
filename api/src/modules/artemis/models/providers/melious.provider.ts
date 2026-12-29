@@ -19,6 +19,13 @@ export class MeliousProvider extends ModelProvider {
       reasoningLevels: ['low', 'high', 'max'],
       price: null,
     },
+    {
+      id: 'deepseek-v4.1-flash',
+      name: 'DeepSeek V4.1 Flash',
+      role: 'chat',
+      reasoningLevels: ['low', 'high', 'max'],
+      price: null,
+    },
   ];
 
   /** Melious's models decide how long to reason (adaptive), at the effort asked. */
