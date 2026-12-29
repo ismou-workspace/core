@@ -47,6 +47,37 @@ function liveStream() {
 }
 
 describe('a turn', () => {
+  it('shows her typing bubble until the answer shows something', async () => {
+    const stream = liveStream();
+    renderThread({
+      'GET /api/artemis/capabilities': () => Response.json({ ...CAPABILITIES, webSearch: true }),
+      [`POST /api/artemis/conversations/${MAIN}/turns`]: () => stream.response,
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'What’s in the news today?' }));
+
+    // Sent, and nothing of her answer yet: the typing bubble.
+    expect(await screen.findByRole('status', { name: 'Artemis is typing' })).toBeDefined();
+
+    await stream.push({
+      type: 'start',
+      messageId: 'live',
+      messageMetadata: {
+        parentId: null,
+        versionIds: ['live'],
+        createdAt: new Date().toISOString(),
+        status: 'running',
+      },
+    });
+    // The answer started, still nothing shown of it: the bubble stays.
+    expect(screen.getByRole('status', { name: 'Artemis is typing' })).toBeDefined();
+
+    await stream.push({ type: 'text-start', id: 't' });
+    await stream.push({ type: 'text-delta', id: 't', delta: 'First.' });
+    await screen.findByText('First.');
+    expect(screen.queryByRole('status', { name: 'Artemis is typing' })).toBeNull();
+  });
+
   it('shows what was sent at once, and draws only the bubble being written', async () => {
     const stream = liveStream();
     renderThread({

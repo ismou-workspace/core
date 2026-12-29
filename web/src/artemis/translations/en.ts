@@ -16,6 +16,7 @@ export const en = {
   yesterday: 'Yesterday',
   seen: 'Seen',
   queued: 'Waiting for the current step to end',
+  typing: 'Artemis is typing',
   reaction: 'Reaction from Artemis',
   read: (subject: string) => `Read “${subject}”`,
   readMany: (count: number) => `Read ${count} things`,

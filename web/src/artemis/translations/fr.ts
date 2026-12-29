@@ -16,6 +16,7 @@ export const fr: ArtemisMessages = {
   yesterday: 'Hier',
   seen: 'Vu',
   queued: 'En attente de la fin de l’étape en cours',
+  typing: 'Artemis est en train d’écrire',
   reaction: 'Réaction d’Artemis',
   read: (subject) => `A lu « ${subject} »`,
   readMany: (count) => `A lu ${count} éléments`,

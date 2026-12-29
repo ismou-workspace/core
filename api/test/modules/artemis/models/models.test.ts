@@ -24,6 +24,7 @@ describe('the models the keys give', () => {
     expect(listed.map((model) => model.ref)).toEqual([
       'melious:glm-5.3-flash',
       'melious:deepseek-v4.1-flash',
+      'melious:deepseek-v4.1-flash-1214',
       'mistral:mistral-5-flash',
       'mistral:mistral-5-nano',
       'openai:gpt-5.6-luna',
@@ -41,8 +42,14 @@ describe('the models the keys give', () => {
       output: 1.05,
       cachedInput: 0.03,
     });
-    expect(listed[2]?.price).toMatchObject({ currency: 'USD', input: 0.21, output: 0.6 });
-    expect(listed[4]?.price).toMatchObject({ currency: 'USD', input: 0.2, output: 1.2 });
+    expect(listed[2]?.price).toMatchObject({
+      currency: 'EUR',
+      input: 0.21,
+      output: 1.05,
+      cachedInput: 0.03,
+    });
+    expect(listed[3]?.price).toMatchObject({ currency: 'USD', input: 0.21, output: 0.6 });
+    expect(listed[5]?.price).toMatchObject({ currency: 'USD', input: 0.2, output: 1.2 });
   });
 
   it('offers only the providers whose key is set', async () => {

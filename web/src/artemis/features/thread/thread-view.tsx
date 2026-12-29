@@ -1,5 +1,10 @@
 import type { ArtemisUIMessage, CompactionGroup } from '@ismou-workspace/artemis-contracts';
-import { type ConversationPages, reactionOf } from '@ismou-workspace/artemis-contracts/client';
+import {
+  type ConversationPages,
+  isRunning,
+  reactionOf,
+  threadItemsOf,
+} from '@ismou-workspace/artemis-contracts/client';
 import { useLocale } from '@ismou-workspace/translations/react';
 import { Button, QueuedMessage, Skeleton, Thread } from '@ismou-workspace/ui';
 import { Fragment } from 'react';
@@ -9,6 +14,7 @@ import { ArtemisMessage } from './artemis-message';
 import { dayLabel, dayOf } from './days';
 import type { MessageActions } from './message-actions';
 import { PersonMessage } from './person-message';
+import { TypingBubble } from './typing-bubble';
 import { useLoadMore } from './use-load-more';
 import type { ThreadSession } from './use-thread-session';
 
@@ -80,6 +86,14 @@ export function ThreadView({
   const persons = messages.filter(({ role }) => role === 'user').length;
   // The answer being written may be there with nothing to show yet.
   const unanswered = last?.role === 'user';
+  // She is working and nothing of her answer shows yet (thinking, or the wait before the first
+  // word): her bubble holds the typing dots, the place `ArtemisMessage` would leave empty.
+  const typing =
+    running &&
+    (unanswered ||
+      (last !== undefined &&
+        isRunning(last) &&
+        threadItemsOf([last]).every((item) => item.kind === 'day')));
   let day: string | undefined;
 
   return (
@@ -142,6 +156,7 @@ export function ThreadView({
           {steer.text}
         </QueuedMessage>
       ))}
+      {typing && <TypingBubble label={t.typing} />}
       {unanswered && !running && <p className="self-end text-grey text-small">{t.seen}</p>}
       {newer.has && <div ref={newer.ref} className="h-px shrink-0" />}
       {!loading && main && fresh && messages.length === 0 && (

@@ -207,6 +207,17 @@ function createFakeMelious() {
               },
             },
           },
+          {
+            id: 'deepseek-v4.1-flash-1214',
+            _meta: {
+              pricing: {
+                input_cost_per_million_eur: 0.21,
+                output_cost_per_million_eur: 1.05,
+                cache_read_cost_per_million_eur: 0.03,
+                currency: 'EUR',
+              },
+            },
+          },
         ],
       });
     }
