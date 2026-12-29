@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Mi">
-  <rect width="64" height="64" rx="12" fill="#6b7280"/>
-  <text x="32" y="32" dy=".35em" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="600" fill="#ffffff">Mi</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" role="img">
+  <title>Mistral AI</title>
+  <rect width="44" height="44" rx="12" fill="#ebe7f4"/>
+  <svg x="9.68" y="9.68" width="24.64" height="24.64" viewBox="0 0 24 24" fill="none" stroke="#17121f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g fill="#17121f" stroke="none"><path d="M3 5h4v14H3zM17 5h4v14h-4zM7 9h4v4H7zM13 9h4v4h-4zM10 13h4v4h-4z"/></g></svg>
 </svg>

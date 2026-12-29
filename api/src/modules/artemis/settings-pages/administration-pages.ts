@@ -258,6 +258,7 @@ export function administrationPages(options: AdministrationPagesOptions): Settin
             value: model.ref,
             label: model.name,
             group: SERVICE_NAMES[model.provider],
+            media: { image: `/providers/${model.provider}.svg` },
             ...(price && { hint: price }),
           };
         }),

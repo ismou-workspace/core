@@ -115,6 +115,20 @@ describe('Artemis’s settings of an administrator', () => {
     expect(await keys()).toEqual([second, first]);
   });
 
+  it('mark each model with its provider, in the choice and in its menu', async () => {
+    const { page } = setup();
+    const fields = (await page()).blocks.flatMap((block) =>
+      block.block === 'section' ? (block.fields ?? []) : [],
+    );
+    const chat = fields.find(({ id }) => id === 'chat');
+    if (!chat || !('options' in chat)) throw new Error('no model choice');
+    expect(chat.options.length).toBeGreaterThan(0);
+    for (const option of chat.options) {
+      const [provider] = option.value.split(':');
+      expect(option.media).toEqual({ image: `/providers/${provider}.svg` });
+    }
+  });
+
   it('set the month’s limit, which puts her to sleep once reached', async () => {
     const { save, fieldValue } = setup();
     expect(await fieldValue('monthly-limit')).toBe('none');
