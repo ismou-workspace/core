@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "platform": "1.2.0",
   "runtime": 1,
-  "notes": "https://github.com/ismou-workspace/core/releases/tag/v1.1.0",
+  "notes": "https://github.com/ismou-workspace/core/releases/tag/v1.2.0",
   "highlights": {
     "en": [
       "One design for the whole suite, with a bar that searches every app",
@@ -16,7 +16,7 @@
     ]
   },
   "bundle": {
-    "url": "https://github.com/ismou-workspace/core/releases/download/v1.1.0/ismou-core-1.1.0.tar.gz",
-    "sha256": "883efc0c3f3e8a258ec20c0bea215b81c3c500465858a159b37146ddf140da74"
+    "url": "https://github.com/ismou-workspace/core/releases/download/v1.2.0/ismou-core-1.2.0.tar.gz",
+    "sha256": "24bef3a5459a6b2902ca2374069ee7375653acbf047b06a2e3c6f10e66037747"
   }
 }
