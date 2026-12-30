@@ -12,11 +12,14 @@ export function useMedia(media: readonly (SettingsMedia | undefined)[]) {
     if ('icon' in one) return { icon: one.icon };
     if ('image' in one) return { image: one.image };
     const account = accounts.get(one.account);
+    const avatar = account?.avatar;
     return {
       person: {
         name: account?.name ?? '',
-        seed: one.account,
-        ...(account?.avatar.kind === 'file' && { photo: account.avatar.url }),
+        // The same face the account's own pages show: a file's photo, a generated face's seed.
+        ...(avatar?.kind === 'file'
+          ? { photo: avatar.url }
+          : { seed: avatar?.seed ?? one.account }),
       },
     };
   };

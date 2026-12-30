@@ -1,5 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" role="img">
   <title>Mistral AI</title>
   <rect width="44" height="44" rx="12" fill="#ebe7f4"/>
-  <svg x="9.68" y="9.68" width="24.64" height="24.64" viewBox="0 0 24 24" fill="none" stroke="#17121f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g fill="#17121f" stroke="none"><path d="M3 5h4v14H3zM17 5h4v14h-4zM7 9h4v4H7zM13 9h4v4h-4zM10 13h4v4h-4z"/></g></svg>
+  <!-- Mistral AI's own mark, from mistral.ai (fair use, brand identification) -->
+  <svg x="6.6" y="6.6" width="30.8" height="30.8" viewBox="0 0 183 183" aria-hidden="true">
+    <rect x="33" y="33" width="24" height="23" fill="#FFAF01"/>
+    <rect x="33" y="56" width="47" height="24" fill="#FF8204"/>
+    <rect x="33" y="80" width="118" height="23" fill="#FA500F"/>
+    <rect x="127" y="103" width="24" height="24" fill="#E10500"/>
+    <rect x="80" y="103" width="24" height="24" fill="#E10500"/>
+    <rect x="33" y="103" width="24" height="24" fill="#E10500"/>
+    <rect x="104" y="127" width="70" height="23" fill="#C4001D"/>
+    <rect x="10" y="127" width="70" height="23" fill="#C4001D"/>
+    <rect x="104" y="56" width="47" height="24" fill="#FF8204"/>
+    <rect x="127" y="33" width="24" height="23" fill="#FFAF01"/>
+  </svg>
 </svg>

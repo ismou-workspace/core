@@ -148,6 +148,11 @@ export function ThreadScreen({ conversationId, main, pages }: ThreadScreenProps)
         bar={composer.bar}
         float={
           <>
+            {/* Messages fade out under the head, over the thread, under the mascot. */}
+            <div
+              aria-hidden
+              className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-white via-white/70 to-transparent"
+            />
             <ThreadHead
               state={asleep ? 'asleep' : session.running ? 'thinks' : 'waits'}
               line={asleep ? client.offline : (activity ?? title)}

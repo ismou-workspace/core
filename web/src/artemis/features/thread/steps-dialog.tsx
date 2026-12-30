@@ -10,6 +10,7 @@ import {
   LightbulbIcon,
   MagnifyingGlassIcon,
   PencilSimpleIcon,
+  SparkleIcon,
   SquaresFourIcon,
   TerminalIcon,
   WrenchIcon,
@@ -82,6 +83,8 @@ export function StepsDialog({
   const t = useArtemisMessages();
   const locale = useLocale();
   const steps = useSteps(message);
+  // The decision model's choice of effort, asked before the first step.
+  const effort = message.metadata?.effortChoice;
   return (
     <Dialog
       open
@@ -92,15 +95,31 @@ export function StepsDialog({
     >
       <Trace
         key={locale}
-        steps={steps.map((step) => ({
-          id: step.id,
-          icon: ICONS[step.icon],
-          label: step.open ? `${step.label} · ${t.inProgress}` : step.label,
-          at: step.at,
-          took: step.took,
-          ...(step.error && { failed: step.error }),
-          ...(hasDetails(step) && { details: <Details step={step} /> }),
-        }))}
+        steps={[
+          ...(effort
+            ? [
+                {
+                  id: `${message.id}:effort`,
+                  icon: SparkleIcon,
+                  label:
+                    effort.level === null
+                      ? t.effortDefault
+                      : t.effortChosen(t.levels[effort.level]),
+                  at: 0,
+                  took: (Date.parse(effort.endedAt) - Date.parse(effort.startedAt)) / 1000,
+                },
+              ]
+            : []),
+          ...steps.map((step) => ({
+            id: step.id,
+            icon: ICONS[step.icon],
+            label: step.open ? `${step.label} · ${t.inProgress}` : step.label,
+            at: step.at,
+            took: step.took,
+            ...(step.error && { failed: step.error }),
+            ...(hasDetails(step) && { details: <Details step={step} /> }),
+          })),
+        ]}
       />
     </Dialog>
   );

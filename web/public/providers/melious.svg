@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" role="img">
   <title>Melious</title>
   <rect width="44" height="44" rx="12" fill="#ebe7f4"/>
-  <svg x="9.68" y="9.68" width="24.64" height="24.64" viewBox="0 0 24 24" fill="none" stroke="#17121f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V7l4 6 4-6 4 6 4-6v11"/></svg>
+  <!-- Melious's own mark, from cdn.melious.ai -->
+  <svg x="8.8" y="8.8" width="26.4" height="26.4" viewBox="0 0 800 800" aria-hidden="true">
+    <defs><clipPath id="melious-clip"><path d="M378.57,345.92c0,18.04-14.62,32.65-32.65,32.65H0V32.65C0,14.62,14.62,0,32.65,0h345.92v345.92ZM800,421.43h-345.92c-18.04,0-32.65,14.62-32.65,32.65v345.92h345.92c18.04,0,32.65-14.62,32.65-32.65v-345.92ZM378.57,799.12c0-208.59-169.1-377.69-377.69-377.69H0v345.92C0,785.38,14.62,800,32.65,800h345.92v-.88ZM800,32.65c0-18.04-14.62-32.65-32.65-32.65h-345.92v.88c0,208.59,169.1,377.69,377.69,377.69h.88V32.65Z"/></clipPath></defs>
+    <g clip-path="url(#melious-clip)"><rect width="800" height="800" fill="#17121f"/></g>
+  </svg>
 </svg>
